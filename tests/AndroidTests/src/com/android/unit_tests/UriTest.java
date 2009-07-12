@@ -171,6 +171,10 @@ public class UriTest extends TestCase {
         assertEquals("bob lee", uri.getUserInfo());
         assertEquals("bob%20lee", uri.getEncodedUserInfo());
 
+        uri = Uri.parse("http://bob%40lee@localhost:42");
+        assertEquals("bob@lee", uri.getUserInfo());
+        assertEquals("localhost", uri.getHost());
+
         uri = Uri.parse("http://localhost");
         assertEquals("localhost", uri.getHost());
         assertEquals(-1, uri.getPort());
