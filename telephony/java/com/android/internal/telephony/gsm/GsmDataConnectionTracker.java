@@ -1070,7 +1070,9 @@ public final class GsmDataConnectionTracker extends DataConnectionTracker {
 
         // TODO:  To support simultaneous PDP contexts, this should really only call
         // cleanUpConnection if it needs to free up a PdpConnection.
-        cleanUpConnection(true, Phone.REASON_APN_SWITCHED);
+        if (state != State.DISCONNECTING) {
+            cleanUpConnection(true, Phone.REASON_APN_SWITCHED);
+        }
     }
 
     protected boolean onTrySetupData(String reason) {
