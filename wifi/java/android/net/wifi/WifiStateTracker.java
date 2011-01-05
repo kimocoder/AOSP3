@@ -32,6 +32,7 @@ import android.net.NetworkInfo.DetailedState;
 import android.net.NetworkInfo.State;
 import android.os.Message;
 import android.os.Parcelable;
+import android.os.FileObserver;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemProperties;
@@ -91,15 +92,17 @@ public class WifiStateTracker extends NetworkStateTracker {
     private static final int EVENT_INTERFACE_CONFIGURATION_FAILED    = 7;
     private static final int EVENT_POLL_INTERVAL                     = 8;
     private static final int EVENT_DHCP_START                        = 9;
-    private static final int EVENT_DEFERRED_DISCONNECT               = 10;
-    private static final int EVENT_DEFERRED_RECONNECT                = 11;
+    private static final int EVENT_DHCP_POPULATE                     = 10;
+    private static final int EVENT_DHCP_POPULATE_SUCCEEDED           = 11;
+    private static final int EVENT_DEFERRED_DISCONNECT               = 12;
+    private static final int EVENT_DEFERRED_RECONNECT                = 13;
     /**
      * The driver is started or stopped. The object will be the state: true for
      * started, false for stopped.
      */
-    private static final int EVENT_DRIVER_STATE_CHANGED              = 12;
-    private static final int EVENT_PASSWORD_KEY_MAY_BE_INCORRECT     = 13;
-    private static final int EVENT_MAYBE_START_SCAN_POST_DISCONNECT  = 14;
+    private static final int EVENT_DRIVER_STATE_CHANGED              = 14;
+    private static final int EVENT_PASSWORD_KEY_MAY_BE_INCORRECT     = 15;
+    private static final int EVENT_MAYBE_START_SCAN_POST_DISCONNECT  = 16;
 
     /**
      * The driver state indication.
@@ -209,6 +212,7 @@ public class WifiStateTracker extends NetworkStateTracker {
      * will be a DISCONNECT.
      */
     private boolean mDisconnectExpected;
+    private DhcpObserver mDhcpObserver;
     private DhcpHandler mDhcpTarget;
     private DhcpInfo mDhcpInfo;
     private int mLastSignalLevel = -1;
@@ -217,6 +221,18 @@ public class WifiStateTracker extends NetworkStateTracker {
     private int mLastNetworkId = -1;
     private boolean mUseStaticIp = false;
     private int mReconnectCount;
+
+    /**
+     * dhcpcd scripts will write to this when the lease changes.
+     */
+    private static final int DHCP_FILEEVENTS = FileObserver.CLOSE_WRITE;
+    private static final String DHCP_FILEPATH = "/data/misc/dhcp";
+    /**
+     * When the dhcpcd lease file is updated it will take a few seconds until dhcpcd
+     * will update the properties we need. Add a big margin to avoid getting old values
+     * anyway.
+     */
+    private static final int DHCP_POPULATE_DELAY_MSECS = 25000;
 
     /* Tracks if any network in the configuration is disabled */
     private AtomicBoolean mIsAnyNetworkDisabled = new AtomicBoolean(false);
@@ -834,6 +850,33 @@ public class WifiStateTracker extends NetworkStateTracker {
         mNumSupplicantLoopIterations = 0;
     }
 
+    /**
+     * Handles IP configuration changes.
+     */
+    private void handleConfigurationChanged() {
+        mReconnectCount = 0;
+        mHaveIpAddress = true;
+        mObtainingIpAddress = false;
+        mWifiInfo.setIpAddress(mDhcpInfo.ipAddress);
+
+        if (mNetworkInfo.getDetailedState() != DetailedState.CONNECTED) {
+            setDetailedState(DetailedState.CONNECTED);
+        } else {
+            Message msg = mTarget.obtainMessage(EVENT_CONFIGURATION_CHANGED, mNetworkInfo);
+            msg.sendToTarget();
+        }
+        sendNetworkStateChangeBroadcast(mWifiInfo.getBSSID());
+
+        if (LOCAL_LOGD) Log.v(TAG, "IP configuration: " + mDhcpInfo);
+        // Wi-Fi interface configuration state changed:
+        // [31- 1] Reserved for future use
+        // [ 0- 0] Interface configuration succeeded (1) or failed (0)
+        EventLog.writeEvent(EVENTLOG_INTERFACE_CONFIGURATION_STATE_CHANGED, 1);
+
+        // We've connected successfully, so allow the notification again in the future
+        resetNotificationTimer();
+    }
+
     @Override
     public void handleMessage(Message msg) {
         Intent intent;
@@ -935,9 +978,10 @@ public class WifiStateTracker extends NetworkStateTracker {
                 if (died) {
                     resetConnections(true);
                 }
-                // When supplicant dies, kill the DHCP thread
+                // When supplicant dies, kill the DHCP thread and stop the listener
                 if (mDhcpTarget != null) {
                     mDhcpTarget.getLooper().quit();
+                    unregisterDhcpObserver();
                     mDhcpTarget = null;
                 }
                 mContext.removeStickyBroadcast(new Intent(WifiManager.NETWORK_STATE_CHANGED_ACTION));
@@ -1234,29 +1278,16 @@ public class WifiStateTracker extends NetworkStateTracker {
                  * sent after we closed our connection to the supplicant in the course
                  * of disabling Wi-Fi. In that case, we should just ignore the event.
                  */
-                if (mWifiInfo.getSupplicantState() == SupplicantState.UNINITIALIZED) {
+                if (mWifiInfo.getSupplicantState() != SupplicantState.COMPLETED) {
                     break;
                 }
-                mReconnectCount = 0;
-                mHaveIpAddress = true;
-                mObtainingIpAddress = false;
-                mWifiInfo.setIpAddress(mDhcpInfo.ipAddress);
-                mLastSignalLevel = -1; // force update of signal strength
-                if (mNetworkInfo.getDetailedState() != DetailedState.CONNECTED) {
-                    setDetailedState(DetailedState.CONNECTED);
-                    sendNetworkStateChangeBroadcast(mWifiInfo.getBSSID());
-                } else {
-                    msg = mTarget.obtainMessage(EVENT_CONFIGURATION_CHANGED, mNetworkInfo);
-                    msg.sendToTarget();
-                }
-                if (LOCAL_LOGD) Log.v(TAG, "IP configuration: " + mDhcpInfo);
-                // Wi-Fi interface configuration state changed:
-                // [31- 1] Reserved for future use
-                // [ 0- 0] Interface configuration succeeded (1) or failed (0)   
-                EventLog.writeEvent(EVENTLOG_INTERFACE_CONFIGURATION_STATE_CHANGED, 1);
 
-                // We've connected successfully, so allow the notification again in the future
-                resetNotificationTimer();
+                mLastSignalLevel = -1; // force update of signal strength
+                handleConfigurationChanged();
+
+                // Register to be notified by dhcpcd
+                registerDhcpObserver();
+
                 break;
 
             case EVENT_INTERFACE_CONFIGURATION_FAILED:
@@ -1270,6 +1301,18 @@ public class WifiStateTracker extends NetworkStateTracker {
                     mObtainingIpAddress = false;
                     disconnect();
                 }
+                break;
+
+            case EVENT_DHCP_POPULATE_SUCCEEDED:
+                /**
+                 * Since this event is sent from another thread, it might have been
+                 * sent after we closed our connection to the supplicant in the course
+                 * of disabling Wi-Fi. In that case, we should just ignore the event.
+                 */
+                if (mWifiInfo.getSupplicantState() != SupplicantState.COMPLETED) {
+                    break;
+                }
+                handleConfigurationChanged();
                 break;
 
             case EVENT_DRIVER_STATE_CHANGED:
@@ -1401,6 +1444,8 @@ public class WifiStateTracker extends NetworkStateTracker {
          */
         NetworkUtils.resetConnections(mInterfaceName);
 
+        // Unregister dhcpcd listener and stop dhcpcd
+        unregisterDhcpObserver();
         // Stop DHCP
         if (mDhcpTarget != null) {
             mDhcpTarget.setCancelCallback(true);
@@ -2384,6 +2429,41 @@ public class WifiStateTracker extends NetworkStateTracker {
         return sb.toString();
     }
 
+    private synchronized void registerDhcpObserver() {
+        if (mDhcpObserver == null) {
+            mDhcpObserver = new DhcpObserver();
+            mDhcpObserver.startWatching();
+        }
+    }
+
+    private synchronized void unregisterDhcpObserver() {
+        if (mDhcpObserver != null) {
+            mDhcpObserver.stopWatching();
+            mDhcpObserver = null;
+        }
+        if (mDhcpTarget != null) {
+            mDhcpTarget.removeMessages(EVENT_DHCP_POPULATE);
+        }
+    }
+
+    private class DhcpObserver extends FileObserver {
+        public DhcpObserver() {
+            super(DHCP_FILEPATH, DHCP_FILEEVENTS);
+        }
+        public void onEvent(int event, String path) {
+            if (path != null && path.endsWith(".lease")) {
+                Log.d(TAG, "dhcpcd lease file updated");
+
+                // Populate call is blocking, run in DHCP thread.
+                // Also send a delayed message since dhcpcd needs time to update the properties.
+                if (mDhcpTarget != null) {
+                    mDhcpTarget.sendEmptyMessageDelayed(EVENT_DHCP_POPULATE,
+                            DHCP_POPULATE_DELAY_MSECS);
+                }
+            }
+        }
+    }
+
     private class DhcpHandler extends Handler {
 
         private Handler mTarget;
@@ -2487,6 +2567,38 @@ public class WifiStateTracker extends NetworkStateTracker {
                             mTarget.sendEmptyMessage(event);
                         }
                     }
+                    break;
+                case EVENT_DHCP_POPULATE:
+                    synchronized (this) {
+                        // A new request is being made, so assume we will callback
+                        mCancelCallback = false;
+                    }
+                    int oIp = mDhcpInfo.ipAddress;
+                    int oGw = mDhcpInfo.gateway;
+                    int oMsk = mDhcpInfo.netmask;
+                    int oDns1 = mDhcpInfo.dns1;
+                    int oDns2 = mDhcpInfo.dns2;
+                    int oAddr = mDhcpInfo.serverAddress;
+                    Log.d(TAG, "DhcpHandler: DHCP populate request started");
+                    if (NetworkUtils.populateDhcp(mInterfaceName, mDhcpInfo)) {
+                        if (LOCAL_LOGD) Log.v(TAG, "DhcpHandler: DHCP request succeeded");
+                        synchronized (this) {
+                            // Only notify if something has actually changed
+                            if (!mCancelCallback &&
+                                   (oIp   != mDhcpInfo.ipAddress ||
+                                    oGw   != mDhcpInfo.gateway ||
+                                    oMsk  != mDhcpInfo.netmask ||
+                                    oDns1 != mDhcpInfo.dns1 ||
+                                    oDns2 != mDhcpInfo.dns2 ||
+                                    oAddr != mDhcpInfo.serverAddress)) {
+                                mTarget.sendEmptyMessage(EVENT_DHCP_POPULATE_SUCCEEDED);
+                            }
+                        }
+                    } else {
+                        Log.i(TAG, "DhcpHandler: DHCP populate request failed: " +
+                            NetworkUtils.getDhcpError());
+                    }
+
                     break;
             }
         }

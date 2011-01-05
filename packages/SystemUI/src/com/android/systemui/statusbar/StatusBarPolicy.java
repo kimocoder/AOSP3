@@ -335,11 +335,23 @@ public class StatusBarPolicy {
               R.drawable.stat_sys_wifi_signal_3_fully,
               R.drawable.stat_sys_wifi_signal_4_fully }
         };
+    private static final int[] sWifiLimitedSignalImages = {
+        R.drawable.stat_sys_wifi_limited_signal_1,
+        R.drawable.stat_sys_wifi_limited_signal_2,
+        R.drawable.stat_sys_wifi_limited_signal_3,
+        R.drawable.stat_sys_wifi_limited_signal_4
+    };
     private static final int sWifiTemporarilyNotConnectedImage =
             R.drawable.stat_sys_wifi_signal_0;
 
+    private WifiManager mWifiManager;
+
     private int mLastWifiSignalLevel = -1;
     private boolean mIsWifiConnected = false;
+    private boolean mIsWifiLimited = false;
+
+    // 169.254.0.0 (IPV4LL range) in little-endian
+    private static final int IPV4LL_PREFIX = 0xfea9;
 
     // state of inet connection - 0 not connected, 100 connected
     private int mInetCondition = 0;
@@ -434,6 +446,7 @@ public class StatusBarPolicy {
         mService.setIconVisibility("data_connection", false);
 
         // wifi
+        mWifiManager = (WifiManager) mContext.getSystemService(Context.WIFI_SERVICE);
         mService.setIcon("wifi", sWifiSignalImages[0][0], 0);
         mService.setIconVisibility("wifi", false);
         // wifi will get updated by the sticky intents
@@ -724,22 +737,13 @@ public class StatusBarPolicy {
             mInetCondition = inetCondition;
             if (info.isConnected()) {
                 mIsWifiConnected = true;
-                int iconId;
-                if (mLastWifiSignalLevel == -1) {
-                    iconId = sWifiSignalImages[mInetCondition][0];
-                } else {
-                    iconId = sWifiSignalImages[mInetCondition][mLastWifiSignalLevel];
-                }
-                mService.setIcon("wifi", iconId, 0);
-                // Show the icon since wi-fi is connected
+                mIsWifiLimited = isWifiLimited();
+                updateWifiIcon(false);
                 mService.setIconVisibility("wifi", true);
             } else {
                 mLastWifiSignalLevel = -1;
                 mIsWifiConnected = false;
-                int iconId = sWifiSignalImages[0][0];
-
-                mService.setIcon("wifi", iconId, 0);
-                // Hide the icon since we're not connected
+                updateWifiIcon(false);
                 mService.setIconVisibility("wifi", false);
             }
             updateSignalStrength(); // apply any change in mInetCondition
@@ -971,6 +975,36 @@ public class StatusBarPolicy {
         }
     }
 
+    /**
+     * Checks if current wifi connection is limited or not
+     * @returns true if limited otherwise false
+     */
+    private boolean isWifiLimited() {
+        return (mWifiManager.getConnectionInfo().getIpAddress() & 0xffff) == IPV4LL_PREFIX;
+    }
+
+    /**
+     * Update the WiFi icon depending on current conditions.
+     * @param isTemporarilyNotConnected if sWifiTemporarilyNotConnectedImage
+     *        shall be shown or not.
+     */
+    private void updateWifiIcon(boolean isTemporarilyNotConnected) {
+        if (isTemporarilyNotConnected) {
+            mService.setIcon("wifi", sWifiTemporarilyNotConnectedImage, 0);
+        } else if (mIsWifiConnected) {
+            int iconId;
+
+            if (mLastWifiSignalLevel == -1) {
+                iconId = sWifiSignalImages[mInetCondition][0];
+            } else if (mIsWifiLimited) {
+                iconId = sWifiLimitedSignalImages[mLastWifiSignalLevel];
+            } else {
+                iconId = sWifiSignalImages[mInetCondition][mLastWifiSignalLevel];
+            }
+            mService.setIcon("wifi", iconId, 0);
+        }
+    }
+
     private final void updateDataIcon() {
         int iconId;
         boolean visible = true;
@@ -1114,13 +1148,11 @@ public class StatusBarPolicy {
                                                                   sWifiSignalImages[0].length);
             if (newSignalLevel != mLastWifiSignalLevel) {
                 mLastWifiSignalLevel = newSignalLevel;
-                if (mIsWifiConnected) {
-                    iconId = sWifiSignalImages[mInetCondition][newSignalLevel];
-                } else {
-                    iconId = sWifiTemporarilyNotConnectedImage;
-                }
-                mService.setIcon("wifi", iconId, 0);
+                updateWifiIcon(!mIsWifiConnected);
             }
+        } else if (action.equals(WifiManager.NETWORK_STATE_CHANGED_ACTION)) {
+            mIsWifiLimited = isWifiLimited();
+            updateWifiIcon(false);
         }
     }
 
