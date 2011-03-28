@@ -1085,6 +1085,7 @@ struct ResTable_config
         if (locale || o.locale) {
             if (language[0] != o.language[0]) {
                 if (!language[0]) return false;
+                if (language[1] == '*' && o.language[0]) return false;
                 if (!o.language[0]) return true;
             }
 
@@ -1202,8 +1203,17 @@ struct ResTable_config
             }
 
             if (locale || o.locale) {
-                if ((language[0] != o.language[0]) && requested->language[0]) {
-                    return (language[0]);
+                if ((language[0] != o.language[0]) && (language[1] != o.language[1])
+                        && requested->language[0]) {
+                    if (language[0]) {
+                        if (o.language[0]) {
+                            return (language[1] != '*');
+                        } else {
+                            return true;
+                        }
+                    } else {
+                        return false;
+                    }
                 }
 
                 if ((country[0] != o.country[0]) && requested->country[0]) {
@@ -1363,6 +1373,22 @@ struct ResTable_config
         return isMoreSpecificThan(o);
     }
 
+    // Return true if the provided two character ISO code belongs to the
+    // group of languages that are typed with a right-to-left script.
+    inline bool isRltScript(const char *language) const {
+        return ((language[0] == 'a' && language[1] == 'r')
+                || (language[0] == 'f' && language[1] == 'a')
+                || (language[0] == 'h' && language[1] == 'e')
+                || (language[0] == 'i' && language[1] == 'w')
+                || (language[0] == 'k' && language[1] == 's')
+                || (language[0] == 'k' && language[1] == 'u')
+                || (language[0] == 'p' && language[1] == 's')
+                || (language[0] == 'p' && language[1] == 'a')
+                || (language[0] == 's' && language[1] == 'd')
+                || (language[0] == 't' && language[1] == 'k')
+                || (language[0] == 'u' && language[1] == 'r'));
+    }
+
     // Return true if 'this' can be considered a match for the parameters in 
     // 'settings'.
     // Note this is asymetric.  A default piece of data will match every request
@@ -1383,15 +1409,38 @@ struct ResTable_config
             }
         }
         if (locale != 0) {
+            bool matched = true;
             if (settings.language[0] != 0 && language[0] != 0
                 && (language[0] != settings.language[0]
                     || language[1] != settings.language[1])) {
-                return false;
+                matched = false;
             }
-            if (settings.country[0] != 0 && country[0] != 0
+            if (matched
+                && settings.country[0] != 0 && country[0] != 0
                 && (country[0] != settings.country[0]
                     || country[1] != settings.country[1])) {
-                return false;
+                matched = false;
+            }
+
+            // See if language belongs to a RTL/LTR script group
+            if (!matched) {
+                if (settings.language[1] == '*') {
+                    const bool rtl = isRltScript(language);
+                    if (settings.language[0] == 'r' && !rtl) {
+                        return false;
+                    } else if (settings.language[0] == 'l' && rtl) {
+                        return false;
+                    }
+                } else if (language[1] == '*') {
+                    const bool rtl = isRltScript(settings.language);
+                    if (language[0] == 'r' && !rtl) {
+                        return false;
+                    } else if (language[0] == 'l' && rtl) {
+                        return false;
+                    }
+                } else {
+                    return false;
+                }
             }
         }
         if (screenConfig != 0) {

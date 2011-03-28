@@ -13,6 +13,8 @@
 #include <errno.h>
 
 static const char* kDefaultLocale = "default";
+static const char* kRightToLeftLocale = "rtl";
+static const char* kLeftToRightLocale = "ltr";
 static const char* kWildcardName = "any";
 static const char* kAssetDir = "assets";
 static const char* kResourceDir = "res";
@@ -124,6 +126,20 @@ AaptGroupEntry::parseNamePart(const String8& part, int* axis, uint32_t* value)
     if (getMncName(part.string(), &config)) {
         *axis = AXIS_MNC;
         *value = config.mnc;
+        return 0;
+    }
+
+    // locale - RTL
+    if (part == kRightToLeftLocale) {
+        *axis = AXIS_LANGUAGE;
+        *value = 'r*';
+        return 0;
+    }
+
+    // locale - LTR
+    if (part == kLeftToRightLocale) {
+        *axis = AXIS_LANGUAGE;
+        *value = 'l*';
         return 0;
     }
 
@@ -301,9 +317,19 @@ AaptGroupEntry::initFromDirName(const char* dir, String8* resType)
         //printf("not mcc: %s\n", part.string());
     }
 
-    // locale - language
-    if (part.length() == 2 && isalpha(part[0]) && isalpha(part[1])) {
-        loc = part;
+    // locale - RTL
+    if (part == kRightToLeftLocale) {
+        loc = "rtl";
+
+        index++;
+        if (index == N) {
+            goto success;
+        }
+        part = parts[index];
+
+    // locale - LTR
+    } else if (part == kLeftToRightLocale) {
+        loc = "ltr";
 
         index++;
         if (index == N) {
@@ -311,23 +337,35 @@ AaptGroupEntry::initFromDirName(const char* dir, String8* resType)
         }
         part = parts[index];
     } else {
-        //printf("not language: %s\n", part.string());
-    }
 
-    // locale - region
-    if (loc.length() > 0
-            && part.length() == 3 && part[0] == 'r' && part[0] && part[1]) {
-        loc += "-";
-        part.toUpper();
-        loc += part.string() + 1;
+        // locale - language
+        if (part.length() == 2 && isalpha(part[0]) && isalpha(part[1])) {
+            loc = part;
 
-        index++;
-        if (index == N) {
-            goto success;
+            index++;
+            if (index == N) {
+                goto success;
+            }
+            part = parts[index];
+        } else {
+            //printf("not language: %s\n", part.string());
         }
-        part = parts[index];
-    } else {
-        //printf("not region: %s\n", part.string());
+
+        // locale - region
+        if (loc.length() > 0
+                && part.length() == 3 && part[0] == 'r' && part[0] && part[1]) {
+            loc += "-";
+            part.toUpper();
+            loc += part.string() + 1;
+
+            index++;
+            if (index == N) {
+                goto success;
+            }
+            part = parts[index];
+        } else {
+            //printf("not region: %s\n", part.string());
+        }
     }
 
     if (getScreenLayoutSizeName(part.string())) {
@@ -707,6 +745,26 @@ bool AaptGroupEntry::getLocaleName(const char* fileName,
         if (out) {
             out->language[0] = 0;
             out->language[1] = 0;
+            out->country[0] = 0;
+            out->country[1] = 0;
+        }
+        return true;
+    }
+
+    if (strcmp(fileName, kRightToLeftLocale) == 0) {
+        if (out) {
+            out->language[0] = 'r';
+            out->language[1] = '*';
+            out->country[0] = 0;
+            out->country[1] = 0;
+        }
+        return true;
+    }
+
+    if (strcmp(fileName, kLeftToRightLocale) == 0) {
+        if (out) {
+            out->language[0] = 'l';
+            out->language[1] = '*';
             out->country[0] = 0;
             out->country[1] = 0;
         }
