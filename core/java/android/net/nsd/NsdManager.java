@@ -111,6 +111,10 @@ import com.android.internal.util.Protocol;
  * resolve is notified on {@link ResolveListener#onServiceResolved} and a failure is notified
  * on {@link ResolveListener#onResolveFailed}.
  *
+ * <p> An application performing multiple operations like discovering and resolving services as
+ * well as publishing services should not use the same instance of listener (class implementing
+ * more than one listener interface) for receiving callbacks.
+ *
  * Applications can reserve for a service type at
  * http://www.iana.org/form/ports-service. Existing services can be found at
  * http://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xml
