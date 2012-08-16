@@ -1063,6 +1063,10 @@ static int videoEditor_renderMediaItemPreviewFrame(JNIEnv* pEnv,
         "videoEditor_renderMediaItemPreviewFrame() timeMs=%d", timeMs);
     /* get thumbnail*/
     result = ThumbnailOpen(&tnContext,(const M4OSA_Char*)pString, M4OSA_TRUE);
+    if (pString != NULL) {
+        pEnv->ReleaseStringUTFChars(filePath, pString);
+    }
+
     if (result != M4NO_ERROR || tnContext  == M4OSA_NULL) {
         return timeMs;
     }
@@ -1157,10 +1161,6 @@ static int videoEditor_renderMediaItemPreviewFrame(JNIEnv* pEnv,
     free(yuvPlane[0].pac_data);
 
     ThumbnailClose(tnContext);
-
-    if (pString != NULL) {
-        pEnv->ReleaseStringUTFChars(filePath, pString);
-    }
 
     return timeMs;
 }
