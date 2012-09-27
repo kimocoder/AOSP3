@@ -1427,41 +1427,45 @@ public final class ViewRootImpl implements ViewParent,
                             }
                             // TODO: should handle create/resize failure
                             layerCanvas = mResizeBuffer.start(hwRendererCanvas);
-                            layerCanvas.setViewport(mWidth, mHeight);
-                            layerCanvas.onPreDraw(null);
-                            final int restoreCount = layerCanvas.save();
+                            if (layerCanvas != null) {
+                                layerCanvas.setViewport(mWidth, mHeight);
+                                layerCanvas.onPreDraw(null);
+                                final int restoreCount = layerCanvas.save();
 
-                            int yoff;
-                            final boolean scrolling = mScroller != null
-                                    && mScroller.computeScrollOffset();
-                            if (scrolling) {
-                                yoff = mScroller.getCurrY();
-                                mScroller.abortAnimation();
+                                int yoff;
+                                final boolean scrolling = mScroller != null
+                                        && mScroller.computeScrollOffset();
+                                if (scrolling) {
+                                    yoff = mScroller.getCurrY();
+                                    mScroller.abortAnimation();
+                                } else {
+                                    yoff = mScrollY;
+                                }
+
+                                layerCanvas.translate(0, -yoff);
+                                if (mTranslator != null) {
+                                    mTranslator.translateCanvas(layerCanvas);
+                                }
+
+                                DisplayList displayList = mView.mDisplayList;
+                                if (displayList != null) {
+                                    layerCanvas.drawDisplayList(displayList, null,
+                                            DisplayList.FLAG_CLIP_CHILDREN);
+                                } else {
+                                    mView.draw(layerCanvas);
+                                }
+
+                                drawAccessibilityFocusedDrawableIfNeeded(layerCanvas);
+
+                                mResizeBufferStartTime = SystemClock.uptimeMillis();
+                                mResizeBufferDuration = mView.getResources().getInteger(
+                                        com.android.internal.R.integer.config_mediumAnimTime);
+                                completed = true;
+
+                                layerCanvas.restoreToCount(restoreCount);
                             } else {
-                                yoff = mScrollY;
+                                Log.e(TAG, "LayerCanvas is null");
                             }
-
-                            layerCanvas.translate(0, -yoff);
-                            if (mTranslator != null) {
-                                mTranslator.translateCanvas(layerCanvas);
-                            }
-
-                            DisplayList displayList = mView.mDisplayList;
-                            if (displayList != null) {
-                                layerCanvas.drawDisplayList(displayList, null,
-                                        DisplayList.FLAG_CLIP_CHILDREN);
-                            } else {
-                                mView.draw(layerCanvas);
-                            }
-
-                            drawAccessibilityFocusedDrawableIfNeeded(layerCanvas);
-
-                            mResizeBufferStartTime = SystemClock.uptimeMillis();
-                            mResizeBufferDuration = mView.getResources().getInteger(
-                                    com.android.internal.R.integer.config_mediumAnimTime);
-                            completed = true;
-
-                            layerCanvas.restoreToCount(restoreCount);
                         } catch (OutOfMemoryError e) {
                             Log.w(TAG, "Not enough memory for content change anim buffer", e);
                         } finally {
