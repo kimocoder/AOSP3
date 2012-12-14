@@ -19,6 +19,24 @@
     },
     {
       "key": {
+        "uuid": "M1.OS1qs",
+        "filename": "services/java/com/android/server/wm/WindowManagerService.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 4926,
+      "author": {
+        "id": 1010233
+      },
+      "writtenOn": "2012-12-14T08:18:51Z",
+      "side": 1,
+      "message": "You\u0027re true.",
+      "parentUuid": "M5k42lVY",
+      "revId": "1fd5031314f55372fc0478a435797aaf111f295e",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "M5g4sjQQ",
         "filename": "services/java/com/android/server/wm/WindowManagerService.java",
         "patchSetId": 1
@@ -30,6 +48,24 @@
       "writtenOn": "2012-12-13T23:00:49Z",
       "side": 1,
       "message": "Comment is misleading as the following code adds all children whether they are below or above. Maybe a comment above the loop that says something like \"children with negative sublayer should be before the parent, then the parent, then children with positive sublayer\".",
+      "revId": "1fd5031314f55372fc0478a435797aaf111f295e",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "M12N.5mI",
+        "filename": "services/java/com/android/server/wm/WindowManagerService.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 4940,
+      "author": {
+        "id": 1010233
+      },
+      "writtenOn": "2012-12-14T08:18:51Z",
+      "side": 1,
+      "message": "You\u0027re true. I will modify this comment.",
+      "parentUuid": "M5g4sjQQ",
       "revId": "1fd5031314f55372fc0478a435797aaf111f295e",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": false
@@ -53,6 +89,24 @@
     },
     {
       "key": {
+        "uuid": "M14N90mM",
+        "filename": "services/java/com/android/server/wm/WindowManagerService.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 4947,
+      "author": {
+        "id": 1010233
+      },
+      "writtenOn": "2012-12-14T08:18:51Z",
+      "side": 1,
+      "message": "I get the point.",
+      "parentUuid": "M5q7mOc4",
+      "revId": "1fd5031314f55372fc0478a435797aaf111f295e",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "M5m7sMbM",
         "filename": "services/java/com/android/server/wm/WindowManagerService.java",
         "patchSetId": 1
@@ -64,6 +118,24 @@
       "writtenOn": "2012-12-13T23:00:49Z",
       "side": 1,
       "message": "Could be simpler:\n\nint compare(lhs, rhs) {\n  if (lhs.mSublayer !\u003d rhs.mSublayer) {\n    return lhs.mSublayer - rhs.mSublayer;\n  }\n\n  if (lhs.mLayer !\u003d rhs.mLayer) {\n   return lhs.mLayer - rhs.mLayer;\n  }\n\n  return 0;\n}\n\nNote that mLayer cannot be negative so the mLayer\u003d\u003d0 check is unnecessary.",
+      "revId": "1fd5031314f55372fc0478a435797aaf111f295e",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "M1yO2nkI",
+        "filename": "services/java/com/android/server/wm/WindowManagerService.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 4975,
+      "author": {
+        "id": 1010233
+      },
+      "writtenOn": "2012-12-14T08:18:51Z",
+      "side": 1,
+      "message": "There is the case to be \"mLayer \u003d\u003d 0\".\nWhen WindowManagerService#reAddWindowLocked() is called immediately after the window is added, mLayer remains at the initial value(\u003d 0).\nBecause WindowManagerService#assignLayersLocked() has not called yet in this timing.",
+      "parentUuid": "M5m7sMbM",
       "revId": "1fd5031314f55372fc0478a435797aaf111f295e",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": false
