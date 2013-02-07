@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "PlW3GNUM",
+        "filename": "services/java/com/android/server/wm/WindowManagerService.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 4967,
+      "author": {
+        "id": 1003957
+      },
+      "writtenOn": "2013-02-07T03:56:14Z",
+      "side": 1,
+      "message": "This check is inconsistent and will make sorting unstable.  Does it matter whether layer 0 windows are sorted at the beginning or the end?\n\nIf they must be at the end, then we need:\n\n    if (lhs.mLayer \u003d\u003d 0 \u0026\u0026 rhs.mLayer !\u003d 0) {\n        return 1;\n    }\n    if (rhs.mLayer \u003d\u003d 0 \u0026\u0026 lhs.mLayer !\u003d 0) {\n        return -1;\n    }\n\nBut is this really needed?",
+      "revId": "a03e2ef0982656c9bc0b496c0800b9d43b954afc",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    }
+  ]
+}
