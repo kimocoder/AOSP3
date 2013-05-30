@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "5d4915a3_84f58c45",
+        "filename": "core/res/res/values/strings.xml",
+        "patchSetId": 1
+      },
+      "lineNbr": 3271,
+      "author": {
+        "id": 1006166
+      },
+      "writtenOn": "2013-05-30T20:03:26Z",
+      "side": 1,
+      "message": "the original strings are fine as-is.  i understand it might be useful to disambiguate the paths, but showing raw paths will be confusing to users.\n\nlonger term we should do a better job of identifying storage devices to users, but that\u0027s beyond scope of this bugfix.",
+      "revId": "b10ebd37be793c9bcb416e47115815217d9f4ba3",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "5d4915a3_e4e290bb",
+        "filename": "packages/SystemUI/src/com/android/systemui/usb/StorageNotification.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 208,
+      "author": {
+        "id": 1006166
+      },
+      "writtenOn": "2013-05-30T20:03:26Z",
+      "side": 1,
+      "message": "instead of introducing this new extra, can you pass it through the data field of the intent?\n\nintent.setData(Uri.fromFile(new File(path)));\n\nthis matches the behavior of all other ACTION_MEDIA_* broadcasts.",
+      "revId": "b10ebd37be793c9bcb416e47115815217d9f4ba3",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    }
+  ]
+}
