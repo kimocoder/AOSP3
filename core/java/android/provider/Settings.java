@@ -5849,6 +5849,13 @@ public final class Settings {
         public static final String AUDIO_SAFE_VOLUME_STATE = "audio_safe_volume_state";
 
         /**
+         * Persisted safe headphone volume accumulated run time by AudioService
+         * @hide
+         */
+        public static final String AUDIO_SAFE_VOLUME_ACCUMULATED_TIME =
+                "audio_safe_volume_accumulated_time";
+
+        /**
          * URL for tzinfo (time zone) updates
          * @hide
          */

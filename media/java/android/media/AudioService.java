@@ -158,6 +158,7 @@ public class AudioService extends IAudioService.Stub {
     private static final int MSG_PERSIST_SAFE_VOLUME_STATE = 18;
     private static final int MSG_BROADCAST_BT_CONNECTION_STATE = 19;
     private static final int MSG_UNLOAD_SOUND_EFFECTS = 20;
+    private static final int MSG_PERSIST_SAFE_VOLUME_ACCUMULATED_TIME = 21;
     // start of messages handled under wakelock
     //   these messages can only be queued, i.e. sent with queueMsgUnderWakeLock(),
     //   and not with sendMsg(..., ..., SENDMSG_QUEUE, ...)
@@ -2431,6 +2432,13 @@ public class AudioService extends IAudioService.Stub {
                             setSafeMediaVolumeEnabled(true);
                             mMusicActiveMs = 0;
                         }
+                        sendMsg(mAudioHandler,
+                                MSG_PERSIST_SAFE_VOLUME_ACCUMULATED_TIME,
+                                SENDMSG_REPLACE, //No need to persist anything but latest value
+                                mMusicActiveMs,
+                                0,
+                                null,
+                                0);
                     }
                 }
             }
@@ -2457,6 +2465,17 @@ public class AudioService extends IAudioService.Stub {
                     if (mSafeMediaVolumeState != SAFE_MEDIA_VOLUME_INACTIVE) {
                         mSafeMediaVolumeState = SAFE_MEDIA_VOLUME_ACTIVE;
                         enforceSafeMediaVolume();
+                    }
+
+                    mMusicActiveMs = Settings.Global.getInt(mContentResolver,
+                            Settings.Global.AUDIO_SAFE_VOLUME_ACCUMULATED_TIME,
+                            0);
+
+                    // Check if a stored value for runtime was found. In that case set the state
+                    // to inactive since the user already have dismissed the dialog.
+                    if (mMusicActiveMs > 0) {
+                        persistedState = SAFE_MEDIA_VOLUME_INACTIVE;
+                        mSafeMediaVolumeState = SAFE_MEDIA_VOLUME_INACTIVE;
                     }
                 } else {
                     persistedState = SAFE_MEDIA_VOLUME_DISABLED;
@@ -3491,6 +3510,12 @@ public class AudioService extends IAudioService.Stub {
                     state);
         }
 
+        private void onPersistSafeVolumeAccumulatedTime(int accumulatedTime) {
+            Settings.Global.putInt(mContentResolver,
+                    Settings.Global.AUDIO_SAFE_VOLUME_ACCUMULATED_TIME,
+                    accumulatedTime);
+        }
+
         @Override
         public void handleMessage(Message msg) {
 
@@ -3692,6 +3717,10 @@ public class AudioService extends IAudioService.Stub {
                     break;
                 case MSG_PERSIST_SAFE_VOLUME_STATE:
                     onPersistSafeVolumeState(msg.arg1);
+                    break;
+
+                case MSG_PERSIST_SAFE_VOLUME_ACCUMULATED_TIME:
+                    onPersistSafeVolumeAccumulatedTime(msg.arg1);
                     break;
 
                 case MSG_BROADCAST_BT_CONNECTION_STATE:
