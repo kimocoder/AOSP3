@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "fcfbbdcb_4aec77a3",
+        "filename": "core/java/com/android/internal/app/ExternalMediaFormatActivity.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 100,
+      "author": {
+        "id": 1006166
+      },
+      "writtenOn": "2014-03-19T16:53:15Z",
+      "side": 1,
+      "message": "instead of copying the entire intent like this, could you only copy the one extra needed?\n\nthis would match the existing code in MediaFormat.java in Settings:\n\n                // Transfer the storage volume to the new intent\n                final StorageVolume storageVolume \u003d getIntent().getParcelableExtra(\n                        StorageVolume.EXTRA_STORAGE_VOLUME);\n                intent.putExtra(StorageVolume.EXTRA_STORAGE_VOLUME, storageVolume);",
+      "revId": "f849884653f2f45ef6f48e7aa7f7d3b88d56f6ed",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    }
+  ]
+}
