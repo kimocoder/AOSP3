@@ -714,12 +714,14 @@ public class WifiMonitor {
         private void handleWpsFailEvent(String dataString) {
             final Pattern p = Pattern.compile(WPS_FAIL_PATTERN);
             Matcher match = p.matcher(dataString);
+            int msgArg2 = 0;
             if (match.find()) {
                 String cfgErr = match.group(1);
                 String reason = match.group(2);
 
                 if (reason != null) {
-                    switch(Integer.parseInt(reason)) {
+                    int reasonInt = Integer.parseInt(reason);
+                    switch(reasonInt) {
                         case REASON_TKIP_ONLY_PROHIBITED:
                             mStateMachine.sendMessage(mStateMachine.obtainMessage(WPS_FAIL_EVENT,
                                     WifiManager.WPS_TKIP_ONLY_PROHIBITED, 0));
@@ -728,10 +730,14 @@ public class WifiMonitor {
                             mStateMachine.sendMessage(mStateMachine.obtainMessage(WPS_FAIL_EVENT,
                                     WifiManager.WPS_WEP_PROHIBITED, 0));
                             return;
+                        default:
+                            msgArg2 = reasonInt;
+                            break;
                     }
                 }
                 if (cfgErr != null) {
-                    switch(Integer.parseInt(cfgErr)) {
+                    int cfgErrInt = Integer.parseInt(cfgErr);
+                    switch(cfgErrInt) {
                         case CONFIG_AUTH_FAILURE:
                             mStateMachine.sendMessage(mStateMachine.obtainMessage(WPS_FAIL_EVENT,
                                     WifiManager.WPS_AUTH_FAILURE, 0));
@@ -740,12 +746,15 @@ public class WifiMonitor {
                             mStateMachine.sendMessage(mStateMachine.obtainMessage(WPS_FAIL_EVENT,
                                     WifiManager.WPS_OVERLAP_ERROR, 0));
                             return;
+                        default:
+                            if (msgArg2 == 0) msgArg2 = cfgErrInt;
+                            break; 
                     }
                 }
             }
             //For all other errors, return a generic internal error
             mStateMachine.sendMessage(mStateMachine.obtainMessage(WPS_FAIL_EVENT,
-                    WifiManager.ERROR, 0));
+                    WifiManager.ERROR, msgArg2));
         }
 
         /* <event> status=<err> and the special case of <event> reason=FREQ_CONFLICT */
