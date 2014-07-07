@@ -19,6 +19,24 @@
     },
     {
       "key": {
+        "uuid": "c4462542_4634d615",
+        "filename": "tools/layoutlib/bridge/src/android/graphics/BlendComposite.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 221,
+      "author": {
+        "id": 1017685
+      },
+      "writtenOn": "2014-07-07T22:18:03Z",
+      "side": 1,
+      "message": "Done for the ones that are required and also for some others.",
+      "parentUuid": "c4462542_803a26de",
+      "revId": "882e08759137a77090c3c7dff8cba425a3393474",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "84326dd1_ca49a3ef",
         "filename": "tools/layoutlib/bridge/src/android/graphics/BlendComposite.java",
         "patchSetId": 1
@@ -30,6 +48,24 @@
       "writtenOn": "2014-07-07T18:30:52Z",
       "side": 1,
       "message": "A shortcut for alpha \u003d 0 and alpha \u003d 1 would probably be nice here.",
+      "revId": "882e08759137a77090c3c7dff8cba425a3393474",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "643739c4_12ccd26a",
+        "filename": "tools/layoutlib/bridge/src/android/graphics/BlendComposite.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 224,
+      "author": {
+        "id": 1017685
+      },
+      "writtenOn": "2014-07-07T22:18:03Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "84326dd1_ca49a3ef",
       "revId": "882e08759137a77090c3c7dff8cba425a3393474",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": false
@@ -53,6 +89,24 @@
     },
     {
       "key": {
+        "uuid": "c4462542_c17430ac",
+        "filename": "tools/layoutlib/bridge/src/android/graphics/BlendComposite.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 237,
+      "author": {
+        "id": 1017685
+      },
+      "writtenOn": "2014-07-07T22:18:03Z",
+      "side": 1,
+      "message": "Color actually only has methods for HSV and HSB conversion HSB is @hide, so, I\u0027ll use HSV. I\u0027m guessing that blending can be done in HSV without any need to change the blending calculations.\n\nAlso, currently for HSV, Color calls a native method for which layoutlib has no implementation. I\u0027ll copy this method, adapt it to return HSV and then use it in both locations (this and Color) in another CL.",
+      "parentUuid": "84326dd1_0a13bbec",
+      "revId": "882e08759137a77090c3c7dff8cba425a3393474",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "84326dd1_ca18c30a",
         "filename": "tools/layoutlib/bridge/src/android/graphics/BlendComposite.java",
         "patchSetId": 1
@@ -64,6 +118,24 @@
       "writtenOn": "2014-07-07T18:30:52Z",
       "side": 1,
       "message": "You should remove all int[] allocations",
+      "revId": "882e08759137a77090c3c7dff8cba425a3393474",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "c4462542_618e1c6c",
+        "filename": "tools/layoutlib/bridge/src/android/graphics/BlendComposite.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 357,
+      "author": {
+        "id": 1017685
+      },
+      "writtenOn": "2014-07-07T22:18:03Z",
+      "side": 1,
+      "message": "I\u0027ve done this for the ones we care about and some others. I\u0027ll do the rest on a later date.",
+      "parentUuid": "84326dd1_ca18c30a",
       "revId": "882e08759137a77090c3c7dff8cba425a3393474",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": false
