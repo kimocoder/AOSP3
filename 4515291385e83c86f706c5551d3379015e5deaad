@@ -1,0 +1,50 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "41215094_15e85435",
+        "filename": "core/java/com/android/internal/widget/LockPatternUtils.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 1062,
+      "author": {
+        "id": 1038039
+      },
+      "writtenOn": "2014-12-16T15:00:58Z",
+      "side": 1,
+      "message": "We know the length by this point. Happy enough with ByteArrayOutputStream over just creating the byte[] and fiddling with System.arraycopy (particularly given the code it replaces), but we could trivially avoid over/under allocating (unless we know the total will be 48 in all cases, in which case I don\u0027t care but would add a comment that would be longer than just writing sha1.length + md5.length).",
+      "range": {
+        "startLine": 1062,
+        "startChar": 67,
+        "endLine": 1062,
+        "endChar": 69
+      },
+      "revId": "4515291385e83c86f706c5551d3379015e5deaad",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "211e1c5a_57cfeebd",
+        "filename": "core/java/com/android/internal/widget/LockPatternUtils.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 1066,
+      "author": {
+        "id": 1038039
+      },
+      "writtenOn": "2014-12-16T15:00:58Z",
+      "side": 1,
+      "message": "Seems a bit odd, but I assume the idea is to get a set of ASCII bytes that *could* be printed.",
+      "range": {
+        "startLine": 1066,
+        "startChar": 38,
+        "endLine": 1066,
+        "endChar": 49
+      },
+      "revId": "4515291385e83c86f706c5551d3379015e5deaad",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    }
+  ]
+}
