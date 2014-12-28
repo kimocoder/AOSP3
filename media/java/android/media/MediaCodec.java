@@ -1788,7 +1788,10 @@ final public class MediaCodec {
             // whether it was created on a 32- or 64-bit process.  See MediaImage
             if (info.remaining() == 80 || info.remaining() == 156 || info.remaining() == 160) {
                 boolean sizeIsLong = info.remaining() != 80;
-                int type = readInt(info, info.remaining() == 160);
+                int type = info.getInt();
+                if (info.remaining() == 156) { // If the original size was 160
+                    info.getInt(); // Skip 4 padding bytes
+                }
                 if (type != TYPE_YUV) {
                     throw new UnsupportedOperationException("unsupported type: " + type);
                 }
