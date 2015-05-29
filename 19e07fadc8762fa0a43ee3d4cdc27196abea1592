@@ -1,0 +1,372 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "d9fb8c32_a43046f1",
+        "filename": "core/java/android/nfc/cardemulation/CardEmulation.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 48,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2015-05-29T13:00:33Z",
+      "side": 1,
+      "message": "I think one question is if we will ever have a device that is capable of HCE-F, but not HCE-A/HCE-B. I don\u0027t know of any controllers that do support HCE-F but not HCE-A/HCE-B.\n\nIf you agree, the presence of the HCE-F feature also means HCE-A/HCE-B should work on the device, and we can get rid of the UnsupportedOperationException()\u0027s for the HCE-A/HCE-B case.",
+      "range": {
+        "startLine": 47,
+        "startChar": 1,
+        "endLine": 48,
+        "endChar": 62
+      },
+      "revId": "19e07fadc8762fa0a43ee3d4cdc27196abea1592",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "8d470d3e_21a174ed",
+        "filename": "core/java/android/nfc/cardemulation/CardEmulation.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 213,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2015-05-29T13:00:33Z",
+      "side": 1,
+      "message": "not needed if HCE-F implies HCE-A/HCE-B",
+      "range": {
+        "startLine": 211,
+        "startChar": 7,
+        "endLine": 213,
+        "endChar": 9
+      },
+      "revId": "19e07fadc8762fa0a43ee3d4cdc27196abea1592",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "6d42d931_0018f471",
+        "filename": "core/java/android/nfc/cardemulation/CardEmulation.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 717,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2015-05-29T13:00:33Z",
+      "side": 1,
+      "message": "why is 4*FF excluded?",
+      "range": {
+        "startLine": 717,
+        "startChar": 77,
+        "endLine": 717,
+        "endChar": 81
+      },
+      "revId": "19e07fadc8762fa0a43ee3d4cdc27196abea1592",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "d9fb8c32_24dc360d",
+        "filename": "core/java/android/nfc/cardemulation/CardEmulation.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 724,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2015-05-29T13:00:33Z",
+      "side": 1,
+      "message": "this seems to suggest you need to call this method every time at boot - but I think the system code is persisted so you only need to call this once? Or is this different from HCE-A/HCE-B.",
+      "range": {
+        "startLine": 723,
+        "startChar": 6,
+        "endLine": 724,
+        "endChar": 37
+      },
+      "revId": "19e07fadc8762fa0a43ee3d4cdc27196abea1592",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "6d42d931_a0180077",
+        "filename": "core/java/android/nfc/cardemulation/CardEmulation.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 798,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2015-05-29T13:00:33Z",
+      "side": 1,
+      "message": "NFCID2",
+      "range": {
+        "startLine": 798,
+        "startChar": 29,
+        "endLine": 798,
+        "endChar": 35
+      },
+      "revId": "19e07fadc8762fa0a43ee3d4cdc27196abea1592",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "8d470d3e_619b7cbd",
+        "filename": "core/java/android/nfc/cardemulation/CardEmulation.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 844,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2015-05-29T13:00:33Z",
+      "side": 1,
+      "message": "same question as above - is this persisted?",
+      "range": {
+        "startLine": 842,
+        "startChar": 0,
+        "endLine": 844,
+        "endChar": 23
+      },
+      "revId": "19e07fadc8762fa0a43ee3d4cdc27196abea1592",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "d9fb8c32_84f42a85",
+        "filename": "core/java/android/nfc/cardemulation/CardEmulation.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 903,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2015-05-29T13:00:33Z",
+      "side": 1,
+      "message": "could we re-use setPreferredService() from HCE-A/HCE-B?",
+      "range": {
+        "startLine": 903,
+        "startChar": 19,
+        "endLine": 903,
+        "endChar": 46
+      },
+      "revId": "19e07fadc8762fa0a43ee3d4cdc27196abea1592",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "d9fb8c32_44ee22b3",
+        "filename": "core/java/android/nfc/cardemulation/CardEmulation.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 995,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2015-05-29T13:00:33Z",
+      "side": 1,
+      "message": "Codes",
+      "range": {
+        "startLine": 995,
+        "startChar": 45,
+        "endLine": 995,
+        "endChar": 48
+      },
+      "revId": "19e07fadc8762fa0a43ee3d4cdc27196abea1592",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "6d42d931_e0120855",
+        "filename": "core/java/android/nfc/cardemulation/CardEmulation.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 1025,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2015-05-29T13:00:33Z",
+      "side": 1,
+      "message": "nit: just use systemCode.length() directly here",
+      "range": {
+        "startLine": 1025,
+        "startChar": 12,
+        "endLine": 1025,
+        "endChar": 28
+      },
+      "revId": "19e07fadc8762fa0a43ee3d4cdc27196abea1592",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "d9fb8c32_849b0a51",
+        "filename": "core/java/android/nfc/cardemulation/CardEmulation.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 1032,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2015-05-29T13:00:33Z",
+      "side": 1,
+      "message": "use int systemCodeValue \u003d \n\nand put checks below in try { } block.",
+      "range": {
+        "startLine": 1032,
+        "startChar": 12,
+        "endLine": 1032,
+        "endChar": 27
+      },
+      "revId": "19e07fadc8762fa0a43ee3d4cdc27196abea1592",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "d9fb8c32_a4de06f9",
+        "filename": "core/java/android/nfc/cardemulation/CardEmulation.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 1053,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2015-05-29T13:00:33Z",
+      "side": 1,
+      "message": "use nfcid2.length() directly.",
+      "range": {
+        "startLine": 1053,
+        "startChar": 12,
+        "endLine": 1053,
+        "endChar": 24
+      },
+      "revId": "19e07fadc8762fa0a43ee3d4cdc27196abea1592",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "d9fb8c32_64a0fe7c",
+        "filename": "core/java/android/nfc/cardemulation/CardEmulation.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 1060,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2015-05-29T13:00:33Z",
+      "side": 1,
+      "message": "same - long nfcid2Value",
+      "range": {
+        "startLine": 1060,
+        "startChar": 12,
+        "endLine": 1060,
+        "endChar": 23
+      },
+      "revId": "19e07fadc8762fa0a43ee3d4cdc27196abea1592",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "8d470d3e_8171480a",
+        "filename": "core/java/android/nfc/cardemulation/CardEmulation.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 1064,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2015-05-29T13:00:33Z",
+      "side": 1,
+      "message": "can you mask with \u0026 0xFFFF instead? slightly more readable :)",
+      "range": {
+        "startLine": 1064,
+        "startChar": 25,
+        "endLine": 1064,
+        "endChar": 30
+      },
+      "revId": "19e07fadc8762fa0a43ee3d4cdc27196abea1592",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "8d470d3e_614d3cc9",
+        "filename": "core/java/android/nfc/cardemulation/NfcFServiceInfo.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 106,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2015-05-29T13:00:33Z",
+      "side": 1,
+      "message": "see comments in attrs.xml - don\u0027t think we need these.",
+      "range": {
+        "startLine": 105,
+        "startChar": 8,
+        "endLine": 106,
+        "endChar": 29
+      },
+      "revId": "19e07fadc8762fa0a43ee3d4cdc27196abea1592",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "6d42d931_00d1d4ff",
+        "filename": "core/res/res/values/attrs.xml",
+        "patchSetId": 7
+      },
+      "lineNbr": 3131,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2015-05-29T13:00:33Z",
+      "side": 1,
+      "message": "I don\u0027t remember we talked about this, but do we envision HCE-F to work even when the device is locked? Since we talked about the foreground-only model, I don\u0027t think it should work. So in that case, this attribute can be removed.",
+      "range": {
+        "startLine": 3131,
+        "startChar": 20,
+        "endLine": 3131,
+        "endChar": 39
+      },
+      "revId": "19e07fadc8762fa0a43ee3d4cdc27196abea1592",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "d9fb8c32_c48fd2fc",
+        "filename": "core/res/res/values/attrs.xml",
+        "patchSetId": 7
+      },
+      "lineNbr": 3134,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2015-05-29T13:00:33Z",
+      "side": 1,
+      "message": "I don\u0027t think we\u0027ll be using this in the initial (foreground-only) implementation, so can be removed also.",
+      "range": {
+        "startLine": 3134,
+        "startChar": 20,
+        "endLine": 3134,
+        "endChar": 37
+      },
+      "revId": "19e07fadc8762fa0a43ee3d4cdc27196abea1592",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    }
+  ]
+}
