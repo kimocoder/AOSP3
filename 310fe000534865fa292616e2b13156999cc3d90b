@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "3e7f2e4e_a1981efd",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 6281,
+      "author": {
+        "id": 1014443
+      },
+      "writtenOn": "2015-06-26T11:55:56Z",
+      "side": 1,
+      "message": "i\u0027m not sure this is the right logic (see below).",
+      "revId": "310fe000534865fa292616e2b13156999cc3d90b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "1e86ea96_a03c9a84",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 6290,
+      "author": {
+        "id": 1014443
+      },
+      "writtenOn": "2015-06-26T11:55:56Z",
+      "side": 1,
+      "message": "// Figure out the old ABI (prior to adjustment).\n  String oldAbi \u003d ps.pkg.applicationInfo.primaryCpuAbi;\n  if (oldAbi \u003d\u003d null) {\n    oldAbi \u003d \u003cget preferred abi\u003e;\n  }\n\n  ...\n  ...\n\n  if (!oldAbi.equals(adjustedAbi)) {\n      ...\n      mInstaller.rmdex(codePath, getDexCodeInstructionSet(oldAbi));\n\n  }\n\nWhat do you think ? It does precisely what we want, i.e, to remove the old ABI.",
+      "revId": "310fe000534865fa292616e2b13156999cc3d90b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    }
+  ]
+}
