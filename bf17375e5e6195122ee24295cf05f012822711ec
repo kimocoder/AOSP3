@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "cae3c748_e7eb362b",
+        "filename": "core/java/android/nfc/cardemulation/CardEmulation.java",
+        "patchSetId": 8
+      },
+      "lineNbr": 50,
+      "author": {
+        "id": 1013030
+      },
+      "writtenOn": "2016-01-08T10:03:05Z",
+      "side": 0,
+      "message": "I\u0027ve thought about this more;  it seems there is almost no overlap between HCE-A/HCE-B and HCE-F in this class (they use different methods). So it\u0027s not clear if a method like setDefaultServiceForCategory() applies for HCE-F also.\n\nSo, I think it is cleaner to move all the HCE-F stuff to a new class, called \"FelicaCardEmulation\", or maybe \"FelicaHostCardEmulation\", if you don\u0027t think there\u0027ll be support for registering system codes on Felica secure elements needed.\n\nWhat do you think?",
+      "range": {
+        "startLine": 39,
+        "startChar": 1,
+        "endLine": 50,
+        "endChar": 34
+      },
+      "revId": "bf17375e5e6195122ee24295cf05f012822711ec",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    }
+  ]
+}
