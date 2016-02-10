@@ -526,6 +526,10 @@ public final class ActivityManagerService extends ActivityManagerNative
     private static final String INTENT_REMOTE_BUGREPORT_FINISHED =
             "android.intent.action.REMOTE_BUGREPORT_FINISHED";
 
+    private static final int GET_CONTENT_PROVIDER_RETRY_COUNT = 6;
+    private static final int CONTENT_PROVIDER_WAIT_RETRY_COUNT = 3;
+    private static final int CONTENT_PROVIDER_WAIT_TIMEOUT = 2500;
+
     // Delay to disable app launch boost
     static final int APP_BOOST_MESSAGE_DELAY = 3000;
     // Lower delay than APP_BOOST_MESSAGE_DELAY to disable the boost
@@ -10972,7 +10976,9 @@ public final class ActivityManagerService extends ActivityManagerNative
 
         // Wait for the provider to be published...
         synchronized (cpr) {
-            while (cpr.provider == null) {
+            for (int retry = 0;
+                    cpr.provider == null && retry < CONTENT_PROVIDER_WAIT_RETRY_COUNT;
+                    retry++) {
                 if (cpr.launchingApp == null) {
                     Slog.w(TAG, "Unable to launch app "
                             + cpi.applicationInfo.packageName + "/"
@@ -10991,7 +10997,7 @@ public final class ActivityManagerService extends ActivityManagerNative
                     if (conn != null) {
                         conn.waiting = true;
                     }
-                    cpr.wait();
+                    cpr.wait(CONTENT_PROVIDER_WAIT_TIMEOUT);
                 } catch (InterruptedException ex) {
                 } finally {
                     if (conn != null) {
@@ -11000,7 +11006,15 @@ public final class ActivityManagerService extends ActivityManagerNative
                 }
             }
         }
-        return cpr != null ? cpr.newHolder(conn) : null;
+        ContentProviderHolder result = null;
+        if (cpr != null) {
+            result = cpr.newHolder(conn);
+            if (cpr.provider == null) {
+                // provider is null. It means getting provider is timed out.
+                result.isTimeout = true;
+            }
+        }
+        return result;
     }
 
     private boolean requestTargetProviderPermissionsReviewIfNeededLocked(ProviderInfo cpi,
@@ -11075,7 +11089,19 @@ public final class ActivityManagerService extends ActivityManagerNative
 
     private ContentProviderHolder getContentProviderExternalUnchecked(String name,
             IBinder token, int userId) {
-        return getContentProviderImpl(null, name, token, true, userId);
+        ContentProviderHolder holder = null;
+        for (int retry = 0; retry < GET_CONTENT_PROVIDER_RETRY_COUNT; retry++) {
+            ContentProviderHolder tmpHolder =
+                    getContentProviderImpl(null, name, token, true, userId);
+            if (tmpHolder == null || !tmpHolder.isTimeout) {
+                // Got provider or failed to find provider.
+                holder = tmpHolder;
+                break;
+            }
+            // Got a holder, but getting provider is timed out. Retry.
+            Slog.w(TAG, "Getting provider is timed out. retry=" + retry);
+        }
+        return holder;
     }
 
     /**

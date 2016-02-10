@@ -694,6 +694,7 @@ public interface IActivityManager extends IInterface {
         public IContentProvider provider;
         public IBinder connection;
         public boolean noReleaseNeeded;
+        public boolean isTimeout;
 
         public ContentProviderHolder(ProviderInfo _info) {
             info = _info;
@@ -714,6 +715,7 @@ public interface IActivityManager extends IInterface {
             }
             dest.writeStrongBinder(connection);
             dest.writeInt(noReleaseNeeded ? 1 : 0);
+            dest.writeInt(isTimeout ? 1 : 0);
         }
 
         public static final Parcelable.Creator<ContentProviderHolder> CREATOR
@@ -735,6 +737,7 @@ public interface IActivityManager extends IInterface {
                     source.readStrongBinder());
             connection = source.readStrongBinder();
             noReleaseNeeded = source.readInt() != 0;
+            isTimeout = source.readInt() != 0;
         }
     }
 

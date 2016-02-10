@@ -182,6 +182,7 @@ public final class ActivityThread {
     private static final int LOG_AM_ON_PAUSE_CALLED = 30021;
     private static final int LOG_AM_ON_RESUME_CALLED = 30022;
     private static final int LOG_AM_ON_STOP_CALLED = 30049;
+    private static final int GET_CONTENT_PROVIDER_RETRY_COUNT = 6;
 
     /** Type for IActivityManager.serviceDoneExecuting: anonymous operation */
     public static final int SERVICE_DONE_EXECUTING_ANON = 0;
@@ -5501,8 +5502,18 @@ public final class ActivityThread {
         // be re-entrant in the case where the provider is in the same process.
         IActivityManager.ContentProviderHolder holder = null;
         try {
-            holder = ActivityManagerNative.getDefault().getContentProvider(
-                    getApplicationThread(), auth, userId, stable);
+            for (int retry = 0; retry < GET_CONTENT_PROVIDER_RETRY_COUNT; retry++) {
+                IActivityManager.ContentProviderHolder tmpHolder =
+                        ActivityManagerNative.getDefault().getContentProvider(
+                                getApplicationThread(), auth, userId, stable);
+                if (tmpHolder == null || !tmpHolder.isTimeout) {
+                    // Got provider or failed to find provider.
+                    holder = tmpHolder;
+                    break;
+                }
+                // Got a holder, but getting provider is timed out. Retry.
+                Slog.w(TAG, "Getting provider is timed out. retry=" + retry);
+            }
         } catch (RemoteException ex) {
             throw ex.rethrowFromSystemServer();
         }
