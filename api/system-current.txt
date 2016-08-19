@@ -48960,16 +48960,19 @@ package dalvik.system {
 
   public class BaseDexClassLoader extends java.lang.ClassLoader {
     ctor public BaseDexClassLoader(java.lang.String, java.io.File, java.lang.String, java.lang.ClassLoader);
+    ctor public BaseDexClassLoader(java.nio.ByteBuffer, java.lang.String, java.lang.ClassLoader);
     method public java.lang.String findLibrary(java.lang.String);
   }
 
   public class DexClassLoader extends dalvik.system.BaseDexClassLoader {
     ctor public DexClassLoader(java.lang.String, java.lang.String, java.lang.String, java.lang.ClassLoader);
+    ctor public DexClassLoader(java.nio.ByteBuffer, java.lang.String, java.lang.ClassLoader);
   }
 
   public final class DexFile {
     ctor public DexFile(java.io.File) throws java.io.IOException;
     ctor public DexFile(java.lang.String) throws java.io.IOException;
+    ctor public DexFile(java.nio.ByteBuffer) throws java.io.IOException;
     method public void close() throws java.io.IOException;
     method public java.util.Enumeration<java.lang.String> entries();
     method public java.lang.String getName();
