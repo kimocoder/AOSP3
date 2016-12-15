@@ -361,6 +361,8 @@ public class Am extends BaseCommand {
                 "am send-trim-memory: send a memory trim event to a <PROCESS>.\n" +
                 "\n" +
                 "am get-current-user: returns id of the current foreground user.\n" +
+                "\n" +
+                "am supports-multiwindow: returns true if the device supports multiwindow.\n" +
                 "\n"
         );
         Intent.printIntentArgsHelp(pw, "");
@@ -458,6 +460,8 @@ public class Am extends BaseCommand {
             runSendTrimMemory();
         } else if (op.equals("get-current-user")) {
             runGetCurrentUser();
+        } else if (op.equals("supports-multiwindow")) {
+            runSupportsMultiwindow();
         } else {
             showError("Error: unknown command '" + op + "'");
         }
@@ -2532,6 +2536,22 @@ public class Am extends BaseCommand {
         UserInfo currentUser = Preconditions.checkNotNull(mAm.getCurrentUser(),
                 "Current user not set");
         System.out.println(currentUser.id);
+    }
+
+    private void runSupportsMultiwindow() throws Exception {
+        // system resources does not contain all the device configuration, construct it manually.
+        Configuration config = mAm.getConfiguration();
+        if (config == null) {
+            throw new AndroidException("Activity manager has no configuration");
+        }
+
+        final android.util.DisplayMetrics metrics = new android.util.DisplayMetrics();
+        metrics.setToDefaults();
+
+        android.content.res.Resources res = new android.content.res.Resources(
+                android.content.res.AssetManager.getSystem(), metrics, config);
+
+        System.out.println(res.getBoolean(com.android.internal.R.bool.config_supportsMultiWindow));
     }
 
     /**
