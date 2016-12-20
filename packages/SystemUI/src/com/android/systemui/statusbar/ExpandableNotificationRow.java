@@ -65,6 +65,7 @@ import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 import com.android.internal.util.NotificationColorUtil;
 import com.android.internal.widget.CachingIconView;
+import com.android.settingslib.VendorConfig;
 import com.android.systemui.Dependency;
 import com.android.systemui.Interpolators;
 import com.android.systemui.R;
@@ -317,7 +318,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
             isSystemNotification =
                     com.android.settingslib.Utils.isSystemPackage(
-                            context.getResources(), packageManager, packageInfo);
+                            context.getResources(), packageManager, packageInfo) &&
+                    !VendorConfig.isBlockableNotificationPackages(
+                            context.getResources(), statusBarNotification.getPackageName());
         } catch (PackageManager.NameNotFoundException e) {
             Log.e(TAG, "cacheIsSystemNotification: Could not find package info");
         }
