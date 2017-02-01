@@ -19,6 +19,23 @@
     },
     {
       "key": {
+        "uuid": "65fa583e_55e83a24",
+        "filename": "packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBar.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 683,
+      "author": {
+        "id": 1073200
+      },
+      "writtenOn": "2017-02-01T05:21:37Z",
+      "side": 1,
+      "message": "The return value of isDeviceLocked is changed to false from true after device get trusted. I used it instead of getUserHasTrust of KeyguardUpdateMonitor.",
+      "revId": "623cd7a6b3c893e02f4e0b53fd0e5474e131a1db",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "a94f3be4_767a0b2b",
         "filename": "packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBar.java",
         "patchSetId": 1
@@ -30,6 +47,23 @@
       "writtenOn": "2017-01-28T02:53:23Z",
       "side": 1,
       "message": "why would you collapse the groups in both directions?",
+      "revId": "623cd7a6b3c893e02f4e0b53fd0e5474e131a1db",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "c98d8a52_75cf4cd0",
+        "filename": "packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBar.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 686,
+      "author": {
+        "id": 1073200
+      },
+      "writtenOn": "2017-02-01T05:21:37Z",
+      "side": 1,
+      "message": "Yes, you are right. collapse is required only when changed to public.",
       "revId": "623cd7a6b3c893e02f4e0b53fd0e5474e131a1db",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": false
@@ -53,6 +87,23 @@
     },
     {
       "key": {
+        "uuid": "1af7b399_1ad36a1c",
+        "filename": "packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBar.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 688,
+      "author": {
+        "id": 1073200
+      },
+      "writtenOn": "2017-02-01T05:21:37Z",
+      "side": 1,
+      "message": "Yes, actually only \"mStackScroller.setHideSensitive(isLockscreenPublicMode(), goingToFullShade);\" is required here.\n\nThere was no issue like that when I tested.",
+      "revId": "623cd7a6b3c893e02f4e0b53fd0e5474e131a1db",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "169ececd_3ba6a3fc",
         "filename": "packages/SystemUI/src/com/android/systemui/statusbar/stack/NotificationStackScrollLayout.java",
         "patchSetId": 1
@@ -64,6 +115,23 @@
       "writtenOn": "2017-01-28T02:53:23Z",
       "side": 1,
       "message": "why would you do this after updateChildren?",
+      "revId": "623cd7a6b3c893e02f4e0b53fd0e5474e131a1db",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "163ebd9d_7853e32f",
+        "filename": "packages/SystemUI/src/com/android/systemui/statusbar/stack/NotificationStackScrollLayout.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 252,
+      "author": {
+        "id": 1073200
+      },
+      "writtenOn": "2017-02-01T05:21:37Z",
+      "side": 1,
+      "message": "Well...This is because there is no way to update height of contents directly. That is, the height of content has dependency on mSensitive of rows(not on mHideSensitive in ambient state.)\nIf mSensitive is changed after applying state, the height of rows \u0026 total content height should be calculated again accordingly. So I did it here right after updateChildren. Otherwise, height of rows remains until next onDraw, and total content height remains until next onLayout. As a result, notification rows don\u0027t have appropriate height and looks weird ,if layout is not requested at this point.",
       "revId": "623cd7a6b3c893e02f4e0b53fd0e5474e131a1db",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": false
