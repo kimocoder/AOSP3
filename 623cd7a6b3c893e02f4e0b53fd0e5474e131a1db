@@ -135,6 +135,23 @@
       "revId": "623cd7a6b3c893e02f4e0b53fd0e5474e131a1db",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "d733dd09_5fadbcd1",
+        "filename": "packages/SystemUI/src/com/android/systemui/statusbar/stack/NotificationStackScrollLayout.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 252,
+      "author": {
+        "id": 1073200
+      },
+      "writtenOn": "2017-02-01T06:28:47Z",
+      "side": 1,
+      "message": "When I tested with Pixel, I found exact case of this.\n\nPrecondition : Set hide sensitive \u003e Set lock with secure \u003e there are two more hide-sensitive notifications,\n\nTest case : Turn on screen right after turning off screen.(press power button twice consecutively.) \u003e notification rows on lockscreen have height of private layout (though it is showing public layout.)",
+      "revId": "623cd7a6b3c893e02f4e0b53fd0e5474e131a1db",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
     }
   ]
 }
