@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "23f5a180_1e6ab471",
+        "filename": "services/core/java/com/android/server/connectivity/NetdEventListenerService.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 118,
+      "author": {
+        "id": 1107893
+      },
+      "writtenOn": "2017-02-16T23:48:01Z",
+      "side": 1,
+      "message": "Shouldn\u0027t this counter be incremented in the onDnsEvent() function at line 143 ?\n\nThis function is called when a network disconnects and ends a dns latency batch.\n\n(if you want to count batches, then it should be inside logAndClear()).",
+      "range": {
+        "startLine": 118,
+        "startChar": 16,
+        "endLine": 118,
+        "endChar": 33
+      },
+      "revId": "d8e9e1404f55b9ab659f9915a8c3b959db2bee55",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    }
+  ]
+}
