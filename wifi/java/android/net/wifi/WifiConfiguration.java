@@ -376,7 +376,8 @@ public class WifiConfiguration implements Parcelable {
 
     /**
      * Flag indicating if this network is provided by a home Passpoint provider or a roaming
-     * Passpoint provider.
+     * Passpoint provider.  This flag will always be false for a non-Passpoint network
+     * ({@link #isPasspoint} return false).
      */
     public boolean isHomeProviderNetwork;
 
