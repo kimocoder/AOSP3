@@ -2,6 +2,29 @@
   "comments": [
     {
       "key": {
+        "uuid": "0c2a10b9_f8a2f0dd",
+        "filename": "services/net/java/android/net/apf/ApfFilter.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 230,
+      "author": {
+        "id": 1000451
+      },
+      "writtenOn": "2017-03-02T06:59:54Z",
+      "side": 1,
+      "message": "I think we should consider having IpManager send \"provisioning success\" to ApfFilter and have it delay installing programs until after provisioning.\n\nWe\u0027re most likely holding a wakelock to do DHCP anyway, so...",
+      "range": {
+        "startLine": 230,
+        "startChar": 29,
+        "endLine": 230,
+        "endChar": 65
+      },
+      "revId": "c5014dbb06106ed1d4446f8a9b2609fd590b171a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "66d5f12e_22597e36",
         "filename": "services/net/java/android/net/apf/ApfFilter.java",
         "patchSetId": 5
@@ -42,6 +65,29 @@
         "startChar": 37,
         "endLine": 687,
         "endChar": 38
+      },
+      "revId": "c5014dbb06106ed1d4446f8a9b2609fd590b171a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "2e78a4ac_db4add1d",
+        "filename": "services/net/java/android/net/apf/ApfFilter.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 1120,
+      "author": {
+        "id": 1000451
+      },
+      "writtenOn": "2017-03-02T06:59:54Z",
+      "side": 1,
+      "message": "I\u0027m slightly confused.  Should this be just \"if (isEnabled)\", or is this counting the/a previous program since we\u0027re observing the setting change, or...?",
+      "range": {
+        "startLine": 1120,
+        "startChar": 12,
+        "endLine": 1120,
+        "endChar": 13
       },
       "revId": "c5014dbb06106ed1d4446f8a9b2609fd590b171a",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
