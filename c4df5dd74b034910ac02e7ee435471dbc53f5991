@@ -71,6 +71,75 @@
     },
     {
       "key": {
+        "uuid": "5a95c6d5_7707e9af",
+        "filename": "core/java/android/provider/Settings.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 7184,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2017-03-08T06:43:11Z",
+      "side": 1,
+      "message": "This is not just for CTS. Can you remove this?",
+      "range": {
+        "startLine": 7184,
+        "startChar": 52,
+        "endLine": 7184,
+        "endChar": 84
+      },
+      "revId": "c4df5dd74b034910ac02e7ee435471dbc53f5991",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "9da28c48_cac8a2f9",
+        "filename": "core/java/android/provider/Settings.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 7191,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2017-03-08T06:43:11Z",
+      "side": 1,
+      "message": "We don\u0027t really use the term WIFI_DATA anywhere in the connectivity stack. Can you rename WIFI_DATA_ALWAYS_ON to WIFI_ALWAYS_ON?",
+      "range": {
+        "startLine": 7191,
+        "startChar": 34,
+        "endLine": 7191,
+        "endChar": 43
+      },
+      "revId": "c4df5dd74b034910ac02e7ee435471dbc53f5991",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "705237df_f2cb4d5b",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 401,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2017-03-08T06:43:11Z",
+      "side": 1,
+      "message": "Instead of adding a new message integer, can you make the existing EVENT_CONFIGURE_MOBILE_DATA_ALWAYS_ON more generic? for example, you could rename it to EVENT_CONFIGURE_ALWAYS_ON_NETWORKS.",
+      "range": {
+        "startLine": 401,
+        "startChar": 4,
+        "endLine": 401,
+        "endChar": 70
+      },
+      "revId": "c4df5dd74b034910ac02e7ee435471dbc53f5991",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "db714931_b8935ca1",
         "filename": "services/core/java/com/android/server/ConnectivityService.java",
         "patchSetId": 2
@@ -87,6 +156,75 @@
         "startChar": 0,
         "endLine": 709,
         "endChar": 92
+      },
+      "revId": "c4df5dd74b034910ac02e7ee435471dbc53f5991",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "5caf86f3_6dcc620f",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 895,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2017-03-08T06:43:11Z",
+      "side": 1,
+      "message": "Delete \"Data\" from this method name.",
+      "range": {
+        "startLine": 895,
+        "startChar": 27,
+        "endLine": 895,
+        "endChar": 31
+      },
+      "revId": "c4df5dd74b034910ac02e7ee435471dbc53f5991",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "d0425138_4f9a7448",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 909,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2017-03-08T06:43:11Z",
+      "side": 1,
+      "message": "This method is almost identical to the previous method. Can you refactor the common code into a new method that takes a setting name and a NetworkRequest?",
+      "range": {
+        "startLine": 895,
+        "startChar": 0,
+        "endLine": 909,
+        "endChar": 5
+      },
+      "revId": "c4df5dd74b034910ac02e7ee435471dbc53f5991",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "7cf90581_4d0d8fb4",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 920,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2017-03-08T06:43:11Z",
+      "side": 1,
+      "message": "Add code to check for changes to WIFI_ALWAYS_ON as well.",
+      "range": {
+        "startLine": 918,
+        "startChar": 0,
+        "endLine": 920,
+        "endChar": 55
       },
       "revId": "c4df5dd74b034910ac02e7ee435471dbc53f5991",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
