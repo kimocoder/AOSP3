@@ -894,7 +894,7 @@ public class NetworkMonitor extends StateMachine {
                 }
             }
         } catch (IOException e) {
-            validationLog(probeType, url, "Probably not a portal: exception " + e);
+            validationLog(probeType, url, "Probe failed with exception " + e);
             if (httpResponseCode == CaptivePortalProbeResult.FAILED_CODE) {
                 // TODO: Ping gateway and DNS server and log results.
             }
