@@ -39,9 +39,9 @@ import java.net.InetAddress;
 /**
  * This class represents an IpSecTransform, which encapsulates both properties and state of IPsec.
  *
- * <p>IpSecTransforms must be built from an IpSecTransform.Builder, and they must persist throughout
- * the lifetime of the underlying transform. If a transform object leaves scope, the underlying
- * transform may be disabled automatically, with likely undesirable results.
+ * <p>IpSecTransforms must be built using an {@link IpSecTransform.Builder}, and they must persist
+ * throughout the lifetime of the underlying transform. If a transform object leaves scope, the
+ * underlying transform may be disabled automatically, with likely undesirable results.
  *
  * <p>An IpSecTransform may either represent a tunnel mode transform that operates on a wide array
  * of traffic or may represent a transport mode transform operating on a Socket or Sockets.
