@@ -315,6 +315,34 @@ class BluetoothManagerService extends IBluetoothManager.Stub {
                 } else {
                     if (DBG) Slog.e(TAG, "No Bluetooth Adapter address parameter found");
                 }
+            } else if (Intent.ACTION_SETTING_RESTORED.equals(action)) {
+                final String name = intent.getStringExtra(Intent.EXTRA_SETTING_NAME);
+                if (Settings.Global.BLUETOOTH_ON.equals(name)) {
+                    // The Bluetooth On state may be changed during system restore.
+                    final String prevValue = intent.getStringExtra(
+                            Intent.EXTRA_SETTING_PREVIOUS_VALUE);
+                    final String newValue = intent.getStringExtra(
+                            Intent.EXTRA_SETTING_NEW_VALUE);
+
+                    if (DBG) Slog.d(TAG, "Intent ACTION_SETTING_RESTORED with BLUETOOTH_ON called, prevValue=" + prevValue + ", newValue=" + newValue);
+
+                    if ((newValue != null) && (prevValue != null) && !prevValue.equals(newValue)) {
+                        try {
+                            if (newValue.equals("0")) {
+                                // Disable the Bluetooth
+                                if (DBG) Slog.d(TAG, "Restore to disable Bluetooth");
+                                disable(null, true);
+                            } else {
+                                // Enable the Bluetooth
+                                if (DBG) Slog.d(TAG, "Restore to enable Bluetooth");
+                                enable(null);
+                            }
+                        } catch (RemoteException e) {
+                            Slog.w(TAG, "Exception when disabling/enabling Bluetooth",
+                                    e);
+                        }
+                    }
+                }
             }
         }
     };
@@ -354,6 +382,9 @@ class BluetoothManagerService extends IBluetoothManager.Stub {
         filter = new IntentFilter(BluetoothAdapter.ACTION_BLUETOOTH_ADDRESS_CHANGED);
         filter.setPriority(IntentFilter.SYSTEM_HIGH_PRIORITY);
         mContext.registerReceiver(mReceiver, filter);
+        filter = new IntentFilter(Intent.ACTION_SETTING_RESTORED);
+        mContext.registerReceiver(mReceiver, filter);
+
         loadStoredNameAndAddress();
         if (isBluetoothPersistedStateOn()) {
             if (DBG) Slog.d(TAG, "Startup: Bluetooth persisted state is ON.");
