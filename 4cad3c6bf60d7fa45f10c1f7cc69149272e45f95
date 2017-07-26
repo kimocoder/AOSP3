@@ -22,6 +22,30 @@
       "revId": "4cad3c6bf60d7fa45f10c1f7cc69149272e45f95",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "2724756b_8a5fa5d2",
+        "filename": "services/core/java/com/android/server/audio/AudioService.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 2694,
+      "author": {
+        "id": 1094235
+      },
+      "writtenOn": "2017-07-26T04:52:43Z",
+      "side": 1,
+      "message": "This is done purposefully. WeChat calling startBluetoothSco, setBluetoothScoOn(true) in loop until isBluetoothScoOn() returns true. Everytime startBluetoothSco is called, SCO clients number is incremented.\n\nWhen app called stopBluetoothSco to terminate SCO, since the number of sco clients are not equal to zero, it was leading to not calling stopScoUsingVirtualVoiceCall() which terminates SCO in BT.",
+      "parentUuid": "83478d4f_2296ff71",
+      "range": {
+        "startLine": 2694,
+        "startChar": 12,
+        "endLine": 2694,
+        "endChar": 29
+      },
+      "revId": "4cad3c6bf60d7fa45f10c1f7cc69149272e45f95",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
     }
   ]
 }
