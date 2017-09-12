@@ -112,6 +112,12 @@ class IntervalStats {
         if (eventType != UsageEvents.Event.SYSTEM_INTERACTION) {
             usageStats.mLastTimeUsed = timeStamp;
         }
+        // isStatefulEvent method will not record SYSTEM_INTERACTION event, we need to record it.
+        // So when system time changes,
+        // SYSTEM_INTERACTION event's lastUsedTime can keep 1970/1/1
+        else {
+            usageStats.mLastEvent = UsageEvents.Event.SYSTEM_INTERACTION;
+        }
         usageStats.mEndTimeStamp = timeStamp;
 
         if (eventType == UsageEvents.Event.MOVE_TO_FOREGROUND) {
