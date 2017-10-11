@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "5313315f_51a4016c",
+        "filename": "core/jni/AndroidRuntime.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 959,
+      "author": {
+        "id": 1064128
+      },
+      "writtenOn": "2017-10-11T20:52:49Z",
+      "side": 1,
+      "message": "So this is straight up awful, but so are the alternatives.  Unless we want to define a limit here for ro.build.fingerprint\u0027s length (and we don\u0027t), then we need to allocate the string.  std::string seems the most sane for this allocation without leaking.\n\nUnless... JNI_CreateJavaVM() within art just takes these options and makes them into std::strings anyway.  Is that an unbreakable API?  If not, then just storing std::strings in mOptions would solve a bunch of these problems in one go.",
+      "revId": "df0a9fd5d4599c2fb899607e204475620f9b0a11",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    }
+  ]
+}
