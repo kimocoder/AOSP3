@@ -25,6 +25,30 @@
     },
     {
       "key": {
+        "uuid": "f115a0dd_50b58378",
+        "filename": "core/jni/AndroidRuntime.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 21,
+      "author": {
+        "id": 1064128
+      },
+      "writtenOn": "2017-10-11T21:59:46Z",
+      "side": 1,
+      "message": "Right, I didn\u0027t see that it was even AndroidRuntime.h below.  This is very far from Google-style as is :(",
+      "parentUuid": "66bfb9fb_eab087c6",
+      "range": {
+        "startLine": 21,
+        "startChar": 0,
+        "endLine": 21,
+        "endChar": 36
+      },
+      "revId": "df0a9fd5d4599c2fb899607e204475620f9b0a11",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
         "uuid": "5313315f_51a4016c",
         "filename": "core/jni/AndroidRuntime.cpp",
         "patchSetId": 1
@@ -60,6 +84,24 @@
     },
     {
       "key": {
+        "uuid": "2e131742_665760d6",
+        "filename": "core/jni/AndroidRuntime.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 959,
+      "author": {
+        "id": 1064128
+      },
+      "writtenOn": "2017-10-11T21:59:46Z",
+      "side": 1,
+      "message": "Hmmm...  I might not be opposed to fixing that overall.  I really don\u0027t like how ugly this current patch is now.",
+      "parentUuid": "41071f17_4b99b9ad",
+      "revId": "df0a9fd5d4599c2fb899607e204475620f9b0a11",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "ff21af9b_40d68609",
         "filename": "core/jni/android_hardware_camera2_DngCreator.cpp",
         "patchSetId": 1
@@ -71,6 +113,30 @@
       "writtenOn": "2017-10-11T21:21:42Z",
       "side": 1,
       "message": "Is there anything to gain to make this auto, when you need to know it\u0027s a std::string for calling c_str etc?",
+      "range": {
+        "startLine": 1242,
+        "startChar": 8,
+        "endLine": 1242,
+        "endChar": 12
+      },
+      "revId": "df0a9fd5d4599c2fb899607e204475620f9b0a11",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "29ab2539_bdae241a",
+        "filename": "core/jni/android_hardware_camera2_DngCreator.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 1242,
+      "author": {
+        "id": 1064128
+      },
+      "writtenOn": "2017-10-11T21:59:46Z",
+      "side": 1,
+      "message": "I\u0027m a huge proponent of using auto by default (https://herbsutter.com/2013/08/12/gotw-94-solution-aaa-style-almost-always-auto/), so to me the real question is \"is there any reason to restrict ourselves to std::string\" and that answer is no.",
+      "parentUuid": "ff21af9b_40d68609",
       "range": {
         "startLine": 1242,
         "startChar": 8,
