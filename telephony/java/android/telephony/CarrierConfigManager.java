@@ -1600,6 +1600,14 @@ public class CarrierConfigManager {
     public static final String KEY_FEATURE_ACCESS_CODES_STRING_ARRAY =
             "feature_access_codes_string_array";
 
+    /**
+     * Determines if the current call should allow the high definition audio information
+     * to be logged in the Call Log.
+     * @hide
+     */
+    public static final String KEY_ALLOW_HIGH_DEFINISION_IN_CALL_LOG_BOOL =
+            "allow_high_definition_in_call_log_bool";
+
     /** The default value for every variable. */
     private final static PersistableBundle sDefaults;
 
@@ -1872,6 +1880,7 @@ public class CarrierConfigManager {
         sDefaults.putBoolean(KEY_SHOW_IMS_REGISTRATION_STATUS_BOOL, false);
         sDefaults.putBoolean(KEY_DISABLE_CHARGE_INDICATION_BOOL, false);
         sDefaults.putStringArray(KEY_FEATURE_ACCESS_CODES_STRING_ARRAY, null);
+        sDefaults.putStringArray(KEY_ALLOW_HIGH_DEFINISION_IN_CALL_LOG_BOOL, null);
     }
 
     /**
