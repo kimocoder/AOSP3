@@ -25,6 +25,7 @@ import static android.system.OsConstants.SOCK_DGRAM;
 import static com.android.internal.util.Preconditions.checkNotNull;
 
 import android.content.Context;
+import android.net.ConnectivityManager;
 import android.net.IIpSecService;
 import android.net.INetd;
 import android.net.IpSecAlgorithm;
@@ -34,6 +35,7 @@ import android.net.IpSecSpiResponse;
 import android.net.IpSecTransform;
 import android.net.IpSecTransformResponse;
 import android.net.IpSecUdpEncapResponse;
+import android.net.Network;
 import android.net.NetworkUtils;
 import android.net.TrafficStats;
 import android.net.util.NetdService;
@@ -661,6 +663,10 @@ public class IpSecService extends IIpSecService.Stub {
             return mSpi;
         }
 
+        public String getRemoteAddress() {
+            return mRemoteAddress;
+        }
+
         public void setOwnedByTransform() {
             if (mOwnedByTransform) {
                 // Programming error
@@ -1030,35 +1036,21 @@ public class IpSecService extends IIpSecService.Stub {
         releaseResource(userRecord.mEncapSocketRecords, resourceId);
     }
 
+	private static ConnectivityManager sConnectivityManager = null;
+    private ConnectivityManager getConnectivityManager() {
+		if (sConnectivityManager == null) {
+			sConnectivityManager =
+				(ConnectivityManager) mContext.getSystemService(Context.CONNECTIVITY_SERVICE);
+		}
+		return sConnectivityManager;
+	}
+
     /**
      * Checks an IpSecConfig parcel to ensure that the contents are sane and throws an
      * IllegalArgumentException if they are not.
      */
     private void checkIpSecConfig(IpSecConfig config) {
         UserRecord userRecord = mUserResourceTracker.getUserRecord(Binder.getCallingUid());
-
-        if (config.getLocalAddress() == null) {
-            throw new IllegalArgumentException("Invalid null Local InetAddress");
-        }
-
-        if (config.getRemoteAddress() == null) {
-            throw new IllegalArgumentException("Invalid null Remote InetAddress");
-        }
-
-        switch (config.getMode()) {
-            case IpSecTransform.MODE_TRANSPORT:
-                if (!config.getLocalAddress().isEmpty()) {
-                    throw new IllegalArgumentException("Non-empty Local Address");
-                }
-                // Must be valid, and not a wildcard
-                checkInetAddress(config.getRemoteAddress());
-                break;
-            case IpSecTransform.MODE_TUNNEL:
-                break;
-            default:
-                throw new IllegalArgumentException(
-                        "Invalid IpSecTransform.mode: " + config.getMode());
-        }
 
         switch (config.getEncapType()) {
             case IpSecTransform.ENCAP_NONE:
@@ -1092,7 +1084,62 @@ public class IpSecService extends IIpSecService.Stub {
             }
 
             // Retrieve SPI record; will throw IllegalArgumentException if not found
-            userRecord.mSpiRecords.getResourceOrThrow(config.getSpiResourceId(direction));
+            SpiRecord s = userRecord.mSpiRecords.getResourceOrThrow(config.getSpiResourceId(direction));
+            // If no remote address is supplied, then use one from the SPI.
+            if (config.getRemoteAddress() == null) {
+                config.setRemoteAddress(s.getRemoteAddress());
+            }
+
+            // All remote addresses must match
+            if (config.getRemoteAddress() != s.getRemoteAddress()) {
+                throw new IllegalArgumentException("Mismatched remote addresses");
+            }
+        }
+
+        InetAddress remoteAddr = NetworkUtils.numericToInetAddress(config.getRemoteAddress());
+        if (TextUtils.isEmpty(config.getLocalAddress())) {
+            Network n = config.getNetwork();
+            if (n == null) {
+                n = getConnectivityManager().getActiveNetwork();
+            }
+
+            if (n == null) {
+                throw new IllegalArgumentException("No local address, network, or default network found.");
+            }
+
+            // TODO: can this cause a NPE?
+            List<InetAddress> addrs = getConnectivityManager().getLinkProperties(n).getAddresses();
+            List<String> addrsByFamily = new ArrayList<String>();
+            for (InetAddress addr : addrs) {
+                if (NetworkUtils.addressTypeMatches(remoteAddr, addr)) {
+                    addrsByFamily.add(addr.getHostAddress());
+                }
+            }
+            if (addrsByFamily.size() == 0) {
+               throw new IllegalArgumentException("Mismatched local and remote address families.");
+            }
+            String[] localAddrsPrimitive = new String[addrsByFamily.size()];
+            config.setLocalAddresses((String[]) addrsByFamily.toArray());
+        } else {
+           if (!NetworkUtils.addressTypeMatches(
+                       remoteAddr, NetworkUtils.numericToInetAddress(config.getLocalAddress()))) {
+               throw new IllegalArgumentException("Mismatched local and remote address families.");
+           }
+        }
+
+        switch (config.getMode()) {
+            case IpSecTransform.MODE_TRANSPORT:
+                if (!config.getLocalAddress().isEmpty()) {
+                    throw new IllegalArgumentException("Non-empty Local Address");
+                }
+                // Must be valid, and not a wildcard
+                checkInetAddress(config.getRemoteAddress());
+                break;
+            case IpSecTransform.MODE_TUNNEL:
+                break;
+            default:
+                throw new IllegalArgumentException(
+                        "Invalid IpSecTransform.mode: " + config.getMode());
         }
     }
 
