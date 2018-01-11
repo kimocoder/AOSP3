@@ -2083,6 +2083,12 @@ public class ConnectivityService extends IConnectivityManager.Stub
                                 (msg.arg1 == NetworkMonitor.NETWORK_TEST_RESULT_VALID);
                         final boolean wasValidated = nai.lastValidated;
                         final boolean wasDefault = isDefaultNetwork(nai);
+                        if (valid) {
+                            mDnsManager.updatePrivateDns(
+                                    nai.network, (DnsManager.ResolvedPrivateDnsHostname) msg.obj);
+                            updateDnses(nai.linkProperties, null, nai.network.netId);
+                            msg.obj = null;  // to avoid confusion later on
+                        }
                         if (DBG) log(nai.name() + " validation " + (valid ? "passed" : "failed") +
                                 (msg.obj == null ? "" : " with redirect to " + (String)msg.obj));
                         if (valid != nai.lastValidated) {
@@ -4538,7 +4544,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
     }
 
     private void updateDnses(LinkProperties newLp, LinkProperties oldLp, int netId) {
-        if (oldLp != null && newLp.isIdenticalDnses(oldLp)) {
+        if (oldLp != null && newLp.isIdenticalDnses(oldLp)
+                && !mDnsManager.isPrivateDnsInStrictMode()) {
             return;  // no updating necessary
         }
 
