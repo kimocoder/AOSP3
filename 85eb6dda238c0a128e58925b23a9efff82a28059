@@ -22,6 +22,30 @@
       "revId": "85eb6dda238c0a128e58925b23a9efff82a28059",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "8f307c6c_a59ca740",
+        "filename": "services/core/java/com/android/server/audio/AudioService.java",
+        "patchSetId": 6
+      },
+      "lineNbr": 3374,
+      "author": {
+        "id": 1121403
+      },
+      "writtenOn": "2018-01-22T20:55:38Z",
+      "side": 1,
+      "message": "In the old code, we are returning when either handleDeviceConnection() calls returns false. This is why I was returning on failure to handleBtScoActiveDeviceChange.\n\nHowever, there is a difference between the old and new code:\n- In the old code, headset connection and disconnection trigger two separate calls to setBtScoDeviceConnectionState(). Therefore, if the disconnection event fails, the connection event might still succeed.\n- In the new old, change in active device triggers a single call to setBtScoActiveDevice(). If we return when handleBtScoActiveDeviceChange(device, false) returns false, we won\u0027t even be trying to set new active device and we stuck in the old active device forever until disconnectHeadset() when we turn Bluetooth OFF. \n\nTherefore, I think 1) it is safe to remove the first return statement when removing current active device fails 2) not sure if the 2nd return statement should be removed when setting new active device fails.",
+      "parentUuid": "2ee4e826_f50ca0bf",
+      "range": {
+        "startLine": 3374,
+        "startChar": 20,
+        "endLine": 3374,
+        "endChar": 26
+      },
+      "revId": "85eb6dda238c0a128e58925b23a9efff82a28059",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
     }
   ]
 }
