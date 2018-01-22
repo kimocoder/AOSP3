@@ -25,6 +25,30 @@
     },
     {
       "key": {
+        "uuid": "72d27895_0fce57a8",
+        "filename": "services/core/java/com/android/server/audio/AudioService.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 2940,
+      "author": {
+        "id": 1121403
+      },
+      "writtenOn": "2018-01-22T23:03:41Z",
+      "side": 1,
+      "message": "I added it here because AudioService get notified for active device change through asynchronous intent. In HeadsetStateMachine.java, I have the following code:\n\n1: if (!mDevice.equals(mService.getActiveDevice())) {\n2:   mService.setActiveDevice(mDevice); // Send ACTION_ACTIVE_DEVICE_CHANGED intent\n3: }\n4: setAudioParameters();\n5: mSystemInterface.getAudioManager().setBluetoothScoOn(true);\n\nIf line 5 is called before intent from line 2 is received by AudioService, setBluetoothScoOn(true) will fail because mBluetoothHeadsetDevice is null. Therefore, this boils down to a simple problem:\n\nIs there a race condition between ACTION_ACTIVE_DEVICE_CHANGED and AudioManager.setBluetoothScoOn()? If not calling mBluetoothHeadset.getActiveDevice() here, how can I make sure that the intent handling and setBluetoothScoOn(true) happens in sequence?\n\nAlso, it won\u0027t be an infinite recursion since resetBluetoothSco() will call setBluetoothScoOnInt(false, \"resetBluetoothSco\") which won\u0027t end up in this if (on) condition. However, I do agree that this recursion is a bad design to begin with.",
+      "parentUuid": "6df9b3da_e2e1a7a3",
+      "range": {
+        "startLine": 2940,
+        "startChar": 20,
+        "endLine": 2940,
+        "endChar": 21
+      },
+      "revId": "b4cf05d8116c39d660b4230bd617e78aca7662cf",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "211f5128_3e161b26",
         "filename": "services/core/java/com/android/server/audio/AudioService.java",
         "patchSetId": 7
