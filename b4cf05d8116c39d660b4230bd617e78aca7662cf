@@ -73,6 +73,30 @@
     },
     {
       "key": {
+        "uuid": "aa07192f_d657bc43",
+        "filename": "services/core/java/com/android/server/audio/AudioService.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 2940,
+      "author": {
+        "id": 1121403
+      },
+      "writtenOn": "2018-01-23T00:40:29Z",
+      "side": 1,
+      "message": "I have added comments in the latest patch set to explain this. The reason why steps 4 and 5 are done synchronously is because Headset connection events are tracked by AudioService through intents, whereas SCO turning on events are tracked by AudioService through AudioManager APIs. To resolve this race condition, we should either\n\n1) Makie setBtScoActiveDevice an AudioManager API and use this synchronous calls to AudioManager APIs to update Headset connection or activation status.\n\nOR\n\n2) Let AudioService to listen to BluetoothHeadset.ACTION_AUDIO_STATE_CHANGED intent for SCO turning on events.",
+      "parentUuid": "2ae2633a_7a04322c",
+      "range": {
+        "startLine": 2940,
+        "startChar": 20,
+        "endLine": 2940,
+        "endChar": 21
+      },
+      "revId": "b4cf05d8116c39d660b4230bd617e78aca7662cf",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "211f5128_3e161b26",
         "filename": "services/core/java/com/android/server/audio/AudioService.java",
         "patchSetId": 7
