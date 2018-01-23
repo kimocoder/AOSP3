@@ -25,6 +25,30 @@
     },
     {
       "key": {
+        "uuid": "322b6818_31c540c0",
+        "filename": "services/core/java/com/android/server/audio/AudioService.java",
+        "patchSetId": 6
+      },
+      "lineNbr": 3361,
+      "author": {
+        "id": 1121403
+      },
+      "writtenOn": "2018-01-23T00:28:11Z",
+      "side": 1,
+      "message": "Per similar mechanism in setBtScoActiveDevice(), I will do this in two separate steps instead so that a failure in the first step do not stop the 2nd one from continuing.",
+      "parentUuid": "c4d1b2bf_28be5278",
+      "range": {
+        "startLine": 3360,
+        "startChar": 0,
+        "endLine": 3361,
+        "endChar": 85
+      },
+      "revId": "85eb6dda238c0a128e58925b23a9efff82a28059",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "2ee4e826_f50ca0bf",
         "filename": "services/core/java/com/android/server/audio/AudioService.java",
         "patchSetId": 6
@@ -84,6 +108,30 @@
       "side": 1,
       "message": "I don\u0027t think we should use the previous implementation as an example of robust design.\nWe should build a reliable logic from the ground up. \nI somehow agree with Pavlin that as a general design principle, a disconnection request should always yield to a clean disconnected state. And also if an error occurs during the disconnect process it should not prevent the connect process to take place.",
       "parentUuid": "2ee4e826_f50ca0bf",
+      "range": {
+        "startLine": 3374,
+        "startChar": 20,
+        "endLine": 3374,
+        "endChar": 26
+      },
+      "revId": "85eb6dda238c0a128e58925b23a9efff82a28059",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "5a361bc3_f1fe9bc6",
+        "filename": "services/core/java/com/android/server/audio/AudioService.java",
+        "patchSetId": 6
+      },
+      "lineNbr": 3374,
+      "author": {
+        "id": 1121403
+      },
+      "writtenOn": "2018-01-23T00:28:11Z",
+      "side": 1,
+      "message": "Sure, I\u0027ll remove this return statement in the latest patch set. Thanks for the advice!",
+      "parentUuid": "0bf10a9f_3d3092a3",
       "range": {
         "startLine": 3374,
         "startChar": 20,
