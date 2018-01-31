@@ -47,7 +47,6 @@ public final class BluetoothGattServer implements BluetoothProfile {
     private Object mServerIfLock = new Object();
     private int mServerIf;
     private int mTransport;
-    private BluetoothGattService mPendingService;
     private List<BluetoothGattService> mServices;
 
     private static final int CALLBACK_REG_TIMEOUT = 10000;
@@ -104,39 +103,17 @@ public final class BluetoothGattServer implements BluetoothProfile {
                  */
                 @Override
                 public void onServiceAdded(int status, BluetoothGattService service) {
+                    if (service == null) return;
+
                     if (DBG) {
                         Log.d(TAG, "onServiceAdded() - handle=" + service.getInstanceId()
                                 + " uuid=" + service.getUuid() + " status=" + status);
                     }
 
-                    if (mPendingService == null) {
-                        return;
-                    }
-
-                    BluetoothGattService tmp = mPendingService;
-                    mPendingService = null;
-
-                    // Rewrite newly assigned handles to existing service.
-                    tmp.setInstanceId(service.getInstanceId());
-                    List<BluetoothGattCharacteristic> temp_chars = tmp.getCharacteristics();
-                    List<BluetoothGattCharacteristic> svc_chars = service.getCharacteristics();
-                    for (int i = 0; i < svc_chars.size(); i++) {
-                        BluetoothGattCharacteristic temp_char = temp_chars.get(i);
-                        BluetoothGattCharacteristic svc_char = svc_chars.get(i);
-
-                        temp_char.setInstanceId(svc_char.getInstanceId());
-
-                        List<BluetoothGattDescriptor> temp_descs = temp_char.getDescriptors();
-                        List<BluetoothGattDescriptor> svc_descs = svc_char.getDescriptors();
-                        for (int j = 0; j < svc_descs.size(); j++) {
-                            temp_descs.get(j).setInstanceId(svc_descs.get(j).getInstanceId());
-                        }
-                    }
-
-                    mServices.add(tmp);
+                    mServices.add(service);
 
                     try {
-                        mCallback.onServiceAdded((int) status, tmp);
+                        mCallback.onServiceAdded((int) status, service);
                     } catch (Exception ex) {
                         Log.w(TAG, "Unhandled exception in callback", ex);
                     }
@@ -709,8 +686,6 @@ public final class BluetoothGattServer implements BluetoothProfile {
     public boolean addService(BluetoothGattService service) {
         if (DBG) Log.d(TAG, "addService() - service: " + service.getUuid());
         if (mService == null || mServerIf == 0) return false;
-
-        mPendingService = service;
 
         try {
             mService.addService(mServerIf, service);
