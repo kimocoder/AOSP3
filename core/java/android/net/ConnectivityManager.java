@@ -582,11 +582,17 @@ public class ConnectivityManager {
      */
     public static final int TYPE_VPN = 17;
 
-    /** {@hide} */
-    public static final int MAX_RADIO_TYPE   = TYPE_VPN;
+    /**
+     * The network to use for UT interface.
+     * {@hide}
+     */
+    public static final int TYPE_MOBILE_UT = 18;
 
     /** {@hide} */
-    public static final int MAX_NETWORK_TYPE = TYPE_VPN;
+    public static final int MAX_RADIO_TYPE   = TYPE_MOBILE_UT;
+
+    /** {@hide} */
+    public static final int MAX_NETWORK_TYPE = TYPE_MOBILE_UT;
 
     private static final int MIN_NETWORK_TYPE = TYPE_MOBILE;
 
@@ -728,6 +734,8 @@ public class ConnectivityManager {
                 return "PROXY";
             case TYPE_VPN:
                 return "VPN";
+            case TYPE_MOBILE_UT:
+                return "UT";
             default:
                 return Integer.toString(type);
         }
@@ -752,6 +760,7 @@ public class ConnectivityManager {
             case TYPE_MOBILE_CBS:
             case TYPE_MOBILE_IA:
             case TYPE_MOBILE_EMERGENCY:
+            case TYPE_MOBILE_UT:
                 return true;
             default:
                 return false;
