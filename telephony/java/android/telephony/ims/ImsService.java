@@ -81,14 +81,6 @@ import static android.Manifest.permission.MODIFY_PHONE_STATE;
  *   declared along with the MMTEL_FEATURE. If this is not specified, the framework will use
  *   circuit switch for emergency calling.
  *
- * In the dynamic definition, the supported features are not specified in the service definition
- * of the AndroidManifest. Instead, the framework binds to this service and calls
- * {@link #querySupportedImsFeatures()}. The {@link ImsService} then returns an
- * {@link ImsFeatureConfiguration}, which the framework uses to initialize the supported
- * {@link ImsFeature}s. If at any time, the list of supported {@link ImsFeature}s changes,
- * {@link #onUpdateSupportedImsFeatures(ImsFeatureConfiguration)} can be called to tell the
- * framework of the changes.
- *
  * @hide
  */
 @SystemApi
@@ -302,6 +294,7 @@ public class ImsService extends Service {
      * {@link ImsFeature}s.
      *
      * @return an {@link ImsFeatureConfiguration} containing Features this ImsService supports.
+     * @hide
      */
     public ImsFeatureConfiguration querySupportedImsFeatures() {
         // Return empty for base implementation
@@ -312,6 +305,7 @@ public class ImsService extends Service {
      * Updates the framework with a new {@link ImsFeatureConfiguration} containing the updated
      * features, that this {@link ImsService} supports. This may trigger the framework to add/remove
      * new ImsFeatures, depending on the configuration.
+     * @hide
      */
     public final void onUpdateSupportedImsFeatures(ImsFeatureConfiguration c)
             throws RemoteException {

@@ -32,7 +32,6 @@ import java.util.Set;
  *
  * @hide
  */
-@SystemApi
 public final class ImsFeatureConfiguration implements Parcelable {
     /**
      * Features that this ImsService supports.
