@@ -36,6 +36,7 @@ import android.net.IpSecTransform;
 import android.net.IpSecTransformResponse;
 import android.net.IpSecTunnelInterfaceResponse;
 import android.net.IpSecUdpEncapResponse;
+import android.net.LinkAddress;
 import android.net.Network;
 import android.net.NetworkUtils;
 import android.net.TrafficStats;
@@ -619,7 +620,7 @@ public class IpSecService extends IIpSecService.Stub {
                                 mConfig.getMarkValue(),
                                 mConfig.getMarkMask());
             } catch (ServiceSpecificException e) {
-                // FIXME: get the error code and throw is at an IOException from Errno Exception
+                rethrowFromServiceSpecificException(e);
             } catch (RemoteException e) {
                 Log.e(TAG, "Failed to delete SA with ID: " + mResourceId);
             }
@@ -682,7 +683,7 @@ public class IpSecService extends IIpSecService.Stub {
                         .ipSecDeleteSecurityAssociation(
                                 mResourceId, mSourceAddress, mDestinationAddress, mSpi, 0, 0);
             } catch (ServiceSpecificException e) {
-                // FIXME: get the error code and throw is at an IOException from Errno Exception
+                rethrowFromServiceSpecificException(e);
             } catch (RemoteException e) {
                 Log.e(TAG, "Failed to delete SPI reservation with ID: " + mResourceId);
             }
@@ -830,7 +831,7 @@ public class IpSecService extends IIpSecService.Stub {
                     }
                 }
             } catch (ServiceSpecificException e) {
-                // FIXME: get the error code and throw is at an IOException from Errno Exception
+                rethrowFromServiceSpecificException(e);
             } catch (RemoteException e) {
                 Log.e(
                         TAG,
@@ -1304,7 +1305,7 @@ public class IpSecService extends IIpSecService.Stub {
             releaseNetId(okey);
             throw e.rethrowFromSystemServer();
         } catch (ServiceSpecificException e) {
-            // FIXME: get the error code and throw is at an IOException from Errno Exception
+            rethrowFromServiceSpecificException(e);
         }
 
         // If we make it to here, then something has gone wrong and we couldn't create a VTI.
@@ -1314,12 +1315,17 @@ public class IpSecService extends IIpSecService.Stub {
         return new IpSecTunnelInterfaceResponse(IpSecManager.Status.RESOURCE_UNAVAILABLE);
     }
 
+    private void rethrowFromServiceSpecificException(ServiceSpecificException e) {
+        // FIXME: get the error code and throw it at an IOException from Errno Exception
+    }
+
     /**
      * Adds a new local address to the tunnel interface. This allows packets to be sent and received
      * from multiple local IP addresses over the same tunnel.
      */
     @Override
-    public synchronized void addAddressToTunnelInterface(int tunnelResourceId, String localAddr) {
+    public synchronized void addAddressToTunnelInterface(
+            int tunnelResourceId, LinkAddress localAddr) {
         UserRecord userRecord = mUserResourceTracker.getUserRecord(Binder.getCallingUid());
 
         // Get tunnelInterface record; if no such interface is found, will throw
@@ -1327,8 +1333,18 @@ public class IpSecService extends IIpSecService.Stub {
         TunnelInterfaceRecord tunnelInterfaceInfo =
                 userRecord.mTunnelInterfaceRecords.getResourceOrThrow(tunnelResourceId);
 
-        // TODO: Add calls to netd:
-        //       Add address to TunnelInterface
+        try {
+            mSrvConfig
+                    .getNetdInstance()
+                    .interfaceAddAddress(
+                            tunnelInterfaceInfo.mInterfaceName,
+                            localAddr.getAddress().getHostAddress(),
+                            localAddr.getPrefixLength());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        } catch (ServiceSpecificException e) {
+            rethrowFromServiceSpecificException(e);
+        }
     }
 
     /**
@@ -1337,7 +1353,7 @@ public class IpSecService extends IIpSecService.Stub {
      */
     @Override
     public synchronized void removeAddressFromTunnelInterface(
-            int tunnelResourceId, String localAddr) {
+            int tunnelResourceId, LinkAddress localAddr) {
         UserRecord userRecord = mUserResourceTracker.getUserRecord(Binder.getCallingUid());
 
         // Get tunnelInterface record; if no such interface is found, will throw
@@ -1345,8 +1361,18 @@ public class IpSecService extends IIpSecService.Stub {
         TunnelInterfaceRecord tunnelInterfaceInfo =
                 userRecord.mTunnelInterfaceRecords.getResourceOrThrow(tunnelResourceId);
 
-        // TODO: Add calls to netd:
-        //       Remove address from TunnelInterface
+        try {
+            mSrvConfig
+                    .getNetdInstance()
+                    .interfaceDelAddress(
+                            tunnelInterfaceInfo.mInterfaceName,
+                            localAddr.getAddress().getHostAddress(),
+                            localAddr.getPrefixLength());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        } catch (ServiceSpecificException e) {
+            rethrowFromServiceSpecificException(e);
+        }
     }
 
     /**
@@ -1529,7 +1555,7 @@ public class IpSecService extends IIpSecService.Stub {
         try {
             createOrUpdateTransform(c, resourceId, spiRecord, socketRecord);
         } catch (ServiceSpecificException e) {
-            // FIXME: get the error code and throw is at an IOException from Errno Exception
+            rethrowFromServiceSpecificException(e);
             return new IpSecTransformResponse(IpSecManager.Status.RESOURCE_UNAVAILABLE);
         }
 
@@ -1611,7 +1637,7 @@ public class IpSecService extends IIpSecService.Stub {
                     .getNetdInstance()
                     .ipSecRemoveTransportModeTransform(socket.getFileDescriptor());
         } catch (ServiceSpecificException e) {
-            // FIXME: get the error code and throw is at an IOException from Errno Exception
+            rethrowFromServiceSpecificException(e);
         }
     }
 
