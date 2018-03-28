@@ -22,6 +22,30 @@
       "revId": "c157be081ebe3b8aba360330fcdaa8b7eeb67024",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "22d880a2_92b2af6b",
+        "filename": "services/core/java/com/android/server/pm/BackgroundDexOptService.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 475,
+      "author": {
+        "id": 1041833
+      },
+      "writtenOn": "2018-03-28T15:12:52Z",
+      "side": 1,
+      "message": "\"reschedule\" and periodicity are two separate things. \"Reschedule\" means \"yeah, I timed out, but I have more stuff to do - please let me run *soon* again.\" Returning true, assuming the constraints are still given, the job scheduler will run us again after 30s (and then exponential backoff).\n\nMy assumption: the reported flow has at least 20-40m of compilation (that\u0027s average OTA compile time). In that case, returning true gives us a chance to finish all that in one night.",
+      "parentUuid": "e6f07ac9_1e74ea83",
+      "range": {
+        "startLine": 473,
+        "startChar": 0,
+        "endLine": 475,
+        "endChar": 24
+      },
+      "revId": "c157be081ebe3b8aba360330fcdaa8b7eeb67024",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
     }
   ]
 }
