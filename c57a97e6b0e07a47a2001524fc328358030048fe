@@ -1,0 +1,73 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "2a8687b6_8931f3ff",
+        "filename": "packages/services/PacProcessor/AndroidManifest.xml",
+        "patchSetId": 3
+      },
+      "lineNbr": 10,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2018-03-28T16:30:52Z",
+      "side": 1,
+      "message": "I don\u0027t know how to tell if this is safe. Jeff?",
+      "range": {
+        "startLine": 9,
+        "startChar": 0,
+        "endLine": 10,
+        "endChar": 38
+      },
+      "revId": "c57a97e6b0e07a47a2001524fc328358030048fe",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "b3ea14c4_aacbb868",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 432,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2018-03-28T16:30:52Z",
+      "side": 1,
+      "message": "Was there any need to move this?",
+      "range": {
+        "startLine": 432,
+        "startChar": 4,
+        "endLine": 432,
+        "endChar": 51
+      },
+      "revId": "c57a97e6b0e07a47a2001524fc328358030048fe",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "69cc36e5_bfe26944",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 3375,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2018-03-28T16:30:52Z",
+      "side": 1,
+      "message": "I\u0027m not sure we should be sending a broadcast when boot completes. That could cause a lot of apps to be started on boot, and it might even allow apps to start running right after boot even though they could not do so previously.\n\nDo you actually care about sending the broadcast? Can you just call mPacManager.setCurrentProxyScriptUrl(mGlobalProxy) instead?",
+      "range": {
+        "startLine": 3375,
+        "startChar": 16,
+        "endLine": 3375,
+        "endChar": 34
+      },
+      "revId": "c57a97e6b0e07a47a2001524fc328358030048fe",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
