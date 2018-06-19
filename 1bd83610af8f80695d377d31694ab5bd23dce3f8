@@ -1,0 +1,55 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "e9289d87_a379a350",
+        "filename": "packages/SystemUI/src/com/android/systemui/statusbar/stack/NotificationStackScrollLayout.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 1233,
+      "author": {
+        "id": 1059880
+      },
+      "writtenOn": "2018-06-19T01:28:26Z",
+      "side": 1,
+      "message": "we should also add + getStackTranslation() here, that should probably fix it too.",
+      "revId": "1bd83610af8f80695d377d31694ab5bd23dce3f8",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "50df1643_59e2db9d",
+        "filename": "packages/SystemUI/src/com/android/systemui/statusbar/stack/NotificationStackScrollLayout.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 1234,
+      "author": {
+        "id": 1059880
+      },
+      "writtenOn": "2018-06-19T01:28:26Z",
+      "side": 1,
+      "message": "In P this isn\u0027t actually correct.\nIn P we\u0027ll need to add the headsUp inset where\n\nmHeadsUpInset \u003d mStatusBarHeight + res.getDimensionPixelSize(\n                R.dimen.heads_up_status_bar_padding);\n\nAlso It\u0027s pretty ugly to add the TopPadding and removing it again, I\u0027d rather not add it in the first place.",
+      "revId": "1bd83610af8f80695d377d31694ab5bd23dce3f8",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "1d60e65f_1467f04a",
+        "filename": "packages/SystemUI/src/com/android/systemui/statusbar/stack/NotificationStackScrollLayout.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 1236,
+      "author": {
+        "id": 1059880
+      },
+      "writtenOn": "2018-06-19T01:28:26Z",
+      "side": 1,
+      "message": "we should also condition this with \u0026\u0026 !isExpanded()",
+      "revId": "1bd83610af8f80695d377d31694ab5bd23dce3f8",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
