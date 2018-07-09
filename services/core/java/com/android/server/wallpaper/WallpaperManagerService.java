@@ -1343,6 +1343,16 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                 }
                 generateCrop(wallpaper);
             }
+            // No crop file? See if there is a resource available
+            if (!wallpaper.cropExists()) {
+                // See if there is a resource available to use as fallback.
+                try (InputStream fis = mContext.getResources().openRawResource(
+                        com.android.internal.R.drawable.default_wallpaper)) {
+                    FileUtils.copyToFile(fis, wallpaper.wallpaperFile);
+                } catch (Exception e) {
+                }
+                generateCrop(wallpaper);
+            }
             // Still nothing?  Fall back to default.
             if (!wallpaper.cropExists()) {
                 if (DEBUG) {
