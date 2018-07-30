@@ -866,6 +866,9 @@ final class HdmiCecLocalDeviceTv extends HdmiCecLocalDevice {
                                         @Override
                                         public void updateSAD(byte[] sadParams,
                                                 boolean supportMultiChannels, boolean update) {
+                                            mService.writeBooleanSetting(
+                                                    "nrdp_external_surround_sound_enabled",
+                                                    supportMultiChannels);
                                             if (update) {
                                                 byte[] buf = new byte[2];
                                                 String audioParams = "set_ARC_format=";
