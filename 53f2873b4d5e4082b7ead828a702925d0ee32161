@@ -19,6 +19,24 @@
     },
     {
       "key": {
+        "uuid": "ffe5a8a5_b071bcf5",
+        "filename": "services/core/java/com/android/server/wm/DockedStackDividerController.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 958,
+      "author": {
+        "id": 1346773
+      },
+      "writtenOn": "2018-09-14T07:09:25Z",
+      "side": 1,
+      "message": "Ack",
+      "parentUuid": "f44ba670_165f31a0",
+      "revId": "53f2873b4d5e4082b7ead828a702925d0ee32161",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "234667a2_8cd47f8e",
         "filename": "services/core/java/com/android/server/wm/DockedStackDividerController.java",
         "patchSetId": 1
@@ -42,6 +60,30 @@
     },
     {
       "key": {
+        "uuid": "8849d6a8_f484300c",
+        "filename": "services/core/java/com/android/server/wm/DockedStackDividerController.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 959,
+      "author": {
+        "id": 1346773
+      },
+      "writtenOn": "2018-09-14T07:09:25Z",
+      "side": 1,
+      "message": "Ack",
+      "parentUuid": "234667a2_8cd47f8e",
+      "range": {
+        "startLine": 959,
+        "startChar": 56,
+        "endLine": 959,
+        "endChar": 63
+      },
+      "revId": "53f2873b4d5e4082b7ead828a702925d0ee32161",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "f83cbdc7_abe2fea6",
         "filename": "services/core/java/com/android/server/wm/DockedStackDividerController.java",
         "patchSetId": 1
@@ -62,6 +104,30 @@
       "revId": "53f2873b4d5e4082b7ead828a702925d0ee32161",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "99f7de12_34f18866",
+        "filename": "services/core/java/com/android/server/wm/DockedStackDividerController.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 962,
+      "author": {
+        "id": 1346773
+      },
+      "writtenOn": "2018-09-14T07:09:25Z",
+      "side": 1,
+      "message": "The reason is:\n1. In function DockedStackDividerController.getDockSide, break point shows:\n   bounds \u003d (0,0-1080,1100)     displayRect \u003d (0,0-2248,1080)  orientation \u003d 1\n   The funtion will return DOCK_BOOTOM.\n2. Because of dockSide is DOCK_BOTTOM, stack.getMinimizeDistance will return 0.\n3. In function adjustMaximizeAmount, variable minimizeDistance get 0, and finally return NaN.\nBecause of don\u0027t really understand what happen in getDockSide, I try to upload this commit.\nIf you have better solution， please fix the problem and inform us.\nThanks very much.",
+      "parentUuid": "f83cbdc7_abe2fea6",
+      "range": {
+        "startLine": 962,
+        "startChar": 15,
+        "endLine": 962,
+        "endChar": 26
+      },
+      "revId": "53f2873b4d5e4082b7ead828a702925d0ee32161",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
     }
   ]
 }
