@@ -1,0 +1,27 @@
+From 283965eaa9066c69120b8b490173384085eadefa Mon Sep 17 00:00:00 2001
+From: Dan Albert <danalbert@google.com>
+Date: Fri, 5 Jan 2018 11:08:20 -0800
+Subject: [PATCH 0781/1018] Move to libc++ from stlport.
+
+Test: make checkbuild
+Bug: None
+Change-Id: If2be2abedec1abb2970e8c42170d4a69c0fb4e3d
+---
+ tests/Camera2Tests/SmartCamera/SimpleCamera/jni/Android.mk | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tests/Camera2Tests/SmartCamera/SimpleCamera/jni/Android.mk b/tests/Camera2Tests/SmartCamera/SimpleCamera/jni/Android.mk
+index 088f322..6e0d58a 100644
+--- a/tests/Camera2Tests/SmartCamera/SimpleCamera/jni/Android.mk
++++ b/tests/Camera2Tests/SmartCamera/SimpleCamera/jni/Android.mk
+@@ -40,6 +40,6 @@ LOCAL_SRC_FILES := contrast.cpp \
+ 
+ LOCAL_CFLAGS += -Wall -Wextra -Werror -Wno-unused-parameter
+ 
+-LOCAL_NDK_STL_VARIANT := stlport_static
++LOCAL_NDK_STL_VARIANT := c++_static
+ 
+ include $(BUILD_SHARED_LIBRARY)
+-- 
+2.7.4
+

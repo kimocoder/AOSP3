@@ -1,0 +1,378 @@
+From 9d729c5304508b355345e5490d69f9509bb1cb4d Mon Sep 17 00:00:00 2001
+From: Nathan Harold <nharold@google.com>
+Date: Mon, 29 Jan 2018 19:05:29 -0800
+Subject: [PATCH 1004/1018] CellSignalStrength cleanup
+
+Remove a few duplicated initialization methods
+in the CellSignalStrength classes. They were
+either not being used or were trivially refactored
+in to their respective constructors.
+
+Bug: 72742517
+Test: compilation
+Change-Id: I7115eace62dc0b6d59ea25deedaf5a0d0f270496
+---
+ .../android/telephony/CellSignalStrengthCdma.java  | 51 +++--------------
+ .../android/telephony/CellSignalStrengthGsm.java   | 66 +++++-----------------
+ .../android/telephony/CellSignalStrengthLte.java   | 66 +++-------------------
+ .../android/telephony/CellSignalStrengthWcdma.java | 48 +++-------------
+ 4 files changed, 39 insertions(+), 192 deletions(-)
+
+diff --git a/telephony/java/android/telephony/CellSignalStrengthCdma.java b/telephony/java/android/telephony/CellSignalStrengthCdma.java
+index dfaaab9..ece1ee3 100644
+--- a/telephony/java/android/telephony/CellSignalStrengthCdma.java
++++ b/telephony/java/android/telephony/CellSignalStrengthCdma.java
+@@ -36,48 +36,14 @@ public final class CellSignalStrengthCdma extends CellSignalStrength implements
+     private int mEvdoEcio;  // This value is the EVDO Ec/Io
+     private int mEvdoSnr;   // Valid values are 0-8.  8 is the highest signal to noise ratio
+ 
+-    /**
+-     * Empty constructor
+-     *
+-     * @hide
+-     */
++    /** @hide */
+     public CellSignalStrengthCdma() {
+         setDefaultValues();
+     }
+ 
+-    /**
+-     * Constructor
+-     *
+-     * @hide
+-     */
++    /** @hide */
+     public CellSignalStrengthCdma(int cdmaDbm, int cdmaEcio, int evdoDbm, int evdoEcio,
+             int evdoSnr) {
+-        initialize(cdmaDbm, cdmaEcio, evdoDbm, evdoEcio, evdoSnr);
+-    }
+-
+-    /**
+-     * Copy constructors
+-     *
+-     * @param s Source SignalStrength
+-     *
+-     * @hide
+-     */
+-    public CellSignalStrengthCdma(CellSignalStrengthCdma s) {
+-        copyFrom(s);
+-    }
+-
+-    /**
+-     * Initialize all the values
+-     *
+-     * @param cdmaDbm
+-     * @param cdmaEcio
+-     * @param evdoDbm
+-     * @param evdoEcio
+-     * @param evdoSnr
+-     *
+-     * @hide
+-     */
+-    public void initialize(int cdmaDbm, int cdmaEcio, int evdoDbm, int evdoEcio, int evdoSnr) {
+         mCdmaDbm = cdmaDbm;
+         mCdmaEcio = cdmaEcio;
+         mEvdoDbm = evdoDbm;
+@@ -85,9 +51,12 @@ public final class CellSignalStrengthCdma extends CellSignalStrength implements
+         mEvdoSnr = evdoSnr;
+     }
+ 
+-    /**
+-     * @hide
+-     */
++    /** @hide */
++    public CellSignalStrengthCdma(CellSignalStrengthCdma s) {
++        copyFrom(s);
++    }
++
++    /** @hide */
+     protected void copyFrom(CellSignalStrengthCdma s) {
+         mCdmaDbm = s.mCdmaDbm;
+         mCdmaEcio = s.mCdmaEcio;
+@@ -96,9 +65,7 @@ public final class CellSignalStrengthCdma extends CellSignalStrength implements
+         mEvdoSnr = s.mEvdoSnr;
+     }
+ 
+-    /**
+-     * @hide
+-     */
++    /** @hide */
+     @Override
+     public CellSignalStrengthCdma copy() {
+         return new CellSignalStrengthCdma(this);
+diff --git a/telephony/java/android/telephony/CellSignalStrengthGsm.java b/telephony/java/android/telephony/CellSignalStrengthGsm.java
+index f68d2ca..8687cd1 100644
+--- a/telephony/java/android/telephony/CellSignalStrengthGsm.java
++++ b/telephony/java/android/telephony/CellSignalStrengthGsm.java
+@@ -34,80 +34,40 @@ public final class CellSignalStrengthGsm extends CellSignalStrength implements P
+     private static final int GSM_SIGNAL_STRENGTH_GOOD = 8;
+     private static final int GSM_SIGNAL_STRENGTH_MODERATE = 5;
+ 
+-    private int mSignalStrength; // Valid values are (0-31, 99) as defined in TS 27.007 8.5
++    private int mSignalStrength; // in ASU; Valid values are (0-31, 99) as defined in TS 27.007 8.5
+     private int mBitErrorRate;   // bit error rate (0-7, 99) as defined in TS 27.007 8.5
+-    private int mTimingAdvance;
++    private int mTimingAdvance; // range from 0-219 or Integer.MAX_VALUE if unknown
+ 
+-    /**
+-     * Empty constructor
+-     *
+-     * @hide
+-     */
++    /** @hide */
+     public CellSignalStrengthGsm() {
+         setDefaultValues();
+     }
+ 
+-    /**
+-     * Constructor
+-     *
+-     * @hide
+-     */
++    /** @hide */
+     public CellSignalStrengthGsm(int ss, int ber) {
+-        initialize(ss, ber);
+-    }
+-
+-    /**
+-     * Copy constructors
+-     *
+-     * @param s Source SignalStrength
+-     *
+-     * @hide
+-     */
+-    public CellSignalStrengthGsm(CellSignalStrengthGsm s) {
+-        copyFrom(s);
++        this(ss, ber, Integer.MAX_VALUE);
+     }
+ 
+-    /**
+-     * Initialize all the values
+-     *
+-     * @param ss SignalStrength as ASU value
+-     * @param ber is Bit Error Rate
+-     *
+-     * @hide
+-     */
+-    public void initialize(int ss, int ber) {
++    /** @hide */
++    public CellSignalStrengthGsm(int ss, int ber, int ta) {
+         mSignalStrength = ss;
+         mBitErrorRate = ber;
+-        mTimingAdvance = Integer.MAX_VALUE;
++        mTimingAdvance = ta;
+     }
+ 
+-    /**
+-     * Initialize all the values
+-     *
+-     * @param ss SignalStrength as ASU value
+-     * @param ber is Bit Error Rate
+-     * @param ta timing advance
+-     *
+-     * @hide
+-     */
+-    public void initialize(int ss, int ber, int ta) {
+-        mSignalStrength = ss;
+-        mBitErrorRate = ber;
+-        mTimingAdvance = ta;
++    /** @hide */
++    public CellSignalStrengthGsm(CellSignalStrengthGsm s) {
++        copyFrom(s);
+     }
+ 
+-    /**
+-     * @hide
+-     */
++    /** @hide */
+     protected void copyFrom(CellSignalStrengthGsm s) {
+         mSignalStrength = s.mSignalStrength;
+         mBitErrorRate = s.mBitErrorRate;
+         mTimingAdvance = s.mTimingAdvance;
+     }
+ 
+-    /**
+-     * @hide
+-     */
++    /** @hide */
+     @Override
+     public CellSignalStrengthGsm copy() {
+         return new CellSignalStrengthGsm(this);
+diff --git a/telephony/java/android/telephony/CellSignalStrengthLte.java b/telephony/java/android/telephony/CellSignalStrengthLte.java
+index 6ffc8b6..f009fb1 100644
+--- a/telephony/java/android/telephony/CellSignalStrengthLte.java
++++ b/telephony/java/android/telephony/CellSignalStrengthLte.java
+@@ -37,50 +37,15 @@ public final class CellSignalStrengthLte extends CellSignalStrength implements P
+     private int mCqi;
+     private int mTimingAdvance;
+ 
+-    /**
+-     * Empty constructor
+-     *
+-     * @hide
+-     */
++    /** @hide */
+     public CellSignalStrengthLte() {
+         setDefaultValues();
+     }
+ 
+-    /**
+-     * Constructor
+-     *
+-     * @hide
+-     */
++    /** @hide */
+     public CellSignalStrengthLte(int signalStrength, int rsrp, int rsrq, int rssnr, int cqi,
+             int timingAdvance) {
+-        initialize(signalStrength, rsrp, rsrq, rssnr, cqi, timingAdvance);
+-    }
+-
+-    /**
+-     * Copy constructors
+-     *
+-     * @param s Source SignalStrength
+-     *
+-     * @hide
+-     */
+-    public CellSignalStrengthLte(CellSignalStrengthLte s) {
+-        copyFrom(s);
+-    }
+-
+-    /**
+-     * Initialize all the values
+-     *
+-     * @param lteSignalStrength
+-     * @param rsrp
+-     * @param rsrq
+-     * @param rssnr
+-     * @param cqi
+-     *
+-     * @hide
+-     */
+-    public void initialize(int lteSignalStrength, int rsrp, int rsrq, int rssnr, int cqi,
+-            int timingAdvance) {
+-        mSignalStrength = lteSignalStrength;
++        mSignalStrength = signalStrength;
+         mRsrp = rsrp;
+         mRsrq = rsrq;
+         mRssnr = rssnr;
+@@ -88,25 +53,12 @@ public final class CellSignalStrengthLte extends CellSignalStrength implements P
+         mTimingAdvance = timingAdvance;
+     }
+ 
+-    /**
+-     * Initialize from the SignalStrength structure.
+-     *
+-     * @param ss
+-     *
+-     * @hide
+-     */
+-    public void initialize(SignalStrength ss, int timingAdvance) {
+-        mSignalStrength = ss.getLteSignalStrength();
+-        mRsrp = ss.getLteRsrp();
+-        mRsrq = ss.getLteRsrq();
+-        mRssnr = ss.getLteRssnr();
+-        mCqi = ss.getLteCqi();
+-        mTimingAdvance = timingAdvance;
++    /** @hide */
++    public CellSignalStrengthLte(CellSignalStrengthLte s) {
++        copyFrom(s);
+     }
+ 
+-    /**
+-     * @hide
+-     */
++    /** @hide */
+     protected void copyFrom(CellSignalStrengthLte s) {
+         mSignalStrength = s.mSignalStrength;
+         mRsrp = s.mRsrp;
+@@ -116,9 +68,7 @@ public final class CellSignalStrengthLte extends CellSignalStrength implements P
+         mTimingAdvance = s.mTimingAdvance;
+     }
+ 
+-    /**
+-     * @hide
+-     */
++    /** @hide */
+     @Override
+     public CellSignalStrengthLte copy() {
+         return new CellSignalStrengthLte(this);
+diff --git a/telephony/java/android/telephony/CellSignalStrengthWcdma.java b/telephony/java/android/telephony/CellSignalStrengthWcdma.java
+index 2cd56b8..dd32a96 100644
+--- a/telephony/java/android/telephony/CellSignalStrengthWcdma.java
++++ b/telephony/java/android/telephony/CellSignalStrengthWcdma.java
+@@ -34,62 +34,32 @@ public final class CellSignalStrengthWcdma extends CellSignalStrength implements
+     private static final int WCDMA_SIGNAL_STRENGTH_GOOD = 8;
+     private static final int WCDMA_SIGNAL_STRENGTH_MODERATE = 5;
+ 
+-    private int mSignalStrength; // Valid values are (0-31, 99) as defined in TS 27.007 8.5
+-    private int mBitErrorRate;   // bit error rate (0-7, 99) as defined in TS 27.007 8.5
++    private int mSignalStrength; // in ASU; Valid values are (0-31, 99) as defined in TS 27.007 8.5
++    private int mBitErrorRate; // bit error rate (0-7, 99) as defined in TS 27.007 8.5
+ 
+-    /**
+-     * Empty constructor
+-     *
+-     * @hide
+-     */
++    /** @hide */
+     public CellSignalStrengthWcdma() {
+         setDefaultValues();
+     }
+ 
+-    /**
+-     * Constructor
+-     *
+-     * @hide
+-     */
++    /** @hide */
+     public CellSignalStrengthWcdma(int ss, int ber) {
+-        initialize(ss, ber);
++        mSignalStrength = ss;
++        mBitErrorRate = ber;
+     }
+ 
+-    /**
+-     * Copy constructors
+-     *
+-     * @param s Source SignalStrength
+-     *
+-     * @hide
+-     */
++    /** @hide */
+     public CellSignalStrengthWcdma(CellSignalStrengthWcdma s) {
+         copyFrom(s);
+     }
+ 
+-    /**
+-     * Initialize all the values
+-     *
+-     * @param ss SignalStrength as ASU value
+-     * @param ber is Bit Error Rate
+-     *
+-     * @hide
+-     */
+-    public void initialize(int ss, int ber) {
+-        mSignalStrength = ss;
+-        mBitErrorRate = ber;
+-    }
+-
+-    /**
+-     * @hide
+-     */
++    /** @hide */
+     protected void copyFrom(CellSignalStrengthWcdma s) {
+         mSignalStrength = s.mSignalStrength;
+         mBitErrorRate = s.mBitErrorRate;
+     }
+ 
+-    /**
+-     * @hide
+-     */
++    /** @hide */
+     @Override
+     public CellSignalStrengthWcdma copy() {
+         return new CellSignalStrengthWcdma(this);
+-- 
+2.7.4
+

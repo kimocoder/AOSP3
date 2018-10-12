@@ -1,0 +1,37 @@
+From db62b26ba0c0d15e271fb6b15754cc2b9e642854 Mon Sep 17 00:00:00 2001
+From: Jakub Pawlowski <jpawlowski@google.com>
+Date: Wed, 1 Nov 2017 15:27:17 -0700
+Subject: [PATCH 0551/1018] Make ParcelUuid and ParcelFileDescriptor accesible
+ to native Binder (2/2)
+
+Bug: 68359837
+Test: compile
+Change-Id: I3cec0b5b20dde33be09a5bbc451cd79273c67961
+---
+ core/java/android/os/ParcelFileDescriptor.aidl | 2 +-
+ core/java/android/os/ParcelUuid.aidl           | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/core/java/android/os/ParcelFileDescriptor.aidl b/core/java/android/os/ParcelFileDescriptor.aidl
+index 5857aae..6bbd99e 100644
+--- a/core/java/android/os/ParcelFileDescriptor.aidl
++++ b/core/java/android/os/ParcelFileDescriptor.aidl
+@@ -17,4 +17,4 @@
+ 
+ package android.os;
+ 
+-parcelable ParcelFileDescriptor;
++parcelable ParcelFileDescriptor cpp_header "android/os/parcel_file_descriptor.h";
+diff --git a/core/java/android/os/ParcelUuid.aidl b/core/java/android/os/ParcelUuid.aidl
+index f7e080a..6f36297 100644
+--- a/core/java/android/os/ParcelUuid.aidl
++++ b/core/java/android/os/ParcelUuid.aidl
+@@ -16,4 +16,4 @@
+ 
+ package android.os;
+ 
+-parcelable ParcelUuid;
++parcelable ParcelUuid cpp_header "android/os/parcel_uuid.h";
+-- 
+2.7.4
+

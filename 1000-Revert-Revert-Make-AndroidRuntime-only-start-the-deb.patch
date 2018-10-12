@@ -1,0 +1,49 @@
+From c50928b763c2e580bf313436ff641fd5a5a83cb0 Mon Sep 17 00:00:00 2001
+From: Alex Light <allight@google.com>
+Date: Wed, 31 Jan 2018 16:47:29 +0000
+Subject: [PATCH 1000/1018] Revert "Revert "Make AndroidRuntime only start the
+ debugger for zygote forked apps.""
+
+This reverts commit ff5d60b268dfd848c236b62ae241370a68aae39f.
+
+Reason for revert: Fixed issue breaking go/art-build.
+
+Bug: 72400560
+Test: Build
+Change-Id: Ie8943068302bec02d149917ccf738c0d935f8fe0
+---
+ core/jni/AndroidRuntime.cpp | 13 ++++++-------
+ 1 file changed, 6 insertions(+), 7 deletions(-)
+
+diff --git a/core/jni/AndroidRuntime.cpp b/core/jni/AndroidRuntime.cpp
+index d7f725d..3784d4d 100644
+--- a/core/jni/AndroidRuntime.cpp
++++ b/core/jni/AndroidRuntime.cpp
+@@ -761,18 +761,17 @@ int AndroidRuntime::startVm(JavaVM** pJavaVM, JNIEnv** pEnv, bool zygote)
+ 
+     /*
+      * Enable debugging only for apps forked from zygote.
+-     * Set suspend=y to pause during VM init and use android ADB transport.
+      */
+     if (zygote) {
++      // Set the JDWP provider and required arguments. By default let the runtime choose how JDWP is
++      // implemented. When this is not set the runtime defaults to not allowing JDWP.
+       addOption("-XjdwpOptions:suspend=n,server=y");
++      parseRuntimeOption("dalvik.vm.jdwp-provider",
++                         jdwpProviderBuf,
++                         "-XjdwpProvider:",
++                         "default");
+     }
+ 
+-    // Set the JDWP provider. By default let the runtime choose.
+-    parseRuntimeOption("dalvik.vm.jdwp-provider",
+-                       jdwpProviderBuf,
+-                       "-XjdwpProvider:",
+-                       "default");
+-
+     parseRuntimeOption("dalvik.vm.lockprof.threshold",
+                        lockProfThresholdBuf,
+                        "-Xlockprofthreshold:");
+-- 
+2.7.4
+

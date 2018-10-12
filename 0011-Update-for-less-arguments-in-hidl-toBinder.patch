@@ -1,0 +1,31 @@
+From de2a9dfe3a7f343d4c1568d644ae0ddce7725a8d Mon Sep 17 00:00:00 2001
+From: Steven Moreland <smoreland@google.com>
+Date: Thu, 20 Jul 2017 09:24:56 -0700
+Subject: [PATCH 0011/1018] Update for less arguments in hidl toBinder.
+
+Removed unnecessary templatization argument.
+
+Test: hidl_test_java
+Bug: 32172906
+Change-Id: I88cd2bf7abc3065ece4e28698ba5e0d836b1d0e3
+---
+ core/jni/android_os_HwBinder.cpp | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/core/jni/android_os_HwBinder.cpp b/core/jni/android_os_HwBinder.cpp
+index 8fd31fc..132891e 100644
+--- a/core/jni/android_os_HwBinder.cpp
++++ b/core/jni/android_os_HwBinder.cpp
+@@ -381,8 +381,7 @@ static jobject JHwBinder_native_getService(
+         return NULL;
+     }
+ 
+-    sp<hardware::IBinder> service = hardware::toBinder<
+-            hidl::base::V1_0::IBase, hidl::base::V1_0::BpHwBase>(ret);
++    sp<hardware::IBinder> service = hardware::toBinder<hidl::base::V1_0::IBase>(ret);
+ 
+     if (service == NULL) {
+         signalExceptionForError(env, NAME_NOT_FOUND);
+-- 
+2.7.4
+

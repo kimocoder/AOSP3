@@ -1,0 +1,46 @@
+From d2c5b1925b32842394ec054edc97e1fb2da0103b Mon Sep 17 00:00:00 2001
+From: Hugo Benichi <hugobenichi@google.com>
+Date: Tue, 5 Dec 2017 13:14:08 +0900
+Subject: [PATCH 0651/1018] Fix bug in MacAddress.fromString()
+
+Test: runtest frameworks-net
+Bug: 69390696
+Change-Id: I83f01e4915092e08ed201d9b6738bb02498d3bba
+---
+ core/java/android/net/MacAddress.java          | 5 ++---
+ tests/net/java/android/net/MacAddressTest.java | 3 +++
+ 2 files changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/core/java/android/net/MacAddress.java b/core/java/android/net/MacAddress.java
+index 441fad8..5620a62 100644
+--- a/core/java/android/net/MacAddress.java
++++ b/core/java/android/net/MacAddress.java
+@@ -280,9 +280,8 @@ public final class MacAddress implements Parcelable {
+             throw new IllegalArgumentException(addr + " was not a valid MAC address");
+         }
+         long longAddr = 0;
+-        int index = ETHER_ADDR_LEN;
+-        while (index-- > 0) {
+-            int x = Integer.valueOf(parts[index], 16);
++        for (int i = 0; i < parts.length; i++) {
++            int x = Integer.valueOf(parts[i], 16);
+             if (x < 0 || 0xff < x) {
+                 throw new IllegalArgumentException(addr + "was not a valid MAC address");
+             }
+diff --git a/tests/net/java/android/net/MacAddressTest.java b/tests/net/java/android/net/MacAddressTest.java
+index 772ff8d..558dbb6 100644
+--- a/tests/net/java/android/net/MacAddressTest.java
++++ b/tests/net/java/android/net/MacAddressTest.java
+@@ -161,6 +161,9 @@ public class MacAddressTest {
+ 
+             assertEquals(mac, MacAddress.fromString(stringRepr));
+             assertEquals(mac, MacAddress.fromBytes(bytesRepr));
++
++            assertEquals(mac, MacAddress.fromString(MacAddress.stringAddrFromByteAddr(bytesRepr)));
++            assertEquals(mac, MacAddress.fromBytes(MacAddress.byteAddrFromStringAddr(stringRepr)));
+         }
+     }
+ 
+-- 
+2.7.4
+

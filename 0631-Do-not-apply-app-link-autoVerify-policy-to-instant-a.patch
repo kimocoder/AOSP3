@@ -1,0 +1,39 @@
+From d5d79a9f0d5fc62c6d2a110ec2b0d16513336b27 Mon Sep 17 00:00:00 2001
+From: Christopher Tate <ctate@google.com>
+Date: Wed, 4 Oct 2017 17:38:20 -0700
+Subject: [PATCH 0631/1018] Do not apply app-link autoVerify policy to instant
+ app installs
+
+Bug: 66698768
+Test: manual
+
+(cherry picked from commit 05941b396a44bd81c143b727e5c4c630212228e0)
+
+Merged-In: Ib9bea22bf8096e708eef93934e0e972be3a2a4c5
+Change-Id: Ifc372eef9bc2a140b9252c85f9be0c2ff9cdbb4c
+---
+ .../core/java/com/android/server/pm/PackageManagerService.java    | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/services/core/java/com/android/server/pm/PackageManagerService.java b/services/core/java/com/android/server/pm/PackageManagerService.java
+index 8853aa0..9541a68 100644
+--- a/services/core/java/com/android/server/pm/PackageManagerService.java
++++ b/services/core/java/com/android/server/pm/PackageManagerService.java
+@@ -18315,7 +18315,13 @@ public class PackageManagerService extends IPackageManager.Stub
+         // TODO: Layering violation
+         BackgroundDexOptService.notifyPackageChanged(pkg.packageName);
+ 
+-        startIntentFilterVerifications(args.user.getIdentifier(), replace, pkg);
++        if (!instantApp) {
++            startIntentFilterVerifications(args.user.getIdentifier(), replace, pkg);
++        } else {
++            if (DEBUG_DOMAIN_VERIFICATION) {
++                Slog.d(TAG, "Not verifying instant app install for app links: " + pkgName);
++            }
++        }
+ 
+         try (PackageFreezer freezer = freezePackageForInstall(pkgName, installFlags,
+                 "installPackageLI")) {
+-- 
+2.7.4
+

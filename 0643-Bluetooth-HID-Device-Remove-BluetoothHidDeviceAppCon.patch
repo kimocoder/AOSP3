@@ -1,0 +1,194 @@
+From 4cbf548dcca918e072f5dae7a68c04885e2cd660 Mon Sep 17 00:00:00 2001
+From: Hansong Zhang <hsz@google.com>
+Date: Thu, 30 Nov 2017 16:37:05 -0800
+Subject: [PATCH 0643/1018] Bluetooth HID Device: Remove
+ BluetoothHidDeviceAppConfiguration (2/4)
+
+Bug: 69981563
+Test: HID Device SL4A Test
+Change-Id: Ifb7002bb4f3f6f29b01a3d337ab68b674d6947c9
+---
+ .../java/android/bluetooth/BluetoothHidDevice.java | 19 ++----
+ .../BluetoothHidDeviceAppConfiguration.java        | 79 ----------------------
+ .../bluetooth/BluetoothHidDeviceCallback.java      |  8 +--
+ 3 files changed, 8 insertions(+), 98 deletions(-)
+ delete mode 100644 core/java/android/bluetooth/BluetoothHidDeviceAppConfiguration.java
+
+diff --git a/core/java/android/bluetooth/BluetoothHidDevice.java b/core/java/android/bluetooth/BluetoothHidDevice.java
+index 6692e13..bfee279 100644
+--- a/core/java/android/bluetooth/BluetoothHidDevice.java
++++ b/core/java/android/bluetooth/BluetoothHidDevice.java
+@@ -136,9 +136,8 @@ public final class BluetoothHidDevice implements BluetoothProfile {
+         }
+ 
+         @Override
+-        public void onAppStatusChanged(BluetoothDevice pluggedDevice,
+-                BluetoothHidDeviceAppConfiguration config, boolean registered) {
+-            mCallback.onAppStatusChanged(pluggedDevice, config, registered);
++        public void onAppStatusChanged(BluetoothDevice pluggedDevice, boolean registered) {
++            mCallback.onAppStatusChanged(pluggedDevice, registered);
+         }
+ 
+         @Override
+@@ -349,7 +348,7 @@ public final class BluetoothHidDevice implements BluetoothProfile {
+      * Device are only possible when application is registered. Only one
+      * application can be registered at time. When no longer used, application
+      * should be unregistered using
+-     * {@link #unregisterApp(BluetoothHidDeviceAppConfiguration)}.
++     * {@link #unregisterApp()}.
+      * The registration status should be tracked by the application by handling callback from
+      * BluetoothHidDeviceCallback#onAppStatusChanged. The app registration status is not related
+      * to the return value of this method.
+@@ -382,11 +381,9 @@ public final class BluetoothHidDevice implements BluetoothProfile {
+         final IBluetoothHidDevice service = mService;
+         if (service != null) {
+             try {
+-                BluetoothHidDeviceAppConfiguration config =
+-                        new BluetoothHidDeviceAppConfiguration();
+                 BluetoothHidDeviceCallbackWrapper cbw =
+                         new BluetoothHidDeviceCallbackWrapper(callback);
+-                result = service.registerApp(config, sdp, inQos, outQos, cbw);
++                result = service.registerApp(sdp, inQos, outQos, cbw);
+             } catch (RemoteException e) {
+                 Log.e(TAG, e.toString());
+             }
+@@ -407,13 +404,9 @@ public final class BluetoothHidDevice implements BluetoothProfile {
+      * BluetoothHidDeviceCallback#onAppStatusChanged. The app registration status is not related
+      * to the return value of this method.
+      *
+-     * @param config {@link BluetoothHidDeviceAppConfiguration} object as obtained from {@link
+-     * BluetoothHidDeviceCallback#onAppStatusChanged(BluetoothDevice,
+-     * BluetoothHidDeviceAppConfiguration,
+-     * boolean)}
+      * @return true if the command is successfully sent; otherwise false.
+      */
+-    public boolean unregisterApp(BluetoothHidDeviceAppConfiguration config) {
++    public boolean unregisterApp() {
+         Log.v(TAG, "unregisterApp()");
+ 
+         boolean result = false;
+@@ -421,7 +414,7 @@ public final class BluetoothHidDevice implements BluetoothProfile {
+         final IBluetoothHidDevice service = mService;
+         if (service != null) {
+             try {
+-                result = service.unregisterApp(config);
++                result = service.unregisterApp();
+             } catch (RemoteException e) {
+                 Log.e(TAG, e.toString());
+             }
+diff --git a/core/java/android/bluetooth/BluetoothHidDeviceAppConfiguration.java b/core/java/android/bluetooth/BluetoothHidDeviceAppConfiguration.java
+deleted file mode 100644
+index d1efa2d..0000000
+--- a/core/java/android/bluetooth/BluetoothHidDeviceAppConfiguration.java
++++ /dev/null
+@@ -1,79 +0,0 @@
+-/*
+- * Copyright (C) 2016 The Android Open Source Project
+- *
+- * Licensed under the Apache License, Version 2.0 (the "License");
+- * you may not use this file except in compliance with the License.
+- * You may obtain a copy of the License at
+- *
+- *      http://www.apache.org/licenses/LICENSE-2.0
+- *
+- * Unless required by applicable law or agreed to in writing, software
+- * distributed under the License is distributed on an "AS IS" BASIS,
+- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- * See the License for the specific language governing permissions and
+- * limitations under the License.
+- */
+-
+-package android.bluetooth;
+-
+-import android.os.Parcel;
+-import android.os.Parcelable;
+-
+-import java.util.Random;
+-
+-/**
+- * Represents the app configuration for a Bluetooth HID Device application.
+- *
+- * The app needs a BluetoothHidDeviceAppConfiguration token to unregister
+- * the Bluetooth HID Device service.
+- *
+- * {@see BluetoothHidDevice}
+- *
+- * {@hide}
+- */
+-public final class BluetoothHidDeviceAppConfiguration implements Parcelable {
+-    private final long mHash;
+-
+-    BluetoothHidDeviceAppConfiguration() {
+-        Random rnd = new Random();
+-        mHash = rnd.nextLong();
+-    }
+-
+-    BluetoothHidDeviceAppConfiguration(long hash) {
+-        mHash = hash;
+-    }
+-
+-    @Override
+-    public boolean equals(Object o) {
+-        if (o instanceof BluetoothHidDeviceAppConfiguration) {
+-            BluetoothHidDeviceAppConfiguration config = (BluetoothHidDeviceAppConfiguration) o;
+-            return mHash == config.mHash;
+-        }
+-        return false;
+-    }
+-
+-    @Override
+-    public int describeContents() {
+-        return 0;
+-    }
+-
+-    public static final Parcelable.Creator<BluetoothHidDeviceAppConfiguration> CREATOR =
+-            new Parcelable.Creator<BluetoothHidDeviceAppConfiguration>() {
+-
+-                @Override
+-                public BluetoothHidDeviceAppConfiguration createFromParcel(Parcel in) {
+-                    long hash = in.readLong();
+-                    return new BluetoothHidDeviceAppConfiguration(hash);
+-                }
+-
+-                @Override
+-                public BluetoothHidDeviceAppConfiguration[] newArray(int size) {
+-                    return new BluetoothHidDeviceAppConfiguration[size];
+-                }
+-            };
+-
+-    @Override
+-    public void writeToParcel(Parcel out, int flags) {
+-        out.writeLong(mHash);
+-    }
+-}
+diff --git a/core/java/android/bluetooth/BluetoothHidDeviceCallback.java b/core/java/android/bluetooth/BluetoothHidDeviceCallback.java
+index 5ccda0d..dc6f9fa 100644
+--- a/core/java/android/bluetooth/BluetoothHidDeviceCallback.java
++++ b/core/java/android/bluetooth/BluetoothHidDeviceCallback.java
+@@ -37,21 +37,17 @@ public abstract class BluetoothHidDeviceCallback {
+      * {@link BluetoothHidDevice#registerApp
+      * (String, String, String, byte, byte[], BluetoothHidDeviceCallback)}
+      * or
+-     * {@link BluetoothHidDevice#unregisterApp(BluetoothHidDeviceAppConfiguration)}
++     * {@link BluetoothHidDevice#unregisterApp()}
+      * , but can be also unsolicited in case e.g. Bluetooth was turned off in
+      * which case application is unregistered automatically.
+      *
+      * @param pluggedDevice {@link BluetoothDevice} object which represents host that currently has
+      * Virtual Cable established with device. Only valid when application is registered, can be
+      * <code>null</code>.
+-     * @param config {@link BluetoothHidDeviceAppConfiguration} object which represents token
+-     * required to unregister application using
+-     * {@link BluetoothHidDevice#unregisterApp(BluetoothHidDeviceAppConfiguration)}.
+      * @param registered <code>true</code> if application is registered, <code>false</code>
+      * otherwise.
+      */
+-    public void onAppStatusChanged(BluetoothDevice pluggedDevice,
+-            BluetoothHidDeviceAppConfiguration config, boolean registered) {
++    public void onAppStatusChanged(BluetoothDevice pluggedDevice, boolean registered) {
+         Log.d(TAG, "onAppStatusChanged: pluggedDevice=" + pluggedDevice + " registered="
+                 + registered);
+     }
+-- 
+2.7.4
+

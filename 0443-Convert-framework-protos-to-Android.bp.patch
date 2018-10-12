@@ -1,0 +1,95 @@
+From 747e7c15d84edf28e399a73f60de8b68b4d0b450 Mon Sep 17 00:00:00 2001
+From: Colin Cross <ccross@android.com>
+Date: Tue, 24 Oct 2017 16:21:22 -0700
+Subject: [PATCH 0443/1018] Convert framework-protos to Android.bp
+
+See build/soong/README.md for more information.
+
+Test: m checkbuild
+Change-Id: Id7992ff0cc5d631b64c1fa8e82e8a130ea508236
+---
+ Android.bp       |  1 +
+ proto/Android.bp | 17 +++++++++++++++++
+ proto/Android.mk | 33 ---------------------------------
+ 3 files changed, 18 insertions(+), 33 deletions(-)
+ create mode 100644 proto/Android.bp
+ delete mode 100644 proto/Android.mk
+
+diff --git a/Android.bp b/Android.bp
+index b9f000b..7d75f62 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -71,6 +71,7 @@ subdirs = [
+     "core/*",
+     "libs/*",
+     "media/*",
++    "proto",
+     "tools/*",
+     "native/android",
+     "native/graphics/jni",
+diff --git a/proto/Android.bp b/proto/Android.bp
+new file mode 100644
+index 0000000..95f453c
+--- /dev/null
++++ b/proto/Android.bp
+@@ -0,0 +1,17 @@
++java_library_static {
++    name: "framework-protos",
++    host_supported: true,
++    proto: {
++        type: "nano",
++    },
++    srcs: ["src/**/*.proto"],
++    no_framework_libs: true,
++    target: {
++        android: {
++            jarjar_rules: "jarjar-rules.txt",
++        },
++        host: {
++            static_libs: ["libprotobuf-java-nano"],
++        },
++    },
++}
+diff --git a/proto/Android.mk b/proto/Android.mk
+deleted file mode 100644
+index 1c03d16..0000000
+--- a/proto/Android.mk
++++ /dev/null
+@@ -1,33 +0,0 @@
+-LOCAL_PATH:= $(call my-dir)
+-
+-include $(CLEAR_VARS)
+-
+-LOCAL_MODULE := framework-protos
+-
+-LOCAL_PROTOC_OPTIMIZE_TYPE := nano
+-LOCAL_SRC_FILES:= $(call all-proto-files-under, src)
+-LOCAL_JARJAR_RULES := $(LOCAL_PATH)/jarjar-rules.txt
+-
+-LOCAL_NO_STANDARD_LIBRARIES := true
+-LOCAL_JAVA_LIBRARIES := core-oj core-libart
+-
+-LOCAL_ADDITIONAL_DEPENDENCIES := $(LOCAL_PATH)/Android.mk $(LOCAL_PATH)/jarjar-rules.txt
+-
+-include $(BUILD_STATIC_JAVA_LIBRARY)
+-
+-# Host-side version of framework-protos
+-# ============================================================
+-include $(CLEAR_VARS)
+-
+-LOCAL_MODULE := host-framework-protos
+-LOCAL_MODULE_TAGS := optional
+-
+-LOCAL_PROTOC_OPTIMIZE_TYPE := nano
+-LOCAL_SRC_FILES:= $(call all-proto-files-under, src)
+-
+-LOCAL_NO_STANDARD_LIBRARIES := true
+-LOCAL_STATIC_JAVA_LIBRARIES := host-libprotobuf-java-nano
+-
+-LOCAL_ADDITIONAL_DEPENDENCIES := $(LOCAL_PATH)/Android.mk $(LOCAL_PATH)/jarjar-rules.txt
+-
+-include $(BUILD_HOST_JAVA_LIBRARY)
+\ No newline at end of file
+-- 
+2.7.4
+

@@ -1,0 +1,106 @@
+From ac1defabc89e969c62cff84982e125a510d2e1ed Mon Sep 17 00:00:00 2001
+From: fionaxu <fionaxu@google.com>
+Date: Fri, 5 Jan 2018 15:38:11 -0800
+Subject: [PATCH 0892/1018] address carrier id api review feedback
+
+1. improve comments
+2. change returned carrier name from String to CharSequence
+3. change to AndroidCarrierId
+
+Bug: 64131637
+Bug: 71584605
+Test: Manual
+Change-Id: I412d53bb9d4955e1267300692e90ebfffd6818df
+Merged-in: I412d53bb9d4955e1267300692e90ebfffd6818df
+---
+ api/current.txt                                    |  4 ++--
+ .../java/android/telephony/TelephonyManager.java   | 26 +++++++++++++---------
+ 2 files changed, 18 insertions(+), 12 deletions(-)
+
+diff --git a/api/current.txt b/api/current.txt
+index 56d30dd..35d9208 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -40736,6 +40736,8 @@ package android.telephony {
+     method public android.telephony.TelephonyManager createForPhoneAccountHandle(android.telecom.PhoneAccountHandle);
+     method public android.telephony.TelephonyManager createForSubscriptionId(int);
+     method public java.util.List<android.telephony.CellInfo> getAllCellInfo();
++    method public int getAndroidCarrierIdForSubscription();
++    method public java.lang.CharSequence getAndroidCarrierNameForSubscription();
+     method public int getCallState();
+     method public android.os.PersistableBundle getCarrierConfig();
+     method public deprecated android.telephony.CellLocation getCellLocation();
+@@ -40772,8 +40774,6 @@ package android.telephony {
+     method public int getSimState();
+     method public int getSimState(int);
+     method public java.lang.String getSubscriberId();
+-    method public int getSubscriptionCarrierId();
+-    method public java.lang.String getSubscriptionCarrierName();
+     method public java.lang.String getVisualVoicemailPackageName();
+     method public java.lang.String getVoiceMailAlphaTag();
+     method public java.lang.String getVoiceMailNumber();
+diff --git a/telephony/java/android/telephony/TelephonyManager.java b/telephony/java/android/telephony/TelephonyManager.java
+index 6a68343..874aa49 100644
+--- a/telephony/java/android/telephony/TelephonyManager.java
++++ b/telephony/java/android/telephony/TelephonyManager.java
+@@ -993,8 +993,8 @@ public class TelephonyManager {
+ 
+     /**
+      * An int extra used with {@link #ACTION_SUBSCRIPTION_CARRIER_IDENTITY_CHANGED} which indicates
+-     * the updated carrier id {@link TelephonyManager#getSubscriptionCarrierId()} of the current
+-     * subscription.
++     * the updated carrier id {@link TelephonyManager#getAndroidCarrierIdForSubscription()} of
++     * the current subscription.
+      * <p>Will be {@link TelephonyManager#UNKNOWN_CARRIER_ID} if the subscription is unavailable or
+      * the carrier cannot be identified.
+      */
+@@ -6627,14 +6627,19 @@ public class TelephonyManager {
+ 
+     /**
+      * Returns carrier id of the current subscription.
+-     * <p>To recognize a carrier (including MVNO) as a first class identity, assign each carrier
+-     * with a canonical integer a.k.a carrier id.
++     * <p>To recognize a carrier (including MVNO) as a first-class identity, Android assigns each
++     * carrier with a canonical integer a.k.a. android carrier id. The Android carrier ID is an
++     * Android platform-wide identifier for a carrier. AOSP maintains carrier ID assignments in
++     * <a href="https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/master/assets/carrier_list.textpb">here</a>
++     *
++     * <p>Apps which have carrier-specific configurations or business logic can use the carrier id
++     * as an Android platform-wide identifier for carriers.
+      *
+      * @return Carrier id of the current subscription. Return {@link #UNKNOWN_CARRIER_ID} if the
+      * subscription is unavailable or the carrier cannot be identified.
+      * @throws IllegalStateException if telephony service is unavailable.
+      */
+-    public int getSubscriptionCarrierId() {
++    public int getAndroidCarrierIdForSubscription() {
+         try {
+             ITelephony service = getITelephony();
+             return service.getSubscriptionCarrierId(getSubId());
+@@ -6650,17 +6655,18 @@ public class TelephonyManager {
+ 
+     /**
+      * Returns carrier name of the current subscription.
+-     * <p>Carrier name is a user-facing name of carrier id {@link #getSubscriptionCarrierId()},
+-     * usually the brand name of the subsidiary (e.g. T-Mobile). Each carrier could configure
+-     * multiple {@link #getSimOperatorName() SPN} but should have a single carrier name.
+-     * Carrier name is not a canonical identity, use {@link #getSubscriptionCarrierId()} instead.
++     * <p>Carrier name is a user-facing name of carrier id
++     * {@link #getAndroidCarrierIdForSubscription()}, usually the brand name of the subsidiary
++     * (e.g. T-Mobile). Each carrier could configure multiple {@link #getSimOperatorName() SPN} but
++     * should have a single carrier name. Carrier name is not a canonical identity,
++     * use {@link #getAndroidCarrierIdForSubscription()} instead.
+      * <p>The returned carrier name is unlocalized.
+      *
+      * @return Carrier name of the current subscription. Return {@code null} if the subscription is
+      * unavailable or the carrier cannot be identified.
+      * @throws IllegalStateException if telephony service is unavailable.
+      */
+-    public String getSubscriptionCarrierName() {
++    public CharSequence getAndroidCarrierNameForSubscription() {
+         try {
+             ITelephony service = getITelephony();
+             return service.getSubscriptionCarrierName(getSubId());
+-- 
+2.7.4
+

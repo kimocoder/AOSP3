@@ -1,0 +1,38 @@
+From 50365007b6706167a3c4ce0b39cdab247206f2b3 Mon Sep 17 00:00:00 2001
+From: Winston Man <hkman@google.com>
+Date: Tue, 17 Oct 2017 21:24:31 +0100
+Subject: [PATCH] Update build target to restrict it to arm and x86 only
+
+This is to address build breakage for MIPS
+https://android-build.googleplex.com/builds/submitted/4400887/sdk_phone_mips-sdk_mac/latest/logs
+
+Bug: 64504762
+Test: build successful with target marlin-eng (arm), gce_x86_phone (x86) and sdk_phone_mips (mips)
+Change-Id: I710c823ae235d0650b4d1a018180b552261aecc5
+---
+ packages/CtsShim/Android.mk | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/packages/CtsShim/Android.mk b/packages/CtsShim/Android.mk
+index b6e322e..88b85e0 100644
+--- a/packages/CtsShim/Android.mk
++++ b/packages/CtsShim/Android.mk
+@@ -30,6 +30,7 @@ LOCAL_BUILT_MODULE_STEM := package.apk
+ # Make sure the build system doesn't try to resign the APK
+ LOCAL_CERTIFICATE := PRESIGNED
+ LOCAL_DEX_PREOPT := false
++LOCAL_MODULE_TARGET_ARCH := arm arm64 x86 x86_64
+ 
+ my_archs := arm x86
+ my_src_arch := $(call get-prebuilt-src-arch, $(my_archs))
+@@ -50,6 +51,7 @@ LOCAL_BUILT_MODULE_STEM := package.apk
+ # Make sure the build system doesn't try to resign the APK
+ LOCAL_CERTIFICATE := PRESIGNED
+ LOCAL_DEX_PREOPT := false
++LOCAL_MODULE_TARGET_ARCH := arm arm64 x86 x86_64
+ 
+ my_archs := arm x86
+ my_src_arch := $(call get-prebuilt-src-arch, $(my_archs))
+-- 
+2.7.4
+

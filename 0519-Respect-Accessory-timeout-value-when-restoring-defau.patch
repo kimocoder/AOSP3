@@ -1,0 +1,34 @@
+From c5bd3d3bb8864371d6c7720cb58d0a9d53ebe684 Mon Sep 17 00:00:00 2001
+From: Selim Gurun <sgurun@google.com>
+Date: Thu, 2 Nov 2017 18:39:31 -0700
+Subject: [PATCH 0519/1018] Respect Accessory timeout value when restoring
+ defaults
+
+Android accessory mode timeout value is a lot larger than default
+timeout value (10 seconds vs. 1 second). The large timeout
+value is needed to accomodate for HUs that are not quick
+to respond after MTP to Accessory mode change.
+
+Bug: 68819844
+Test: Manual
+Change-Id: I665e1001f8df66fb00cbfcbf6c58d97c372797fc
+---
+ services/usb/java/com/android/server/usb/UsbDeviceManager.java | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/services/usb/java/com/android/server/usb/UsbDeviceManager.java b/services/usb/java/com/android/server/usb/UsbDeviceManager.java
+index 2219863..946d237 100644
+--- a/services/usb/java/com/android/server/usb/UsbDeviceManager.java
++++ b/services/usb/java/com/android/server/usb/UsbDeviceManager.java
+@@ -902,7 +902,7 @@ public class UsbDeviceManager {
+                         updateCurrentAccessory();
+                     }
+                     if (mBootCompleted) {
+-                        if (!mConnected) {
++                        if (!mConnected && !hasMessages(MSG_ACCESSORY_MODE_ENTER_TIMEOUT)) {
+                             // restore defaults when USB is disconnected
+                             setEnabledFunctions(null, !mAdbEnabled, false);
+                         }
+-- 
+2.7.4
+

@@ -1,0 +1,34 @@
+From c5d607861bae1d5d5a4ab5b2f06abc196c91cbd6 Mon Sep 17 00:00:00 2001
+From: Holly Jiuyu Sun <jiuyu@google.com>
+Date: Thu, 9 Nov 2017 19:28:49 -0800
+Subject: [PATCH 0712/1018] Confirmation code second try.
+
+Bug: 69050703
+Test: test on phone
+Merged-In: I3e3671bf83715ce55a9d0662f518ef837ac8f22f
+Change-Id: I3e3671bf83715ce55a9d0662f518ef837ac8f22f
+---
+ core/java/android/service/euicc/EuiccService.java | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/core/java/android/service/euicc/EuiccService.java b/core/java/android/service/euicc/EuiccService.java
+index cd233b8..df0842f 100644
+--- a/core/java/android/service/euicc/EuiccService.java
++++ b/core/java/android/service/euicc/EuiccService.java
+@@ -105,6 +105,13 @@ public abstract class EuiccService extends Service {
+     public static final String EXTRA_RESOLUTION_CALLING_PACKAGE =
+             "android.service.euicc.extra.RESOLUTION_CALLING_PACKAGE";
+ 
++    /**
++     * Intent extra set for resolution requests containing a boolean indicating whether to ask the
++     * user to retry another confirmation code.
++     */
++    public static final String EXTRA_RESOLUTION_CONFIRMATION_CODE_RETRIED =
++            "android.service.euicc.extra.RESOLUTION_CONFIRMATION_CODE_RETRIED";
++
+     /** Result code for a successful operation. */
+     public static final int RESULT_OK = 0;
+     /** Result code indicating that an active SIM must be deactivated to perform the operation. */
+-- 
+2.7.4
+

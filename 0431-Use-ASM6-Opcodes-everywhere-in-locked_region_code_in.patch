@@ -1,0 +1,45 @@
+From a7eb610b15c7a2eea8b5bb2015d749ede33a1857 Mon Sep 17 00:00:00 2001
+From: Benoit Lamarche <benoitlamarche@google.com>
+Date: Mon, 23 Oct 2017 11:21:01 +0200
+Subject: [PATCH 0431/1018] Use ASM6 Opcodes everywhere in
+ locked_region_code_injection
+
+And use the same constant everywhere.
+
+Test: treehugger
+Bug: 67676752
+Change-Id: I5735aba76266118471677f962fab50dbb0be187b
+---
+ .../src/lockedregioncodeinjection/LockFindingClassVisitor.java          | 2 +-
+ .../src/lockedregioncodeinjection/Utils.java                            | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/tools/locked_region_code_injection/src/lockedregioncodeinjection/LockFindingClassVisitor.java b/tools/locked_region_code_injection/src/lockedregioncodeinjection/LockFindingClassVisitor.java
+index a60f2a2..ee0e36c 100644
+--- a/tools/locked_region_code_injection/src/lockedregioncodeinjection/LockFindingClassVisitor.java
++++ b/tools/locked_region_code_injection/src/lockedregioncodeinjection/LockFindingClassVisitor.java
+@@ -76,7 +76,7 @@ class LockFindingClassVisitor extends ClassVisitor {
+         private MethodVisitor chain;
+ 
+         public LockFindingMethodVisitor(String owner, MethodNode mn, MethodVisitor chain) {
+-            super(Opcodes.ASM6, mn);
++            super(Utils.ASM_VERSION, mn);
+             assert owner != null;
+             this.owner = owner;
+             this.chain = chain;
+diff --git a/tools/locked_region_code_injection/src/lockedregioncodeinjection/Utils.java b/tools/locked_region_code_injection/src/lockedregioncodeinjection/Utils.java
+index d2a2e7b..219c2b3 100644
+--- a/tools/locked_region_code_injection/src/lockedregioncodeinjection/Utils.java
++++ b/tools/locked_region_code_injection/src/lockedregioncodeinjection/Utils.java
+@@ -19,7 +19,7 @@ import org.objectweb.asm.Opcodes;
+ 
+ public class Utils {
+ 
+-    public static final int ASM_VERSION = Opcodes.ASM5;
++    public static final int ASM_VERSION = Opcodes.ASM6;
+ 
+     /**
+      * Reads a comma separated configuration similar to the Jack definition.
+-- 
+2.7.4
+

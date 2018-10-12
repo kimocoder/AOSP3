@@ -1,0 +1,30 @@
+From 0430720a23854abe41f195dfce2a2c59a28877a0 Mon Sep 17 00:00:00 2001
+From: Jakub Pawlowski <jpawlowski@google.com>
+Date: Mon, 6 Nov 2017 12:17:30 -0800
+Subject: [PATCH 0559/1018] Move connectSocket into IBluetoothSocketManager
+ (3/3)
+
+Bug: 68359837
+Test: none
+Merged-In: I1161a5fe74b034fba0112fd3a78bdf1fbace6e12
+Change-Id: I1161a5fe74b034fba0112fd3a78bdf1fbace6e12
+---
+ core/java/android/bluetooth/BluetoothSocket.java | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/core/java/android/bluetooth/BluetoothSocket.java b/core/java/android/bluetooth/BluetoothSocket.java
+index 23956e1..0569913 100644
+--- a/core/java/android/bluetooth/BluetoothSocket.java
++++ b/core/java/android/bluetooth/BluetoothSocket.java
+@@ -375,7 +375,7 @@ public final class BluetoothSocket implements Closeable {
+             IBluetooth bluetoothProxy =
+                     BluetoothAdapter.getDefaultAdapter().getBluetoothService(null);
+             if (bluetoothProxy == null) throw new IOException("Bluetooth is off");
+-            mPfd = bluetoothProxy.connectSocket(mDevice, mType,
++            mPfd = bluetoothProxy.getSocketManager().connectSocket(mDevice, mType,
+                     mUuid, mPort, getSecurityFlags());
+             synchronized (this) {
+                 if (DBG) Log.d(TAG, "connect(), SocketState: " + mSocketState + ", mPfd: " + mPfd);
+-- 
+2.7.4
+

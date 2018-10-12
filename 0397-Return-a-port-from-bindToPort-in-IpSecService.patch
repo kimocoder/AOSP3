@@ -1,0 +1,71 @@
+From f186d6703ed766f4eca034963536e86c5a75bb7b Mon Sep 17 00:00:00 2001
+From: Benedict Wong <benedictwong@google.com>
+Date: Tue, 10 Oct 2017 20:44:28 -0700
+Subject: [PATCH 0397/1018] Return a port from bindToPort() in IpSecService
+
+When binding to a random port, the port number was not being
+returned, so the user is incorrectly receiving a port of zero.
+Return the port number that was ultimately bound.
+
+Bug: 67662580
+Test: Ran CTS test on aosp_angler-eng
+Change-Id: I22f4e5cdc83d43dc453788889990feb34e451bd3
+---
+ services/core/java/com/android/server/IpSecService.java | 6 +++---
+ tests/net/java/com/android/server/IpSecServiceTest.java | 2 ++
+ 2 files changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/services/core/java/com/android/server/IpSecService.java b/services/core/java/com/android/server/IpSecService.java
+index 2e1f142..3d54ee6 100644
+--- a/services/core/java/com/android/server/IpSecService.java
++++ b/services/core/java/com/android/server/IpSecService.java
+@@ -754,7 +754,7 @@ public class IpSecService extends IIpSecService.Stub {
+      * and re-binding, during which the system could *technically* hand that port out to someone
+      * else.
+      */
+-    private void bindToRandomPort(FileDescriptor sockFd) throws IOException {
++    private int bindToRandomPort(FileDescriptor sockFd) throws IOException {
+         for (int i = MAX_PORT_BIND_ATTEMPTS; i > 0; i--) {
+             try {
+                 FileDescriptor probeSocket = Os.socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+@@ -763,7 +763,7 @@ public class IpSecService extends IIpSecService.Stub {
+                 Os.close(probeSocket);
+                 Log.v(TAG, "Binding to port " + port);
+                 Os.bind(sockFd, INADDR_ANY, port);
+-                return;
++                return port;
+             } catch (ErrnoException e) {
+                 // Someone miraculously claimed the port just after we closed probeSocket.
+                 if (e.errno == OsConstants.EADDRINUSE) {
+@@ -803,7 +803,7 @@ public class IpSecService extends IIpSecService.Stub {
+                 Log.v(TAG, "Binding to port " + port);
+                 Os.bind(sockFd, INADDR_ANY, port);
+             } else {
+-                bindToRandomPort(sockFd);
++                port = bindToRandomPort(sockFd);
+             }
+             // This code is common to both the unspecified and specified port cases
+             Os.setsockoptInt(
+diff --git a/tests/net/java/com/android/server/IpSecServiceTest.java b/tests/net/java/com/android/server/IpSecServiceTest.java
+index 83ee361..7b07038 100644
+--- a/tests/net/java/com/android/server/IpSecServiceTest.java
++++ b/tests/net/java/com/android/server/IpSecServiceTest.java
+@@ -21,6 +21,7 @@ import static android.system.OsConstants.EADDRINUSE;
+ import static android.system.OsConstants.IPPROTO_UDP;
+ import static android.system.OsConstants.SOCK_DGRAM;
+ import static org.junit.Assert.assertEquals;
++import static org.junit.Assert.assertNotEquals;
+ import static org.junit.Assert.assertNotNull;
+ import static org.junit.Assert.fail;
+ import static org.mockito.Mockito.mock;
+@@ -174,6 +175,7 @@ public class IpSecServiceTest {
+                 mIpSecService.openUdpEncapsulationSocket(0, new Binder());
+         assertNotNull(udpEncapResp);
+         assertEquals(IpSecManager.Status.OK, udpEncapResp.status);
++        assertNotEquals(0, udpEncapResp.port);
+         mIpSecService.closeUdpEncapsulationSocket(udpEncapResp.resourceId);
+         udpEncapResp.fileDescriptor.close();
+     }
+-- 
+2.7.4
+

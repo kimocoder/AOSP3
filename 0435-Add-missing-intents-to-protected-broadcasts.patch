@@ -1,0 +1,45 @@
+From dab081ca5648c95b6d42cd35a7792e45188810be Mon Sep 17 00:00:00 2001
+From: Pulkit Bhuwalka <pulkitb@google.com>
+Date: Mon, 25 Sep 2017 19:19:46 -0700
+Subject: [PATCH 0435/1018] Add missing intents to protected broadcasts
+
+Intents broadcasted by the Bluetooth stack need to be added to protected
+broadcasts else they complain with errors in the log since Bluetooth is
+considered a system process. A few of these intents, especially AVRCP
+intents were missing in the list.
+
+Bug: None
+Test: Verified errors don't show up after introducing the intents while
+playing on a sink device.
+
+Change-Id: Ie283c50243d9a1bac3fd937f58bc1ddc20867d2f
+---
+ core/res/AndroidManifest.xml | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/core/res/AndroidManifest.xml b/core/res/AndroidManifest.xml
+index fc61a15..aa4a6b9 100644
+--- a/core/res/AndroidManifest.xml
++++ b/core/res/AndroidManifest.xml
+@@ -182,10 +182,18 @@
+     <protected-broadcast
+         android:name="android.bluetooth.a2dp-sink.profile.action.AUDIO_CONFIG_CHANGED" />
+     <protected-broadcast
++        android:name="android.bluetooth.avrcp-controller.profile.action.BROWSE_CONNECTION_STATE_CHANGED" />
++    <protected-broadcast
+         android:name="android.bluetooth.avrcp-controller.profile.action.CONNECTION_STATE_CHANGED" />
+     <protected-broadcast
++        android:name="android.bluetooth.avrcp-controller.profile.action.FOLDER_LIST" />
++    <protected-broadcast
++        android:name="android.bluetooth.avrcp-controller.profile.action.TRACK_EVENT" />
++    <protected-broadcast
+         android:name="android.bluetooth.input.profile.action.CONNECTION_STATE_CHANGED" />
+     <protected-broadcast
++        android:name="android.bluetooth.input.profile.action.IDLE_TIME_CHANGED" />
++    <protected-broadcast
+         android:name="android.bluetooth.input.profile.action.PROTOCOL_MODE_CHANGED" />
+     <protected-broadcast
+         android:name="android.bluetooth.input.profile.action.VIRTUAL_UNPLUG_STATUS" />
+-- 
+2.7.4
+

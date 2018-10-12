@@ -1,0 +1,39 @@
+From fa792b97a5bb2d1ba5f7b271e897cb87985f37a8 Mon Sep 17 00:00:00 2001
+From: Myles Watson <mylesgw@google.com>
+Date: Fri, 5 Jan 2018 13:54:34 -0800
+Subject: [PATCH 0793/1018] BluetoothProfile: Add Object Push Profile (OPP)
+
+Test: toggle Bluetooth
+Change-Id: I5aec940ba3d6c6364c2de667426d98d0b3cea0c6
+---
+ core/java/android/bluetooth/BluetoothProfile.java | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/core/java/android/bluetooth/BluetoothProfile.java b/core/java/android/bluetooth/BluetoothProfile.java
+index df2028a..41cf809 100644
+--- a/core/java/android/bluetooth/BluetoothProfile.java
++++ b/core/java/android/bluetooth/BluetoothProfile.java
+@@ -157,12 +157,19 @@ public interface BluetoothProfile {
+     public static final int HID_DEVICE = 19;
+ 
+     /**
++     * Object Push Profile (OPP)
++     *
++     * @hide
++     */
++    public static final int OPP = 20;
++
++    /**
+      * Max profile ID. This value should be updated whenever a new profile is added to match
+      * the largest value assigned to a profile.
+      *
+      * @hide
+      */
+-    public static final int MAX_PROFILE_ID = 19;
++    public static final int MAX_PROFILE_ID = 20;
+ 
+     /**
+      * Default priority for devices that we try to auto-connect to and
+-- 
+2.7.4
+

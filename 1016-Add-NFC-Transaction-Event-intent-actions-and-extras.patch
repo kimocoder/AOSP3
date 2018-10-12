@@ -1,0 +1,84 @@
+From a0771613821c7bddfd3599c194e1632edc794e23 Mon Sep 17 00:00:00 2001
+From: Ruchi Kandoi <kandoiruchi@google.com>
+Date: Fri, 2 Feb 2018 09:14:39 -0800
+Subject: [PATCH 1016/1018] Add NFC Transaction Event intent actions and extras
+
+Bug: 72556384
+Bug: 65127791
+Test: Test App check for RF Events
+Change-Id: I22f5e3d8dc11d518c96a74e54121e072caa6a18d
+---
+ api/current.txt                       |  4 ++++
+ core/java/android/nfc/NfcAdapter.java | 30 ++++++++++++++++++++++++++++++
+ 2 files changed, 34 insertions(+)
+
+diff --git a/api/current.txt b/api/current.txt
+index a9bf7d1..0ecaf4a 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -27545,10 +27545,14 @@ package android.nfc {
+     field public static final java.lang.String ACTION_NDEF_DISCOVERED = "android.nfc.action.NDEF_DISCOVERED";
+     field public static final java.lang.String ACTION_TAG_DISCOVERED = "android.nfc.action.TAG_DISCOVERED";
+     field public static final java.lang.String ACTION_TECH_DISCOVERED = "android.nfc.action.TECH_DISCOVERED";
++    field public static final java.lang.String ACTION_TRANSACTION_DETECTED = "android.nfc.action.TRANSACTION_DETECTED";
+     field public static final java.lang.String EXTRA_ADAPTER_STATE = "android.nfc.extra.ADAPTER_STATE";
++    field public static final java.lang.String EXTRA_AID = "android.nfc.extra.AID";
++    field public static final java.lang.String EXTRA_DATA = "android.nfc.extra.DATA";
+     field public static final java.lang.String EXTRA_ID = "android.nfc.extra.ID";
+     field public static final java.lang.String EXTRA_NDEF_MESSAGES = "android.nfc.extra.NDEF_MESSAGES";
+     field public static final java.lang.String EXTRA_READER_PRESENCE_CHECK_DELAY = "presence";
++    field public static final java.lang.String EXTRA_SE_NAME = "android.nfc.extra.SE_NAME";
+     field public static final java.lang.String EXTRA_TAG = "android.nfc.extra.TAG";
+     field public static final int FLAG_READER_NFC_A = 1; // 0x1
+     field public static final int FLAG_READER_NFC_B = 2; // 0x2
+diff --git a/core/java/android/nfc/NfcAdapter.java b/core/java/android/nfc/NfcAdapter.java
+index debef63..b02d48d 100644
+--- a/core/java/android/nfc/NfcAdapter.java
++++ b/core/java/android/nfc/NfcAdapter.java
+@@ -147,6 +147,19 @@ public final class NfcAdapter {
+     public static final String ACTION_TAG_DISCOVERED = "android.nfc.action.TAG_DISCOVERED";
+ 
+     /**
++     * Broadcast Action: Intent to notify an application that an transaction event has occurred
++     * on the Secure Element.
++     *
++     * <p>This intent will only be sent if the application has requested permission for
++     * {@link android.Manifest.permission#NFC_TRANSACTION_EVENT} and if the application has the
++     * necessary access to Secure Element which witnessed the particular event.
++     */
++    @RequiresPermission(android.Manifest.permission.NFC_TRANSACTION_EVENT)
++    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
++    public static final String ACTION_TRANSACTION_DETECTED =
++            "android.nfc.action.TRANSACTION_DETECTED";
++
++    /**
+      * Broadcast to only the activity that handles ACTION_TAG_DISCOVERED
+      * @hide
+      */
+@@ -197,6 +210,23 @@ public final class NfcAdapter {
+      */
+     public static final String EXTRA_ADAPTER_STATE = "android.nfc.extra.ADAPTER_STATE";
+ 
++    /**
++     * Mandatory byte[] extra field in {@link #ACTION_TRANSACTION_DETECTED}
++     */
++    public static final String EXTRA_AID = "android.nfc.extra.AID";
++
++    /**
++     * Optional byte[] extra field in {@link #ACTION_TRANSACTION_DETECTED}
++     */
++    public static final String EXTRA_DATA = "android.nfc.extra.DATA";
++
++    /**
++     * Mandatory String extra field in {@link #ACTION_TRANSACTION_DETECTED}
++     * Indicates the Secure Element on which the transaction occurred.
++     * eSE1...eSEn for Embedded Secure Elements, SIM1...SIMn for UICC, etc.
++     */
++    public static final String EXTRA_SE_NAME = "android.nfc.extra.SE_NAME";
++
+     public static final int STATE_OFF = 1;
+     public static final int STATE_TURNING_ON = 2;
+     public static final int STATE_ON = 3;
+-- 
+2.7.4
+

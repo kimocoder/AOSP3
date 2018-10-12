@@ -1,0 +1,83 @@
+From ba8d313efccc74abeaf1391ad95edc42631f84ab Mon Sep 17 00:00:00 2001
+From: Benedict Wong <benedictwong@google.com>
+Date: Wed, 6 Dec 2017 21:56:35 -0800
+Subject: [PATCH 0739/1018] [ipsec-doze] Add fchown to IpSecService to support
+ doze
+
+Encap sockets are currently created as the system server, and should be
+fchown'd to the user for whom it was created on behalf of.
+
+Bug: 62994731
+Test: New tests added and run to IpSecService
+Change-Id: Icc49e709ae588981e69765fdb77537d7ffbac5fe
+---
+ .../core/java/com/android/server/IpSecService.java | 14 ++++++++------
+ .../java/com/android/server/IpSecServiceTest.java  | 22 ++++++++++++++++++++++
+ 2 files changed, 30 insertions(+), 6 deletions(-)
+
+diff --git a/services/core/java/com/android/server/IpSecService.java b/services/core/java/com/android/server/IpSecService.java
+index a764808..d3ab125 100644
+--- a/services/core/java/com/android/server/IpSecService.java
++++ b/services/core/java/com/android/server/IpSecService.java
+@@ -988,12 +988,6 @@ public class IpSecService extends IIpSecService.Stub {
+             sockFd = Os.socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+             mUidFdTagger.tag(sockFd, callingUid);
+ 
+-            if (port != 0) {
+-                Log.v(TAG, "Binding to port " + port);
+-                Os.bind(sockFd, INADDR_ANY, port);
+-            } else {
+-                port = bindToRandomPort(sockFd);
+-            }
+             // This code is common to both the unspecified and specified port cases
+             Os.setsockoptInt(
+                     sockFd,
+@@ -1001,6 +995,14 @@ public class IpSecService extends IIpSecService.Stub {
+                     OsConstants.UDP_ENCAP,
+                     OsConstants.UDP_ENCAP_ESPINUDP);
+ 
++            mSrvConfig.getNetdInstance().ipSecSetEncapSocketOwner(sockFd, callingUid);
++            if (port != 0) {
++                Log.v(TAG, "Binding to port " + port);
++                Os.bind(sockFd, INADDR_ANY, port);
++            } else {
++                port = bindToRandomPort(sockFd);
++            }
++
+             userRecord.mEncapSocketRecords.put(
+                     resourceId,
+                     new RefcountedResource<EncapSocketRecord>(
+diff --git a/tests/net/java/com/android/server/IpSecServiceTest.java b/tests/net/java/com/android/server/IpSecServiceTest.java
+index f38a9a3..5d1e10e 100644
+--- a/tests/net/java/com/android/server/IpSecServiceTest.java
++++ b/tests/net/java/com/android/server/IpSecServiceTest.java
+@@ -475,4 +475,26 @@ public class IpSecServiceTest {
+         testIpSecService.closeUdpEncapsulationSocket(udpEncapResp.resourceId);
+         udpEncapResp.fileDescriptor.close();
+     }
++
++    @Test
++    public void testOpenUdpEncapsulationSocketCallsSetEncapSocketOwner() throws Exception {
++        IpSecUdpEncapResponse udpEncapResp =
++                mIpSecService.openUdpEncapsulationSocket(0, new Binder());
++
++        FileDescriptor sockFd = udpEncapResp.fileDescriptor.getFileDescriptor();
++        ArgumentMatcher<FileDescriptor> fdMatcher = (arg) -> {
++                    try {
++                        StructStat sockStat = Os.fstat(sockFd);
++                        StructStat argStat = Os.fstat(arg);
++
++                        return sockStat.st_ino == argStat.st_ino
++                                && sockStat.st_dev == argStat.st_dev;
++                    } catch (ErrnoException e) {
++                        return false;
++                    }
++                };
++
++        verify(mMockNetd).ipSecSetEncapSocketOwner(argThat(fdMatcher), eq(Os.getuid()));
++        mIpSecService.closeUdpEncapsulationSocket(udpEncapResp.resourceId);
++    }
+ }
+-- 
+2.7.4
+

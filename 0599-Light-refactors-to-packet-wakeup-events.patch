@@ -1,0 +1,89 @@
+From 2ccba0e0e1c8a784efe672fd2026088eda66a281 Mon Sep 17 00:00:00 2001
+From: Hugo Benichi <hugobenichi@google.com>
+Date: Tue, 14 Nov 2017 22:42:46 +0900
+Subject: [PATCH 0599/1018] Light refactors to packet wakeup events.
+
+This patch uses the recently added MacAddress class in WakeupEvent and
+WakeupStats for replacing the byte array representation of dest mac
+addresses in packet wakeup events.
+
+Bug: 28806131
+Test: runtest frameworks-net
+Merged-In: I5a3c76498a4b720f0d9308a65b5dd4b32377d0d1
+
+(partial cherry pick from 884970e0ba74c96f7c375454d3c58bb3fdc0bf46)
+
+Change-Id: I878d51d4cc53c6d9a2cc3c55faa15b86156afbd7
+---
+ core/java/android/net/metrics/WakeupEvent.java                        | 4 ++--
+ core/java/android/net/metrics/WakeupStats.java                        | 3 +--
+ .../com/android/server/connectivity/NetdEventListenerService.java     | 3 ++-
+ 3 files changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/core/java/android/net/metrics/WakeupEvent.java b/core/java/android/net/metrics/WakeupEvent.java
+index 8f1a5c4..af9a73c 100644
+--- a/core/java/android/net/metrics/WakeupEvent.java
++++ b/core/java/android/net/metrics/WakeupEvent.java
+@@ -29,7 +29,7 @@ public class WakeupEvent {
+     public String iface;
+     public int uid;
+     public int ethertype;
+-    public byte[] dstHwAddr;
++    public MacAddress dstHwAddr;
+     public String srcIp;
+     public String dstIp;
+     public int ipNextHeader;
+@@ -44,7 +44,7 @@ public class WakeupEvent {
+         j.add(iface);
+         j.add("uid: " + Integer.toString(uid));
+         j.add("eth=0x" + Integer.toHexString(ethertype));
+-        j.add("dstHw=" + MacAddress.stringAddrFromByteAddr(dstHwAddr));
++        j.add("dstHw=" + dstHwAddr);
+         if (ipNextHeader > 0) {
+             j.add("ipNxtHdr=" + ipNextHeader);
+             j.add("srcIp=" + srcIp);
+diff --git a/core/java/android/net/metrics/WakeupStats.java b/core/java/android/net/metrics/WakeupStats.java
+index 1ba9777..23c1f20 100644
+--- a/core/java/android/net/metrics/WakeupStats.java
++++ b/core/java/android/net/metrics/WakeupStats.java
+@@ -16,7 +16,6 @@
+ 
+ package android.net.metrics;
+ 
+-import android.net.MacAddress;
+ import android.os.Process;
+ import android.os.SystemClock;
+ import android.util.SparseIntArray;
+@@ -80,7 +79,7 @@ public class WakeupStats {
+                 break;
+         }
+ 
+-        switch (MacAddress.macAddressType(ev.dstHwAddr)) {
++        switch (ev.dstHwAddr.addressType()) {
+             case UNICAST:
+                 l2UnicastCount++;
+                 break;
+diff --git a/services/core/java/com/android/server/connectivity/NetdEventListenerService.java b/services/core/java/com/android/server/connectivity/NetdEventListenerService.java
+index 4bdbbe3..6f2d77f 100644
+--- a/services/core/java/com/android/server/connectivity/NetdEventListenerService.java
++++ b/services/core/java/com/android/server/connectivity/NetdEventListenerService.java
+@@ -21,6 +21,7 @@ import static android.util.TimeUtils.NANOS_PER_MS;
+ import android.content.Context;
+ import android.net.ConnectivityManager;
+ import android.net.INetdEventCallback;
++import android.net.MacAddress;
+ import android.net.Network;
+ import android.net.NetworkCapabilities;
+ import android.net.metrics.ConnectStats;
+@@ -242,7 +243,7 @@ public class NetdEventListenerService extends INetdEventListener.Stub {
+         event.timestampMs = timestampMs;
+         event.uid = uid;
+         event.ethertype = ethertype;
+-        event.dstHwAddr = dstHw;
++        event.dstHwAddr = new MacAddress(dstHw);
+         event.srcIp = srcIp;
+         event.dstIp = dstIp;
+         event.ipNextHeader = ipNextHeader;
+-- 
+2.7.4
+

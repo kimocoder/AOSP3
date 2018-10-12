@@ -1,0 +1,92 @@
+From 156b3041a9f32efa2ae9872ad3ad2a8e541c1cd0 Mon Sep 17 00:00:00 2001
+From: Hall Liu <hallliu@google.com>
+Date: Wed, 25 Oct 2017 17:19:19 -0700
+Subject: [PATCH 0486/1018] Add @TestApi for EMBMS APIs needed for CTS
+
+Bug: 68049452
+Test: CTS
+Change-Id: I5d132ac4e67deccf41c998822f82cf94d3f2ce7f
+---
+ api/test-current.txt                                    | 17 +++++++++++++++++
+ .../java/android/telephony/mbms/FileServiceInfo.java    |  2 ++
+ .../telephony/mbms/vendor/MbmsDownloadServiceBase.java  |  2 ++
+ 3 files changed, 21 insertions(+)
+
+diff --git a/api/test-current.txt b/api/test-current.txt
+index 4163faf..ba69306 100644
+--- a/api/test-current.txt
++++ b/api/test-current.txt
+@@ -40742,6 +40742,7 @@ package android.telephony.mbms {
+   }
+ 
+   public final class FileServiceInfo extends android.telephony.mbms.ServiceInfo implements android.os.Parcelable {
++    ctor public FileServiceInfo(java.util.Map<java.util.Locale, java.lang.String>, java.lang.String, java.util.List<java.util.Locale>, java.lang.String, java.util.Date, java.util.Date, java.util.List<android.telephony.mbms.FileInfo>);
+     method public int describeContents();
+     method public java.util.List<android.telephony.mbms.FileInfo> getFiles();
+     method public void writeToParcel(android.os.Parcel, int);
+@@ -40850,6 +40851,22 @@ package android.telephony.mbms {
+ 
+ package android.telephony.mbms.vendor {
+ 
++  public class MbmsDownloadServiceBase extends android.os.Binder {
++    ctor public MbmsDownloadServiceBase();
++    method public int cancelDownload(android.telephony.mbms.DownloadRequest) throws android.os.RemoteException;
++    method public void dispose(int) throws android.os.RemoteException;
++    method public int download(android.telephony.mbms.DownloadRequest) throws android.os.RemoteException;
++    method public int getDownloadStatus(android.telephony.mbms.DownloadRequest, android.telephony.mbms.FileInfo) throws android.os.RemoteException;
++    method public int initialize(int, android.telephony.mbms.MbmsDownloadSessionCallback) throws android.os.RemoteException;
++    method public java.util.List<android.telephony.mbms.DownloadRequest> listPendingDownloads(int) throws android.os.RemoteException;
++    method public void onAppCallbackDied(int, int);
++    method public int registerStateCallback(android.telephony.mbms.DownloadRequest, android.telephony.mbms.DownloadStateCallback) throws android.os.RemoteException;
++    method public int requestUpdateFileServices(int, java.util.List<java.lang.String>) throws android.os.RemoteException;
++    method public int resetDownloadKnowledge(android.telephony.mbms.DownloadRequest) throws android.os.RemoteException;
++    method public int setTempFileRootDirectory(int, java.lang.String) throws android.os.RemoteException;
++    method public int unregisterStateCallback(android.telephony.mbms.DownloadRequest, android.telephony.mbms.DownloadStateCallback) throws android.os.RemoteException;
++  }
++
+   public class MbmsStreamingServiceBase extends android.os.Binder {
+     ctor public MbmsStreamingServiceBase();
+     method public void dispose(int) throws android.os.RemoteException;
+diff --git a/telephony/java/android/telephony/mbms/FileServiceInfo.java b/telephony/java/android/telephony/mbms/FileServiceInfo.java
+index d8d7f48..b30a3af 100644
+--- a/telephony/java/android/telephony/mbms/FileServiceInfo.java
++++ b/telephony/java/android/telephony/mbms/FileServiceInfo.java
+@@ -17,6 +17,7 @@
+ package android.telephony.mbms;
+ 
+ import android.annotation.SystemApi;
++import android.annotation.TestApi;
+ import android.os.Parcel;
+ import android.os.Parcelable;
+ 
+@@ -35,6 +36,7 @@ public final class FileServiceInfo extends ServiceInfo implements Parcelable {
+ 
+     /** @hide */
+     @SystemApi
++    @TestApi
+     public FileServiceInfo(Map<Locale, String> newNames, String newClassName,
+             List<Locale> newLocales, String newServiceId, Date start, Date end,
+             List<FileInfo> newFiles) {
+diff --git a/telephony/java/android/telephony/mbms/vendor/MbmsDownloadServiceBase.java b/telephony/java/android/telephony/mbms/vendor/MbmsDownloadServiceBase.java
+index 9ccdd56..4fee3df 100644
+--- a/telephony/java/android/telephony/mbms/vendor/MbmsDownloadServiceBase.java
++++ b/telephony/java/android/telephony/mbms/vendor/MbmsDownloadServiceBase.java
+@@ -18,6 +18,7 @@ package android.telephony.mbms.vendor;
+ 
+ import android.annotation.NonNull;
+ import android.annotation.SystemApi;
++import android.annotation.TestApi;
+ import android.content.Intent;
+ import android.os.Binder;
+ import android.os.IBinder;
+@@ -42,6 +43,7 @@ import java.util.Map;
+  * @hide
+  */
+ @SystemApi
++@TestApi
+ public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
+     private final Map<IBinder, DownloadStateCallback> mDownloadCallbackBinderMap = new HashMap<>();
+     private final Map<IBinder, DeathRecipient> mDownloadCallbackDeathRecipients = new HashMap<>();
+-- 
+2.7.4
+

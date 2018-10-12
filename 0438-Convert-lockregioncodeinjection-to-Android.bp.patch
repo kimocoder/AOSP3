@@ -1,0 +1,58 @@
+From a218b561e82a1df82987ecc672bb559bc056766f Mon Sep 17 00:00:00 2001
+From: Colin Cross <ccross@android.com>
+Date: Fri, 20 Oct 2017 13:00:58 -0700
+Subject: [PATCH 0438/1018] Convert lockregioncodeinjection to Android.bp
+
+See build/soong/README.md for more information
+
+Test: m checkbuild
+Change-Id: I78e91a70e786df8e6722c6ec3fe762371e8f475a
+---
+ tools/locked_region_code_injection/Android.bp | 12 ++++++++++++
+ tools/locked_region_code_injection/Android.mk | 15 ---------------
+ 2 files changed, 12 insertions(+), 15 deletions(-)
+ create mode 100644 tools/locked_region_code_injection/Android.bp
+ delete mode 100644 tools/locked_region_code_injection/Android.mk
+
+diff --git a/tools/locked_region_code_injection/Android.bp b/tools/locked_region_code_injection/Android.bp
+new file mode 100644
+index 0000000..6dd6059
+--- /dev/null
++++ b/tools/locked_region_code_injection/Android.bp
+@@ -0,0 +1,12 @@
++java_library_host {
++    name: "lockedregioncodeinjection",
++    manifest: "manifest.txt",
++    srcs: ["src/**/*.java"],
++    static_libs: [
++        "asm-6.0",
++        "asm-commons-6.0",
++        "asm-tree-6.0",
++        "asm-analysis-6.0",
++        "guava-21.0",
++    ],
++}
+diff --git a/tools/locked_region_code_injection/Android.mk b/tools/locked_region_code_injection/Android.mk
+deleted file mode 100644
+index 3f65151..0000000
+--- a/tools/locked_region_code_injection/Android.mk
++++ /dev/null
+@@ -1,15 +0,0 @@
+-LOCAL_PATH:= $(call my-dir)
+-
+-include $(CLEAR_VARS)
+-
+-LOCAL_JAR_MANIFEST := manifest.txt
+-LOCAL_MODULE := lockedregioncodeinjection
+-LOCAL_SRC_FILES := $(call all-java-files-under,src)
+-LOCAL_STATIC_JAVA_LIBRARIES := \
+-    asm-6.0 \
+-    asm-commons-6.0 \
+-    asm-tree-6.0 \
+-    asm-analysis-6.0 \
+-    guava-21.0 \
+-
+-include $(BUILD_HOST_JAVA_LIBRARY)
+-- 
+2.7.4
+

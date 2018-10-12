@@ -1,0 +1,121 @@
+From b130d470a22a7729850b6b41d7eaa99eaa268ac6 Mon Sep 17 00:00:00 2001
+From: Calin Juravle <calin@google.com>
+Date: Sun, 6 Aug 2017 19:20:19 -0700
+Subject: [PATCH 0502/1018] Add package use info to dexopt dump
+
+(cherry picked from commit 41a57a65b2a4fb51faa55bcba57ebe544e9f799f)
+
+Bug: 64153885
+Test: adb shell dumpsys package dexopt
+Merged-In: I57768076de821980b1de84d5fe44ab642ceebeba
+Change-Id: I57768076de821980b1de84d5fe44ab642ceebeba
+---
+ .../com/android/server/pm/PackageDexOptimizer.java | 65 +++++++++++++++++-----
+ .../android/server/pm/PackageManagerService.java   |  3 +-
+ 2 files changed, 52 insertions(+), 16 deletions(-)
+
+diff --git a/services/core/java/com/android/server/pm/PackageDexOptimizer.java b/services/core/java/com/android/server/pm/PackageDexOptimizer.java
+index fadc32a..017a061 100644
+--- a/services/core/java/com/android/server/pm/PackageDexOptimizer.java
++++ b/services/core/java/com/android/server/pm/PackageDexOptimizer.java
+@@ -41,6 +41,7 @@ import java.io.File;
+ import java.io.IOException;
+ import java.util.ArrayList;
+ import java.util.List;
++import java.util.Map;
+ 
+ import dalvik.system.DexFile;
+ 
+@@ -392,26 +393,60 @@ public class PackageDexOptimizer {
+     /**
+      * Dumps the dexopt state of the given package {@code pkg} to the given {@code PrintWriter}.
+      */
+-    void dumpDexoptState(IndentingPrintWriter pw, PackageParser.Package pkg) {
++    void dumpDexoptState(IndentingPrintWriter pw, PackageParser.Package pkg,
++            PackageDexUsage.PackageUseInfo useInfo) {
+         final String[] instructionSets = getAppDexInstructionSets(pkg.applicationInfo);
+         final String[] dexCodeInstructionSets = getDexCodeInstructionSets(instructionSets);
+ 
+         final List<String> paths = pkg.getAllCodePathsExcludingResourceOnly();
+ 
+-        for (String instructionSet : dexCodeInstructionSets) {
+-             pw.println("Instruction Set: " + instructionSet);
+-             pw.increaseIndent();
+-             for (String path : paths) {
+-                  String status = null;
+-                  try {
+-                      status = DexFile.getDexFileStatus(path, instructionSet);
+-                  } catch (IOException ioe) {
+-                      status = "[Exception]: " + ioe.getMessage();
+-                  }
+-                  pw.println("path: " + path);
+-                  pw.println("status: " + status);
+-             }
+-             pw.decreaseIndent();
++        for (String path : paths) {
++            pw.println("path: " + path);
++            pw.increaseIndent();
++
++            for (String isa : dexCodeInstructionSets) {
++                String status = null;
++                try {
++                    status = DexFile.getDexFileStatus(path, isa);
++                } catch (IOException ioe) {
++                     status = "[Exception]: " + ioe.getMessage();
++                }
++                pw.println(isa + ": " + status);
++            }
++
++            if (useInfo.isUsedByOtherApps(path)) {
++                pw.println("used be other apps: " + useInfo.getLoadingPackages(path));
++            }
++
++            Map<String, PackageDexUsage.DexUseInfo> dexUseInfoMap = useInfo.getDexUseInfoMap();
++
++            if (!dexUseInfoMap.isEmpty()) {
++                pw.println("known secondary dex files:");
++                pw.increaseIndent();
++                for (Map.Entry<String, PackageDexUsage.DexUseInfo> e : dexUseInfoMap.entrySet()) {
++                    String dex = e.getKey();
++                    PackageDexUsage.DexUseInfo dexUseInfo = e.getValue();
++                    pw.println(dex);
++                    pw.increaseIndent();
++                    for (String isa : dexUseInfo.getLoaderIsas()) {
++                        String status = null;
++                        try {
++                            status = DexFile.getDexFileStatus(path, isa);
++                        } catch (IOException ioe) {
++                             status = "[Exception]: " + ioe.getMessage();
++                        }
++                        pw.println(isa + ": " + status);
++                    }
++
++                    pw.println("class loader context: " + dexUseInfo.getClassLoaderContext());
++                    if (dexUseInfo.isUsedByOtherApps()) {
++                        pw.println("used be other apps: " + dexUseInfo.getLoadingPackages());
++                    }
++                    pw.decreaseIndent();
++                }
++                pw.decreaseIndent();
++            }
++            pw.decreaseIndent();
+         }
+     }
+ 
+diff --git a/services/core/java/com/android/server/pm/PackageManagerService.java b/services/core/java/com/android/server/pm/PackageManagerService.java
+index 317c73f..a8ea4ea 100644
+--- a/services/core/java/com/android/server/pm/PackageManagerService.java
++++ b/services/core/java/com/android/server/pm/PackageManagerService.java
+@@ -22555,7 +22555,8 @@ Slog.v(TAG, ":: stepped forward, applying functor at tag " + parser.getName());
+         for (PackageParser.Package pkg : packages) {
+             ipw.println("[" + pkg.packageName + "]");
+             ipw.increaseIndent();
+-            mPackageDexOptimizer.dumpDexoptState(ipw, pkg);
++            mPackageDexOptimizer.dumpDexoptState(ipw, pkg,
++                    mDexManager.getPackageUseInfoOrDefault(pkg.packageName));
+             ipw.decreaseIndent();
+         }
+     }
+-- 
+2.7.4
+

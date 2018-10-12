@@ -1,0 +1,28 @@
+From 165a176677fb5c6bad0717bc76641a2c2e8de3e9 Mon Sep 17 00:00:00 2001
+From: Ben Schwartz <bemasc@google.com>
+Date: Fri, 20 Oct 2017 13:41:12 -0400
+Subject: [PATCH 0426/1018] Remove @Presubmit from SettingsBackupTest.Java
+
+It appears to be causing problems on some build bots.
+
+Test: Problem can only be reproduced after merge...
+Change-Id: I7c9c1c7a54f0e2981faecbf9793eef888f5c97d1
+---
+ core/tests/coretests/src/android/provider/SettingsBackupTest.java | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/core/tests/coretests/src/android/provider/SettingsBackupTest.java b/core/tests/coretests/src/android/provider/SettingsBackupTest.java
+index 1a0c7df..cddc6ab 100644
+--- a/core/tests/coretests/src/android/provider/SettingsBackupTest.java
++++ b/core/tests/coretests/src/android/provider/SettingsBackupTest.java
+@@ -38,7 +38,6 @@ import java.util.HashSet;
+ import java.util.Set;
+ 
+ /** Tests that ensure appropriate settings are backed up. */
+-@Presubmit
+ @RunWith(AndroidJUnit4.class)
+ @SmallTest
+ public class SettingsBackupTest {
+-- 
+2.7.4
+

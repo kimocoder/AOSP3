@@ -1,0 +1,222 @@
+From f213ca1345211b6e550e638230bd66e628acb6be Mon Sep 17 00:00:00 2001
+From: Chalard Jean <jchalard@google.com>
+Date: Tue, 16 Jan 2018 18:43:05 +0900
+Subject: [PATCH 0910/1018] Remove UID_RANGES_ADDED and REMOVED.
+
+Test: runtest frameworks-net
+Test: also tested with VPN app
+Test: also cts passing
+Change-Id: I3530030996daeba05a8f2fffc5c6e21ed62e3f40
+---
+ core/java/android/net/NetworkAgent.java            | 36 ---------------
+ .../com/android/server/ConnectivityService.java    | 52 ++++++++++++++--------
+ .../java/com/android/server/connectivity/Vpn.java  | 11 +----
+ 3 files changed, 36 insertions(+), 63 deletions(-)
+
+diff --git a/core/java/android/net/NetworkAgent.java b/core/java/android/net/NetworkAgent.java
+index 4c49bc9..52a2354 100644
+--- a/core/java/android/net/NetworkAgent.java
++++ b/core/java/android/net/NetworkAgent.java
+@@ -29,7 +29,6 @@ import com.android.internal.util.AsyncChannel;
+ import com.android.internal.util.Protocol;
+ 
+ import java.util.ArrayList;
+-import java.util.Set;
+ import java.util.concurrent.atomic.AtomicBoolean;
+ 
+ /**
+@@ -102,20 +101,6 @@ public abstract class NetworkAgent extends Handler {
+     public static final int EVENT_NETWORK_SCORE_CHANGED = BASE + 4;
+ 
+     /**
+-     * Sent by the NetworkAgent to ConnectivityService to add new UID ranges
+-     * to be forced into this Network.  For VPNs only.
+-     * obj = UidRange[] to forward
+-     */
+-    public static final int EVENT_UID_RANGES_ADDED = BASE + 5;
+-
+-    /**
+-     * Sent by the NetworkAgent to ConnectivityService to remove UID ranges
+-     * from being forced into this Network.  For VPNs only.
+-     * obj = UidRange[] to stop forwarding
+-     */
+-    public static final int EVENT_UID_RANGES_REMOVED = BASE + 6;
+-
+-    /**
+      * Sent by ConnectivityService to the NetworkAgent to inform the agent of the
+      * networks status - whether we could use the network or could not, due to
+      * either a bad network configuration (no internet link) or captive portal.
+@@ -225,11 +210,6 @@ public abstract class NetworkAgent extends Handler {
+                 Context.CONNECTIVITY_SERVICE);
+         netId = cm.registerNetworkAgent(new Messenger(this), new NetworkInfo(ni),
+                 new LinkProperties(lp), new NetworkCapabilities(nc), score, misc);
+-
+-        final Set<UidRange> uids = nc.getUids();
+-        if (null != uids) {
+-            addUidRanges(uids.toArray(new UidRange[uids.size()]));
+-        }
+     }
+ 
+     @Override
+@@ -396,22 +376,6 @@ public abstract class NetworkAgent extends Handler {
+     }
+ 
+     /**
+-     * Called by the VPN code when it wants to add ranges of UIDs to be routed
+-     * through the VPN network.
+-     */
+-    public void addUidRanges(UidRange[] ranges) {
+-        queueOrSendMessage(EVENT_UID_RANGES_ADDED, ranges);
+-    }
+-
+-    /**
+-     * Called by the VPN code when it wants to remove ranges of UIDs from being routed
+-     * through the VPN network.
+-     */
+-    public void removeUidRanges(UidRange[] ranges) {
+-        queueOrSendMessage(EVENT_UID_RANGES_REMOVED, ranges);
+-    }
+-
+-    /**
+      * Called by the bearer to indicate this network was manually selected by the user.
+      * This should be called before the NetworkInfo is marked CONNECTED so that this
+      * Network can be given special treatment at that time. If {@code acceptUnvalidated} is
+diff --git a/services/core/java/com/android/server/ConnectivityService.java b/services/core/java/com/android/server/ConnectivityService.java
+index ea6bc17..216e19b 100644
+--- a/services/core/java/com/android/server/ConnectivityService.java
++++ b/services/core/java/com/android/server/ConnectivityService.java
+@@ -105,6 +105,7 @@ import android.security.Credentials;
+ import android.security.KeyStore;
+ import android.telephony.TelephonyManager;
+ import android.text.TextUtils;
++import android.util.ArraySet;
+ import android.util.LocalLog;
+ import android.util.LocalLog.ReadOnlyLocalLog;
+ import android.util.Log;
+@@ -174,6 +175,7 @@ import java.util.HashSet;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Objects;
++import java.util.Set;
+ import java.util.SortedSet;
+ import java.util.TreeSet;
+ 
+@@ -2050,24 +2052,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
+                     if (score != null) updateNetworkScore(nai, score.intValue());
+                     break;
+                 }
+-                case NetworkAgent.EVENT_UID_RANGES_ADDED: {
+-                    try {
+-                        mNetd.addVpnUidRanges(nai.network.netId, (UidRange[])msg.obj);
+-                    } catch (Exception e) {
+-                        // Never crash!
+-                        loge("Exception in addVpnUidRanges: " + e);
+-                    }
+-                    break;
+-                }
+-                case NetworkAgent.EVENT_UID_RANGES_REMOVED: {
+-                    try {
+-                        mNetd.removeVpnUidRanges(nai.network.netId, (UidRange[])msg.obj);
+-                    } catch (Exception e) {
+-                        // Never crash!
+-                        loge("Exception in removeVpnUidRanges: " + e);
+-                    }
+-                    break;
+-                }
+                 case NetworkAgent.EVENT_SET_EXPLICITLY_SELECTED: {
+                     if (nai.everConnected && !nai.networkMisc.explicitlySelected) {
+                         loge("ERROR: already-connected network explicitly selected.");
+@@ -4514,6 +4498,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
+         NetworkInfo networkInfo = na.networkInfo;
+         na.networkInfo = null;
+         updateNetworkInfo(na, networkInfo);
++        updateUids(na, null, na.networkCapabilities);
+     }
+ 
+     private void updateLinkProperties(NetworkAgentInfo networkAgent, LinkProperties oldLp) {
+@@ -4762,6 +4747,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
+             nai.networkCapabilities = newNc;
+         }
+ 
++        updateUids(nai, prevNc, newNc);
++
+         if (nai.getCurrentScore() == oldScore && newNc.equalRequestableCapabilities(prevNc)) {
+             // If the requestable capabilities haven't changed, and the score hasn't changed, then
+             // the change we're processing can't affect any requests, it can only affect the listens
+@@ -4798,6 +4785,34 @@ public class ConnectivityService extends IConnectivityManager.Stub
+         }
+     }
+ 
++    private void updateUids(NetworkAgentInfo nai, NetworkCapabilities prevNc,
++            NetworkCapabilities newNc) {
++        Set<UidRange> prevRanges = null == prevNc ? null : prevNc.getUids();
++        Set<UidRange> newRanges = null == newNc ? null : newNc.getUids();
++        if (null == prevRanges) prevRanges = new ArraySet<>();
++        if (null == newRanges) newRanges = new ArraySet<>();
++        final Set<UidRange> prevRangesCopy = new ArraySet<>(prevRanges);
++
++        prevRanges.removeAll(newRanges);
++        newRanges.removeAll(prevRangesCopy);
++
++        try {
++            if (!newRanges.isEmpty()) {
++                final UidRange[] addedRangesArray = new UidRange[newRanges.size()];
++                newRanges.toArray(addedRangesArray);
++                mNetd.addVpnUidRanges(nai.network.netId, addedRangesArray);
++            }
++            if (!prevRanges.isEmpty()) {
++                final UidRange[] removedRangesArray = new UidRange[prevRanges.size()];
++                prevRanges.toArray(removedRangesArray);
++                mNetd.removeVpnUidRanges(nai.network.netId, removedRangesArray);
++            }
++        } catch (Exception e) {
++            // Never crash!
++            loge("Exception in updateUids: " + e);
++        }
++    }
++
+     public void handleUpdateLinkProperties(NetworkAgentInfo nai, LinkProperties newLp) {
+         if (mNetworkForNetId.get(nai.network.netId) != nai) {
+             // Ignore updates for disconnected networks
+@@ -5413,6 +5428,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
+                         }
+                     }
+                 }
++                updateUids(networkAgent, networkAgent.networkCapabilities, null);
+             }
+         } else if ((oldInfo != null && oldInfo.getState() == NetworkInfo.State.SUSPENDED) ||
+                 state == NetworkInfo.State.SUSPENDED) {
+diff --git a/services/core/java/com/android/server/connectivity/Vpn.java b/services/core/java/com/android/server/connectivity/Vpn.java
+index e7c1f0a..6960abb 100644
+--- a/services/core/java/com/android/server/connectivity/Vpn.java
++++ b/services/core/java/com/android/server/connectivity/Vpn.java
+@@ -1139,11 +1139,7 @@ public class Vpn {
+                         addUserToRanges(existingRanges, userHandle, mConfig.allowedApplications,
+                                 mConfig.disallowedApplications);
+                         mNetworkCapabilities.setUids(existingRanges);
+-                        if (mNetworkAgent != null) {
+-                            final List<UidRange> ranges =
+-                                uidRangesForUser(userHandle, mNetworkCapabilities.getUids());
+-                            mNetworkAgent.addUidRanges(ranges.toArray(new UidRange[ranges.size()]));
+-                        }
++                        updateCapabilities();
+                     } catch (Exception e) {
+                         Log.wtf(TAG, "Failed to add restricted user to owner", e);
+                     }
+@@ -1163,12 +1159,9 @@ public class Vpn {
+                     try {
+                         final List<UidRange> removedRanges =
+                             uidRangesForUser(userHandle, existingRanges);
+-                        if (mNetworkAgent != null) {
+-                            mNetworkAgent.removeUidRanges(removedRanges.toArray(
+-                                new UidRange[removedRanges.size()]));
+-                        }
+                         existingRanges.removeAll(removedRanges);
+                         mNetworkCapabilities.setUids(existingRanges);
++                        updateCapabilities();
+                     } catch (Exception e) {
+                         Log.wtf(TAG, "Failed to remove restricted user to owner", e);
+                     }
+-- 
+2.7.4
+

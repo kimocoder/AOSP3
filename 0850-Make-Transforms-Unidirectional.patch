@@ -1,0 +1,2084 @@
+From a25233123b2d29fde83dd686f6313f0a232c5b2a Mon Sep 17 00:00:00 2001
+From: Nathan Harold <nharold@google.com>
+Date: Fri, 5 Jan 2018 19:25:13 -0800
+Subject: [PATCH 0850/1018] Make Transforms Unidirectional
+
+Convert the IpSecTransform from being a bi-directional
+pair of SAs to a unidirectional single SA. This CL
+also removes the concept of "direction from SAs meaning
+that a IpSecTransform may now be applied to a socket
+in either direction.
+
+-Make transforms unidirectional
+-Add Convert allocateSpi() to use destination rather
+ than direction and remote address
+-Remove directionality from builders for IpSecTransform
+-Change applyTransportModeTransform() to take a
+ direction in which to apply the transform object.
+-Additional minor naming updates
+-Restrict IpSecConfig to only print keys on eng builds
+-Move DIRECTION constants to IpSecManager
+-Add sourceAddress parameter to IpSecTransform to provide
+ additional guarantees about the source address of data;
+ (explicit failure rather than implicit failure).
+-Move SPI to the build() method of IpSecTransform
+
+Bug: 71717213
+Test: runtest frameworks-net, CTS - IpSecManagerTest
+Change-Id: I0824b37f443f4b8c62536d9801238c63ed8f2a1c
+---
+ api/current.txt                                    |  25 +-
+ core/java/android/net/IIpSecService.aidl           |   6 +-
+ core/java/android/net/IpSecAlgorithm.java          |   8 +-
+ core/java/android/net/IpSecConfig.java             | 187 +++++-------
+ core/java/android/net/IpSecManager.java            | 119 +++++---
+ core/java/android/net/IpSecTransform.java          | 155 ++++------
+ .../core/java/com/android/server/IpSecService.java | 340 ++++++++++-----------
+ tests/net/java/android/net/IpSecConfigTest.java    |  32 +-
+ tests/net/java/android/net/IpSecManagerTest.java   |  25 +-
+ .../server/IpSecServiceParameterizedTest.java      | 172 ++---------
+ .../java/com/android/server/IpSecServiceTest.java  |   8 +-
+ 11 files changed, 437 insertions(+), 640 deletions(-)
+
+diff --git a/api/current.txt b/api/current.txt
+index 6477122..50e93b8 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -25781,12 +25781,18 @@ package android.net {
+   }
+ 
+   public final class IpSecManager {
+-    method public android.net.IpSecManager.SecurityParameterIndex allocateSecurityParameterIndex(int, java.net.InetAddress) throws android.net.IpSecManager.ResourceUnavailableException;
+-    method public android.net.IpSecManager.SecurityParameterIndex allocateSecurityParameterIndex(int, java.net.InetAddress, int) throws android.net.IpSecManager.ResourceUnavailableException, android.net.IpSecManager.SpiUnavailableException;
+-    method public void applyTransportModeTransform(java.io.FileDescriptor, android.net.IpSecTransform) throws java.io.IOException;
++    method public android.net.IpSecManager.SecurityParameterIndex allocateSecurityParameterIndex(java.net.InetAddress) throws android.net.IpSecManager.ResourceUnavailableException;
++    method public android.net.IpSecManager.SecurityParameterIndex allocateSecurityParameterIndex(java.net.InetAddress, int) throws android.net.IpSecManager.ResourceUnavailableException, android.net.IpSecManager.SpiUnavailableException;
++    method public void applyTransportModeTransform(java.net.Socket, int, android.net.IpSecTransform) throws java.io.IOException;
++    method public void applyTransportModeTransform(java.net.DatagramSocket, int, android.net.IpSecTransform) throws java.io.IOException;
++    method public void applyTransportModeTransform(java.io.FileDescriptor, int, android.net.IpSecTransform) throws java.io.IOException;
+     method public android.net.IpSecManager.UdpEncapsulationSocket openUdpEncapsulationSocket(int) throws java.io.IOException, android.net.IpSecManager.ResourceUnavailableException;
+     method public android.net.IpSecManager.UdpEncapsulationSocket openUdpEncapsulationSocket() throws java.io.IOException, android.net.IpSecManager.ResourceUnavailableException;
+-    method public void removeTransportModeTransform(java.io.FileDescriptor, android.net.IpSecTransform) throws java.io.IOException;
++    method public void removeTransportModeTransforms(java.net.Socket, android.net.IpSecTransform) throws java.io.IOException;
++    method public void removeTransportModeTransforms(java.net.DatagramSocket, android.net.IpSecTransform) throws java.io.IOException;
++    method public void removeTransportModeTransforms(java.io.FileDescriptor, android.net.IpSecTransform) throws java.io.IOException;
++    field public static final int DIRECTION_IN = 0; // 0x0
++    field public static final int DIRECTION_OUT = 1; // 0x1
+   }
+ 
+   public static final class IpSecManager.ResourceUnavailableException extends android.util.AndroidException {
+@@ -25809,18 +25815,15 @@ package android.net {
+ 
+   public final class IpSecTransform implements java.lang.AutoCloseable {
+     method public void close();
+-    field public static final int DIRECTION_IN = 0; // 0x0
+-    field public static final int DIRECTION_OUT = 1; // 0x1
+   }
+ 
+   public static class IpSecTransform.Builder {
+     ctor public IpSecTransform.Builder(android.content.Context);
+-    method public android.net.IpSecTransform buildTransportModeTransform(java.net.InetAddress) throws java.io.IOException, android.net.IpSecManager.ResourceUnavailableException, android.net.IpSecManager.SpiUnavailableException;
+-    method public android.net.IpSecTransform.Builder setAuthenticatedEncryption(int, android.net.IpSecAlgorithm);
+-    method public android.net.IpSecTransform.Builder setAuthentication(int, android.net.IpSecAlgorithm);
+-    method public android.net.IpSecTransform.Builder setEncryption(int, android.net.IpSecAlgorithm);
++    method public android.net.IpSecTransform buildTransportModeTransform(java.net.InetAddress, android.net.IpSecManager.SecurityParameterIndex) throws java.io.IOException, android.net.IpSecManager.ResourceUnavailableException, android.net.IpSecManager.SpiUnavailableException;
++    method public android.net.IpSecTransform.Builder setAuthenticatedEncryption(android.net.IpSecAlgorithm);
++    method public android.net.IpSecTransform.Builder setAuthentication(android.net.IpSecAlgorithm);
++    method public android.net.IpSecTransform.Builder setEncryption(android.net.IpSecAlgorithm);
+     method public android.net.IpSecTransform.Builder setIpv4Encapsulation(android.net.IpSecManager.UdpEncapsulationSocket, int);
+-    method public android.net.IpSecTransform.Builder setSpi(int, android.net.IpSecManager.SecurityParameterIndex);
+   }
+ 
+   public class LinkAddress implements android.os.Parcelable {
+diff --git a/core/java/android/net/IIpSecService.aidl b/core/java/android/net/IIpSecService.aidl
+index d9b57db..3fe531f 100644
+--- a/core/java/android/net/IIpSecService.aidl
++++ b/core/java/android/net/IIpSecService.aidl
+@@ -31,7 +31,7 @@ import android.os.ParcelFileDescriptor;
+ interface IIpSecService
+ {
+     IpSecSpiResponse allocateSecurityParameterIndex(
+-            int direction, in String remoteAddress, int requestedSpi, in IBinder binder);
++            in String destinationAddress, int requestedSpi, in IBinder binder);
+ 
+     void releaseSecurityParameterIndex(int resourceId);
+ 
+@@ -43,7 +43,7 @@ interface IIpSecService
+ 
+     void deleteTransportModeTransform(int transformId);
+ 
+-    void applyTransportModeTransform(in ParcelFileDescriptor socket, int transformId);
++    void applyTransportModeTransform(in ParcelFileDescriptor socket, int direction, int transformId);
+ 
+-    void removeTransportModeTransform(in ParcelFileDescriptor socket, int transformId);
++    void removeTransportModeTransforms(in ParcelFileDescriptor socket, int transformId);
+ }
+diff --git a/core/java/android/net/IpSecAlgorithm.java b/core/java/android/net/IpSecAlgorithm.java
+index 7d752e8..c69a4d4 100644
+--- a/core/java/android/net/IpSecAlgorithm.java
++++ b/core/java/android/net/IpSecAlgorithm.java
+@@ -256,13 +256,19 @@ public final class IpSecAlgorithm implements Parcelable {
+         return getName().equals(AUTH_CRYPT_AES_GCM);
+     }
+ 
++    // Because encryption keys are sensitive and userdebug builds are used by large user pools
++    // such as beta testers, we only allow sensitive info such as keys on eng builds.
++    private static boolean isUnsafeBuild() {
++        return Build.IS_DEBUGGABLE && Build.IS_ENG;
++    }
++
+     @Override
+     public String toString() {
+         return new StringBuilder()
+                 .append("{mName=")
+                 .append(mName)
+                 .append(", mKey=")
+-                .append(Build.IS_DEBUGGABLE ? HexDump.toHexString(mKey) : "<hidden>")
++                .append(isUnsafeBuild() ? HexDump.toHexString(mKey) : "<hidden>")
+                 .append(", mTruncLenBits=")
+                 .append(mTruncLenBits)
+                 .append("}")
+diff --git a/core/java/android/net/IpSecConfig.java b/core/java/android/net/IpSecConfig.java
+index f54ceb5..80b0af3 100644
+--- a/core/java/android/net/IpSecConfig.java
++++ b/core/java/android/net/IpSecConfig.java
+@@ -32,59 +32,29 @@ public final class IpSecConfig implements Parcelable {
+     // MODE_TRANSPORT or MODE_TUNNEL
+     private int mMode = IpSecTransform.MODE_TRANSPORT;
+ 
+-    // Needs to be valid only for tunnel mode
+     // Preventing this from being null simplifies Java->Native binder
+-    private String mLocalAddress = "";
++    private String mSourceAddress = "";
+ 
+     // Preventing this from being null simplifies Java->Native binder
+-    private String mRemoteAddress = "";
++    private String mDestinationAddress = "";
+ 
+     // The underlying Network that represents the "gateway" Network
+     // for outbound packets. It may also be used to select packets.
+     private Network mNetwork;
+ 
+-    /**
+-     * This class captures the parameters that specifically apply to inbound or outbound traffic.
+-     */
+-    public static class Flow {
+-        // Minimum requirements for identifying a transform
+-        // SPI identifying the IPsec flow in packet processing
+-        // and a remote IP address
+-        private int mSpiResourceId = IpSecManager.INVALID_RESOURCE_ID;
+-
+-        // Encryption Algorithm
+-        private IpSecAlgorithm mEncryption;
+-
+-        // Authentication Algorithm
+-        private IpSecAlgorithm mAuthentication;
+-
+-        // Authenticated Encryption Algorithm
+-        private IpSecAlgorithm mAuthenticatedEncryption;
+-
+-        @Override
+-        public String toString() {
+-            return new StringBuilder()
+-                    .append("{mSpiResourceId=")
+-                    .append(mSpiResourceId)
+-                    .append(", mEncryption=")
+-                    .append(mEncryption)
+-                    .append(", mAuthentication=")
+-                    .append(mAuthentication)
+-                    .append(", mAuthenticatedEncryption=")
+-                    .append(mAuthenticatedEncryption)
+-                    .append("}")
+-                    .toString();
+-        }
+-
+-        static boolean equals(IpSecConfig.Flow lhs, IpSecConfig.Flow rhs) {
+-            if (lhs == null || rhs == null) return (lhs == rhs);
+-            return (lhs.mSpiResourceId == rhs.mSpiResourceId
+-                    && IpSecAlgorithm.equals(lhs.mEncryption, rhs.mEncryption)
+-                    && IpSecAlgorithm.equals(lhs.mAuthentication, rhs.mAuthentication));
+-        }
+-    }
++    // Minimum requirements for identifying a transform
++    // SPI identifying the IPsec SA in packet processing
++    // and a destination IP address
++    private int mSpiResourceId = IpSecManager.INVALID_RESOURCE_ID;
++
++    // Encryption Algorithm
++    private IpSecAlgorithm mEncryption;
++
++    // Authentication Algorithm
++    private IpSecAlgorithm mAuthentication;
+ 
+-    private final Flow[] mFlow = new Flow[] {new Flow(), new Flow()};
++    // Authenticated Encryption Algorithm
++    private IpSecAlgorithm mAuthenticatedEncryption;
+ 
+     // For tunnel mode IPv4 UDP Encapsulation
+     // IpSecTransform#ENCAP_ESP_*, such as ENCAP_ESP_OVER_UDP_IKE
+@@ -100,36 +70,37 @@ public final class IpSecConfig implements Parcelable {
+         mMode = mode;
+     }
+ 
+-    /** Set the local IP address for Tunnel mode */
+-    public void setLocalAddress(String localAddress) {
+-        mLocalAddress = localAddress;
++    /** Set the source IP addres for this IPsec transform */
++    public void setSourceAddress(String sourceAddress) {
++        mSourceAddress = sourceAddress;
+     }
+ 
+-    /** Set the remote IP address for this IPsec transform */
+-    public void setRemoteAddress(String remoteAddress) {
+-        mRemoteAddress = remoteAddress;
++    /** Set the destination IP address for this IPsec transform */
++    public void setDestinationAddress(String destinationAddress) {
++        mDestinationAddress = destinationAddress;
+     }
+ 
+-    /** Set the SPI for a given direction by resource ID */
+-    public void setSpiResourceId(int direction, int resourceId) {
+-        mFlow[direction].mSpiResourceId = resourceId;
++    /** Set the SPI by resource ID */
++    public void setSpiResourceId(int resourceId) {
++        mSpiResourceId = resourceId;
+     }
+ 
+-    /** Set the encryption algorithm for a given direction */
+-    public void setEncryption(int direction, IpSecAlgorithm encryption) {
+-        mFlow[direction].mEncryption = encryption;
++    /** Set the encryption algorithm */
++    public void setEncryption(IpSecAlgorithm encryption) {
++        mEncryption = encryption;
+     }
+ 
+-    /** Set the authentication algorithm for a given direction */
+-    public void setAuthentication(int direction, IpSecAlgorithm authentication) {
+-        mFlow[direction].mAuthentication = authentication;
++    /** Set the authentication algorithm */
++    public void setAuthentication(IpSecAlgorithm authentication) {
++        mAuthentication = authentication;
+     }
+ 
+-    /** Set the authenticated encryption algorithm for a given direction */
+-    public void setAuthenticatedEncryption(int direction, IpSecAlgorithm authenticatedEncryption) {
+-        mFlow[direction].mAuthenticatedEncryption = authenticatedEncryption;
++    /** Set the authenticated encryption algorithm */
++    public void setAuthenticatedEncryption(IpSecAlgorithm authenticatedEncryption) {
++        mAuthenticatedEncryption = authenticatedEncryption;
+     }
+ 
++    /** Set the underlying network that will carry traffic for this transform */
+     public void setNetwork(Network network) {
+         mNetwork = network;
+     }
+@@ -155,28 +126,28 @@ public final class IpSecConfig implements Parcelable {
+         return mMode;
+     }
+ 
+-    public String getLocalAddress() {
+-        return mLocalAddress;
++    public String getSourceAddress() {
++        return mSourceAddress;
+     }
+ 
+-    public int getSpiResourceId(int direction) {
+-        return mFlow[direction].mSpiResourceId;
++    public int getSpiResourceId() {
++        return mSpiResourceId;
+     }
+ 
+-    public String getRemoteAddress() {
+-        return mRemoteAddress;
++    public String getDestinationAddress() {
++        return mDestinationAddress;
+     }
+ 
+-    public IpSecAlgorithm getEncryption(int direction) {
+-        return mFlow[direction].mEncryption;
++    public IpSecAlgorithm getEncryption() {
++        return mEncryption;
+     }
+ 
+-    public IpSecAlgorithm getAuthentication(int direction) {
+-        return mFlow[direction].mAuthentication;
++    public IpSecAlgorithm getAuthentication() {
++        return mAuthentication;
+     }
+ 
+-    public IpSecAlgorithm getAuthenticatedEncryption(int direction) {
+-        return mFlow[direction].mAuthenticatedEncryption;
++    public IpSecAlgorithm getAuthenticatedEncryption() {
++        return mAuthenticatedEncryption;
+     }
+ 
+     public Network getNetwork() {
+@@ -209,17 +180,13 @@ public final class IpSecConfig implements Parcelable {
+     @Override
+     public void writeToParcel(Parcel out, int flags) {
+         out.writeInt(mMode);
+-        out.writeString(mLocalAddress);
+-        out.writeString(mRemoteAddress);
++        out.writeString(mSourceAddress);
++        out.writeString(mDestinationAddress);
+         out.writeParcelable(mNetwork, flags);
+-        out.writeInt(mFlow[IpSecTransform.DIRECTION_IN].mSpiResourceId);
+-        out.writeParcelable(mFlow[IpSecTransform.DIRECTION_IN].mEncryption, flags);
+-        out.writeParcelable(mFlow[IpSecTransform.DIRECTION_IN].mAuthentication, flags);
+-        out.writeParcelable(mFlow[IpSecTransform.DIRECTION_IN].mAuthenticatedEncryption, flags);
+-        out.writeInt(mFlow[IpSecTransform.DIRECTION_OUT].mSpiResourceId);
+-        out.writeParcelable(mFlow[IpSecTransform.DIRECTION_OUT].mEncryption, flags);
+-        out.writeParcelable(mFlow[IpSecTransform.DIRECTION_OUT].mAuthentication, flags);
+-        out.writeParcelable(mFlow[IpSecTransform.DIRECTION_OUT].mAuthenticatedEncryption, flags);
++        out.writeInt(mSpiResourceId);
++        out.writeParcelable(mEncryption, flags);
++        out.writeParcelable(mAuthentication, flags);
++        out.writeParcelable(mAuthenticatedEncryption, flags);
+         out.writeInt(mEncapType);
+         out.writeInt(mEncapSocketResourceId);
+         out.writeInt(mEncapRemotePort);
+@@ -231,22 +198,15 @@ public final class IpSecConfig implements Parcelable {
+ 
+     private IpSecConfig(Parcel in) {
+         mMode = in.readInt();
+-        mLocalAddress = in.readString();
+-        mRemoteAddress = in.readString();
++        mSourceAddress = in.readString();
++        mDestinationAddress = in.readString();
+         mNetwork = (Network) in.readParcelable(Network.class.getClassLoader());
+-        mFlow[IpSecTransform.DIRECTION_IN].mSpiResourceId = in.readInt();
+-        mFlow[IpSecTransform.DIRECTION_IN].mEncryption =
+-                (IpSecAlgorithm) in.readParcelable(IpSecAlgorithm.class.getClassLoader());
+-        mFlow[IpSecTransform.DIRECTION_IN].mAuthentication =
+-                (IpSecAlgorithm) in.readParcelable(IpSecAlgorithm.class.getClassLoader());
+-        mFlow[IpSecTransform.DIRECTION_IN].mAuthenticatedEncryption =
+-                (IpSecAlgorithm) in.readParcelable(IpSecAlgorithm.class.getClassLoader());
+-        mFlow[IpSecTransform.DIRECTION_OUT].mSpiResourceId = in.readInt();
+-        mFlow[IpSecTransform.DIRECTION_OUT].mEncryption =
++        mSpiResourceId = in.readInt();
++        mEncryption =
+                 (IpSecAlgorithm) in.readParcelable(IpSecAlgorithm.class.getClassLoader());
+-        mFlow[IpSecTransform.DIRECTION_OUT].mAuthentication =
++        mAuthentication =
+                 (IpSecAlgorithm) in.readParcelable(IpSecAlgorithm.class.getClassLoader());
+-        mFlow[IpSecTransform.DIRECTION_OUT].mAuthenticatedEncryption =
++        mAuthenticatedEncryption =
+                 (IpSecAlgorithm) in.readParcelable(IpSecAlgorithm.class.getClassLoader());
+         mEncapType = in.readInt();
+         mEncapSocketResourceId = in.readInt();
+@@ -260,10 +220,10 @@ public final class IpSecConfig implements Parcelable {
+         strBuilder
+                 .append("{mMode=")
+                 .append(mMode == IpSecTransform.MODE_TUNNEL ? "TUNNEL" : "TRANSPORT")
+-                .append(", mLocalAddress=")
+-                .append(mLocalAddress)
+-                .append(", mRemoteAddress=")
+-                .append(mRemoteAddress)
++                .append(", mSourceAddress=")
++                .append(mSourceAddress)
++                .append(", mDestinationAddress=")
++                .append(mDestinationAddress)
+                 .append(", mNetwork=")
+                 .append(mNetwork)
+                 .append(", mEncapType=")
+@@ -274,10 +234,14 @@ public final class IpSecConfig implements Parcelable {
+                 .append(mEncapRemotePort)
+                 .append(", mNattKeepaliveInterval=")
+                 .append(mNattKeepaliveInterval)
+-                .append(", mFlow[OUT]=")
+-                .append(mFlow[IpSecTransform.DIRECTION_OUT])
+-                .append(", mFlow[IN]=")
+-                .append(mFlow[IpSecTransform.DIRECTION_IN])
++                .append("{mSpiResourceId=")
++                .append(mSpiResourceId)
++                .append(", mEncryption=")
++                .append(mEncryption)
++                .append(", mAuthentication=")
++                .append(mAuthentication)
++                .append(", mAuthenticatedEncryption=")
++                .append(mAuthenticatedEncryption)
+                 .append("}");
+ 
+         return strBuilder.toString();
+@@ -299,17 +263,18 @@ public final class IpSecConfig implements Parcelable {
+     public static boolean equals(IpSecConfig lhs, IpSecConfig rhs) {
+         if (lhs == null || rhs == null) return (lhs == rhs);
+         return (lhs.mMode == rhs.mMode
+-                && lhs.mLocalAddress.equals(rhs.mLocalAddress)
+-                && lhs.mRemoteAddress.equals(rhs.mRemoteAddress)
++                && lhs.mSourceAddress.equals(rhs.mSourceAddress)
++                && lhs.mDestinationAddress.equals(rhs.mDestinationAddress)
+                 && ((lhs.mNetwork != null && lhs.mNetwork.equals(rhs.mNetwork))
+                         || (lhs.mNetwork == rhs.mNetwork))
+                 && lhs.mEncapType == rhs.mEncapType
+                 && lhs.mEncapSocketResourceId == rhs.mEncapSocketResourceId
+                 && lhs.mEncapRemotePort == rhs.mEncapRemotePort
+                 && lhs.mNattKeepaliveInterval == rhs.mNattKeepaliveInterval
+-                && IpSecConfig.Flow.equals(lhs.mFlow[IpSecTransform.DIRECTION_OUT],
+-                        rhs.mFlow[IpSecTransform.DIRECTION_OUT])
+-                && IpSecConfig.Flow.equals(lhs.mFlow[IpSecTransform.DIRECTION_IN],
+-                        rhs.mFlow[IpSecTransform.DIRECTION_IN]));
++                && lhs.mSpiResourceId == rhs.mSpiResourceId
++                && IpSecAlgorithm.equals(lhs.mEncryption, rhs.mEncryption)
++                && IpSecAlgorithm.equals(
++                        lhs.mAuthenticatedEncryption, rhs.mAuthenticatedEncryption)
++                && IpSecAlgorithm.equals(lhs.mAuthentication, rhs.mAuthentication));
+     }
+ }
+diff --git a/core/java/android/net/IpSecManager.java b/core/java/android/net/IpSecManager.java
+index 34cfa9b..67d4fca 100644
+--- a/core/java/android/net/IpSecManager.java
++++ b/core/java/android/net/IpSecManager.java
+@@ -17,6 +17,7 @@ package android.net;
+ 
+ import static com.android.internal.util.Preconditions.checkNotNull;
+ 
++import android.annotation.IntDef;
+ import android.annotation.NonNull;
+ import android.annotation.SystemService;
+ import android.annotation.TestApi;
+@@ -33,6 +34,8 @@ import dalvik.system.CloseGuard;
+ 
+ import java.io.FileDescriptor;
+ import java.io.IOException;
++import java.lang.annotation.Retention;
++import java.lang.annotation.RetentionPolicy;
+ import java.net.DatagramSocket;
+ import java.net.InetAddress;
+ import java.net.Socket;
+@@ -53,6 +56,23 @@ public final class IpSecManager {
+     private static final String TAG = "IpSecManager";
+ 
+     /**
++     * For direction-specific attributes of an {@link IpSecTransform}, indicates that an attribute
++     * applies to traffic towards the host.
++     */
++    public static final int DIRECTION_IN = 0;
++
++    /**
++     * For direction-specific attributes of an {@link IpSecTransform}, indicates that an attribute
++     * applies to traffic from the host.
++     */
++    public static final int DIRECTION_OUT = 1;
++
++    /** @hide */
++    @IntDef(value = {DIRECTION_IN, DIRECTION_OUT})
++    @Retention(RetentionPolicy.SOURCE)
++    public @interface PolicyDirection {}
++
++    /**
+      * The Security Parameter Index (SPI) 0 indicates an unknown or invalid index.
+      *
+      * <p>No IPsec packet may contain an SPI of 0.
+@@ -125,7 +145,7 @@ public final class IpSecManager {
+      */
+     public static final class SecurityParameterIndex implements AutoCloseable {
+         private final IIpSecService mService;
+-        private final InetAddress mRemoteAddress;
++        private final InetAddress mDestinationAddress;
+         private final CloseGuard mCloseGuard = CloseGuard.get();
+         private int mSpi = INVALID_SECURITY_PARAMETER_INDEX;
+         private int mResourceId = INVALID_RESOURCE_ID;
+@@ -164,14 +184,14 @@ public final class IpSecManager {
+         }
+ 
+         private SecurityParameterIndex(
+-                @NonNull IIpSecService service, int direction, InetAddress remoteAddress, int spi)
++                @NonNull IIpSecService service, InetAddress destinationAddress, int spi)
+                 throws ResourceUnavailableException, SpiUnavailableException {
+             mService = service;
+-            mRemoteAddress = remoteAddress;
++            mDestinationAddress = destinationAddress;
+             try {
+                 IpSecSpiResponse result =
+                         mService.allocateSecurityParameterIndex(
+-                                direction, remoteAddress.getHostAddress(), spi, new Binder());
++                                destinationAddress.getHostAddress(), spi, new Binder());
+ 
+                 if (result == null) {
+                     throw new NullPointerException("Received null response from IpSecService");
+@@ -216,25 +236,23 @@ public final class IpSecManager {
+     }
+ 
+     /**
+-     * Reserve a random SPI for traffic bound to or from the specified remote address.
++     * Reserve a random SPI for traffic bound to or from the specified destination address.
+      *
+      * <p>If successful, this SPI is guaranteed available until released by a call to {@link
+      * SecurityParameterIndex#close()}.
+      *
+-     * @param direction {@link IpSecTransform#DIRECTION_IN} or {@link IpSecTransform#DIRECTION_OUT}
+-     * @param remoteAddress address of the remote. SPIs must be unique for each remoteAddress
++     * @param destinationAddress the destination address for traffic bearing the requested SPI.
++     *     For inbound traffic, the destination should be an address currently assigned on-device.
+      * @return the reserved SecurityParameterIndex
+-     * @throws ResourceUnavailableException indicating that too many SPIs are currently allocated
+-     *     for this user
+-     * @throws SpiUnavailableException indicating that a particular SPI cannot be reserved
++     * @throws {@link #ResourceUnavailableException} indicating that too many SPIs are
++     *     currently allocated for this user
+      */
+-    public SecurityParameterIndex allocateSecurityParameterIndex(
+-            int direction, InetAddress remoteAddress) throws ResourceUnavailableException {
++    public SecurityParameterIndex allocateSecurityParameterIndex(InetAddress destinationAddress)
++            throws ResourceUnavailableException {
+         try {
+             return new SecurityParameterIndex(
+                     mService,
+-                    direction,
+-                    remoteAddress,
++                    destinationAddress,
+                     IpSecManager.INVALID_SECURITY_PARAMETER_INDEX);
+         } catch (SpiUnavailableException unlikely) {
+             throw new ResourceUnavailableException("No SPIs available");
+@@ -242,26 +260,27 @@ public final class IpSecManager {
+     }
+ 
+     /**
+-     * Reserve the requested SPI for traffic bound to or from the specified remote address.
++     * Reserve the requested SPI for traffic bound to or from the specified destination address.
+      *
+      * <p>If successful, this SPI is guaranteed available until released by a call to {@link
+      * SecurityParameterIndex#close()}.
+      *
+-     * @param direction {@link IpSecTransform#DIRECTION_IN} or {@link IpSecTransform#DIRECTION_OUT}
+-     * @param remoteAddress address of the remote. SPIs must be unique for each remoteAddress
++     * @param destinationAddress the destination address for traffic bearing the requested SPI.
++     *     For inbound traffic, the destination should be an address currently assigned on-device.
+      * @param requestedSpi the requested SPI, or '0' to allocate a random SPI
+      * @return the reserved SecurityParameterIndex
+-     * @throws ResourceUnavailableException indicating that too many SPIs are currently allocated
+-     *     for this user
+-     * @throws SpiUnavailableException indicating that the requested SPI could not be reserved
++     * @throws {@link #ResourceUnavailableException} indicating that too many SPIs are
++     *     currently allocated for this user
++     * @throws {@link #SpiUnavailableException} indicating that the requested SPI could not be
++     *     reserved
+      */
+     public SecurityParameterIndex allocateSecurityParameterIndex(
+-            int direction, InetAddress remoteAddress, int requestedSpi)
++            InetAddress destinationAddress, int requestedSpi)
+             throws SpiUnavailableException, ResourceUnavailableException {
+         if (requestedSpi == IpSecManager.INVALID_SECURITY_PARAMETER_INDEX) {
+             throw new IllegalArgumentException("Requested SPI must be a valid (non-zero) SPI");
+         }
+-        return new SecurityParameterIndex(mService, direction, remoteAddress, requestedSpi);
++        return new SecurityParameterIndex(mService, destinationAddress, requestedSpi);
+     }
+ 
+     /**
+@@ -269,14 +288,14 @@ public final class IpSecManager {
+      *
+      * <p>This applies transport mode encapsulation to the given socket. Once applied, I/O on the
+      * socket will be encapsulated according to the parameters of the {@code IpSecTransform}. When
+-     * the transform is removed from the socket by calling {@link #removeTransportModeTransform},
++     * the transform is removed from the socket by calling {@link #removeTransportModeTransforms},
+      * unprotected traffic can resume on that socket.
+      *
+      * <p>For security reasons, the destination address of any traffic on the socket must match the
+      * remote {@code InetAddress} of the {@code IpSecTransform}. Attempts to send traffic to any
+      * other IP address will result in an IOException. In addition, reads and writes on the socket
+      * will throw IOException if the user deactivates the transform (by calling {@link
+-     * IpSecTransform#close()}) without calling {@link #removeTransportModeTransform}.
++     * IpSecTransform#close()}) without calling {@link #removeTransportModeTransforms}.
+      *
+      * <h4>Rekey Procedure</h4>
+      *
+@@ -287,14 +306,15 @@ public final class IpSecManager {
+      * in-flight packets have been received.
+      *
+      * @param socket a stream socket
++     * @param direction the policy direction either {@link #DIRECTION_IN} or {@link #DIRECTION_OUT}
+      * @param transform a transport mode {@code IpSecTransform}
+      * @throws IOException indicating that the transform could not be applied
+-     * @hide
+      */
+-    public void applyTransportModeTransform(Socket socket, IpSecTransform transform)
++    public void applyTransportModeTransform(
++            Socket socket, int direction, IpSecTransform transform)
+             throws IOException {
+         try (ParcelFileDescriptor pfd = ParcelFileDescriptor.fromSocket(socket)) {
+-            applyTransportModeTransform(pfd, transform);
++            applyTransportModeTransform(pfd, direction, transform);
+         }
+     }
+ 
+@@ -303,14 +323,14 @@ public final class IpSecManager {
+      *
+      * <p>This applies transport mode encapsulation to the given socket. Once applied, I/O on the
+      * socket will be encapsulated according to the parameters of the {@code IpSecTransform}. When
+-     * the transform is removed from the socket by calling {@link #removeTransportModeTransform},
++     * the transform is removed from the socket by calling {@link #removeTransportModeTransforms},
+      * unprotected traffic can resume on that socket.
+      *
+      * <p>For security reasons, the destination address of any traffic on the socket must match the
+      * remote {@code InetAddress} of the {@code IpSecTransform}. Attempts to send traffic to any
+      * other IP address will result in an IOException. In addition, reads and writes on the socket
+      * will throw IOException if the user deactivates the transform (by calling {@link
+-     * IpSecTransform#close()}) without calling {@link #removeTransportModeTransform}.
++     * IpSecTransform#close()}) without calling {@link #removeTransportModeTransforms}.
+      *
+      * <h4>Rekey Procedure</h4>
+      *
+@@ -321,14 +341,14 @@ public final class IpSecManager {
+      * in-flight packets have been received.
+      *
+      * @param socket a datagram socket
++     * @param direction the policy direction either DIRECTION_IN or DIRECTION_OUT
+      * @param transform a transport mode {@code IpSecTransform}
+      * @throws IOException indicating that the transform could not be applied
+-     * @hide
+      */
+-    public void applyTransportModeTransform(DatagramSocket socket, IpSecTransform transform)
+-            throws IOException {
++    public void applyTransportModeTransform(
++            DatagramSocket socket, int direction, IpSecTransform transform) throws IOException {
+         try (ParcelFileDescriptor pfd = ParcelFileDescriptor.fromDatagramSocket(socket)) {
+-            applyTransportModeTransform(pfd, transform);
++            applyTransportModeTransform(pfd, direction, transform);
+         }
+     }
+ 
+@@ -337,14 +357,14 @@ public final class IpSecManager {
+      *
+      * <p>This applies transport mode encapsulation to the given socket. Once applied, I/O on the
+      * socket will be encapsulated according to the parameters of the {@code IpSecTransform}. When
+-     * the transform is removed from the socket by calling {@link #removeTransportModeTransform},
++     * the transform is removed from the socket by calling {@link #removeTransportModeTransforms},
+      * unprotected traffic can resume on that socket.
+      *
+      * <p>For security reasons, the destination address of any traffic on the socket must match the
+      * remote {@code InetAddress} of the {@code IpSecTransform}. Attempts to send traffic to any
+      * other IP address will result in an IOException. In addition, reads and writes on the socket
+      * will throw IOException if the user deactivates the transform (by calling {@link
+-     * IpSecTransform#close()}) without calling {@link #removeTransportModeTransform}.
++     * IpSecTransform#close()}) without calling {@link #removeTransportModeTransforms}.
+      *
+      * <h4>Rekey Procedure</h4>
+      *
+@@ -355,24 +375,27 @@ public final class IpSecManager {
+      * in-flight packets have been received.
+      *
+      * @param socket a socket file descriptor
++     * @param direction the policy direction either DIRECTION_IN or DIRECTION_OUT
+      * @param transform a transport mode {@code IpSecTransform}
+      * @throws IOException indicating that the transform could not be applied
+      */
+-    public void applyTransportModeTransform(FileDescriptor socket, IpSecTransform transform)
++    public void applyTransportModeTransform(
++            FileDescriptor socket, int direction, IpSecTransform transform)
+             throws IOException {
+         // We dup() the FileDescriptor here because if we don't, then the ParcelFileDescriptor()
+         // constructor takes control and closes the user's FD when we exit the method
+         // This is behaviorally the same as the other versions, but the PFD constructor does not
+         // dup() automatically, whereas PFD.fromSocket() and PDF.fromDatagramSocket() do dup().
+         try (ParcelFileDescriptor pfd = ParcelFileDescriptor.dup(socket)) {
+-            applyTransportModeTransform(pfd, transform);
++            applyTransportModeTransform(pfd, direction, transform);
+         }
+     }
+ 
+     /* Call down to activate a transform */
+-    private void applyTransportModeTransform(ParcelFileDescriptor pfd, IpSecTransform transform) {
++    private void applyTransportModeTransform(
++            ParcelFileDescriptor pfd, int direction, IpSecTransform transform) throws IOException {
+         try {
+-            mService.applyTransportModeTransform(pfd, transform.getResourceId());
++            mService.applyTransportModeTransform(pfd, direction, transform.getResourceId());
+         } catch (RemoteException e) {
+             throw e.rethrowFromSystemServer();
+         }
+@@ -407,12 +430,11 @@ public final class IpSecManager {
+      * @param socket a socket that previously had a transform applied to it
+      * @param transform the IPsec Transform that was previously applied to the given socket
+      * @throws IOException indicating that the transform could not be removed from the socket
+-     * @hide
+      */
+-    public void removeTransportModeTransform(Socket socket, IpSecTransform transform)
++    public void removeTransportModeTransforms(Socket socket, IpSecTransform transform)
+             throws IOException {
+         try (ParcelFileDescriptor pfd = ParcelFileDescriptor.fromSocket(socket)) {
+-            removeTransportModeTransform(pfd, transform);
++            removeTransportModeTransforms(pfd, transform);
+         }
+     }
+ 
+@@ -430,12 +452,11 @@ public final class IpSecManager {
+      * @param socket a socket that previously had a transform applied to it
+      * @param transform the IPsec Transform that was previously applied to the given socket
+      * @throws IOException indicating that the transform could not be removed from the socket
+-     * @hide
+      */
+-    public void removeTransportModeTransform(DatagramSocket socket, IpSecTransform transform)
++    public void removeTransportModeTransforms(DatagramSocket socket, IpSecTransform transform)
+             throws IOException {
+         try (ParcelFileDescriptor pfd = ParcelFileDescriptor.fromDatagramSocket(socket)) {
+-            removeTransportModeTransform(pfd, transform);
++            removeTransportModeTransforms(pfd, transform);
+         }
+     }
+ 
+@@ -454,17 +475,17 @@ public final class IpSecManager {
+      * @param transform the IPsec Transform that was previously applied to the given socket
+      * @throws IOException indicating that the transform could not be removed from the socket
+      */
+-    public void removeTransportModeTransform(FileDescriptor socket, IpSecTransform transform)
++    public void removeTransportModeTransforms(FileDescriptor socket, IpSecTransform transform)
+             throws IOException {
+         try (ParcelFileDescriptor pfd = ParcelFileDescriptor.dup(socket)) {
+-            removeTransportModeTransform(pfd, transform);
++            removeTransportModeTransforms(pfd, transform);
+         }
+     }
+ 
+     /* Call down to remove a transform */
+-    private void removeTransportModeTransform(ParcelFileDescriptor pfd, IpSecTransform transform) {
++    private void removeTransportModeTransforms(ParcelFileDescriptor pfd, IpSecTransform transform) {
+         try {
+-            mService.removeTransportModeTransform(pfd, transform.getResourceId());
++            mService.removeTransportModeTransforms(pfd, transform.getResourceId());
+         } catch (RemoteException e) {
+             throw e.rethrowFromSystemServer();
+         }
+diff --git a/core/java/android/net/IpSecTransform.java b/core/java/android/net/IpSecTransform.java
+index 102ba6d..7b9b483 100644
+--- a/core/java/android/net/IpSecTransform.java
++++ b/core/java/android/net/IpSecTransform.java
+@@ -38,13 +38,11 @@ import java.lang.annotation.RetentionPolicy;
+ import java.net.InetAddress;
+ 
+ /**
+- * This class represents an IPsec transform, which comprises security associations in one or both
+- * directions.
++ * This class represents a transform, which roughly corresponds to an IPsec Security Association.
+  *
+  * <p>Transforms are created using {@link IpSecTransform.Builder}. Each {@code IpSecTransform}
+- * object encapsulates the properties and state of an inbound and outbound IPsec security
+- * association. That includes, but is not limited to, algorithm choice, key material, and allocated
+- * system resources.
++ * object encapsulates the properties and state of an IPsec security association. That includes,
++ * but is not limited to, algorithm choice, key material, and allocated system resources.
+  *
+  * @see <a href="https://tools.ietf.org/html/rfc4301">RFC 4301, Security Architecture for the
+  *     Internet Protocol</a>
+@@ -52,23 +50,6 @@ import java.net.InetAddress;
+ public final class IpSecTransform implements AutoCloseable {
+     private static final String TAG = "IpSecTransform";
+ 
+-    /**
+-     * For direction-specific attributes of an {@link IpSecTransform}, indicates that an attribute
+-     * applies to traffic towards the host.
+-     */
+-    public static final int DIRECTION_IN = 0;
+-
+-    /**
+-     * For direction-specific attributes of an {@link IpSecTransform}, indicates that an attribute
+-     * applies to traffic from the host.
+-     */
+-    public static final int DIRECTION_OUT = 1;
+-
+-    /** @hide */
+-    @IntDef(value = {DIRECTION_IN, DIRECTION_OUT})
+-    @Retention(RetentionPolicy.SOURCE)
+-    public @interface TransformDirection {}
+-
+     /** @hide */
+     public static final int MODE_TRANSPORT = 0;
+ 
+@@ -170,7 +151,7 @@ public final class IpSecTransform implements AutoCloseable {
+      *
+      * <p>Deactivating a transform while it is still applied to a socket will result in errors on
+      * that socket. Make sure to remove transforms by calling {@link
+-     * IpSecManager#removeTransportModeTransform}. Note, removing an {@code IpSecTransform} from a
++     * IpSecManager#removeTransportModeTransforms}. Note, removing an {@code IpSecTransform} from a
+      * socket will not deactivate it (because one transform may be applied to multiple sockets).
+      *
+      * <p>It is safe to call this method on a transform that has already been deactivated.
+@@ -272,85 +253,49 @@ public final class IpSecTransform implements AutoCloseable {
+         private IpSecConfig mConfig;
+ 
+         /**
+-         * Set the encryption algorithm for the given direction.
+-         *
+-         * <p>If encryption is set for a direction without also providing an SPI for that direction,
+-         * creation of an {@code IpSecTransform} will fail when attempting to build the transform.
++         * Set the encryption algorithm.
+          *
+          * <p>Encryption is mutually exclusive with authenticated encryption.
+          *
+-         * @param direction either {@link #DIRECTION_IN} or {@link #DIRECTION_OUT}
+          * @param algo {@link IpSecAlgorithm} specifying the encryption to be applied.
+          */
+-        public IpSecTransform.Builder setEncryption(
+-                @TransformDirection int direction, IpSecAlgorithm algo) {
++        public IpSecTransform.Builder setEncryption(@NonNull IpSecAlgorithm algo) {
+             // TODO: throw IllegalArgumentException if algo is not an encryption algorithm.
+-            mConfig.setEncryption(direction, algo);
++            Preconditions.checkNotNull(algo);
++            mConfig.setEncryption(algo);
+             return this;
+         }
+ 
+         /**
+-         * Set the authentication (integrity) algorithm for the given direction.
+-         *
+-         * <p>If authentication is set for a direction without also providing an SPI for that
+-         * direction, creation of an {@code IpSecTransform} will fail when attempting to build the
+-         * transform.
++         * Set the authentication (integrity) algorithm.
+          *
+          * <p>Authentication is mutually exclusive with authenticated encryption.
+          *
+-         * @param direction either {@link #DIRECTION_IN} or {@link #DIRECTION_OUT}
+          * @param algo {@link IpSecAlgorithm} specifying the authentication to be applied.
+          */
+-        public IpSecTransform.Builder setAuthentication(
+-                @TransformDirection int direction, IpSecAlgorithm algo) {
++        public IpSecTransform.Builder setAuthentication(@NonNull IpSecAlgorithm algo) {
+             // TODO: throw IllegalArgumentException if algo is not an authentication algorithm.
+-            mConfig.setAuthentication(direction, algo);
++            Preconditions.checkNotNull(algo);
++            mConfig.setAuthentication(algo);
+             return this;
+         }
+ 
+         /**
+-         * Set the authenticated encryption algorithm for the given direction.
+-         *
+-         * <p>If an authenticated encryption algorithm is set for a given direction without also
+-         * providing an SPI for that direction, creation of an {@code IpSecTransform} will fail when
+-         * attempting to build the transform.
++         * Set the authenticated encryption algorithm.
+          *
+-         * <p>The Authenticated Encryption (AE) class of algorithms are also known as Authenticated
+-         * Encryption with Associated Data (AEAD) algorithms, or Combined mode algorithms (as
+-         * referred to in <a href="https://tools.ietf.org/html/rfc4301">RFC 4301</a>).
++         * <p>The Authenticated Encryption (AE) class of algorithms are also known as
++         * Authenticated Encryption with Associated Data (AEAD) algorithms, or Combined mode
++         * algorithms (as referred to in
++         * <a href="https://tools.ietf.org/html/rfc4301">RFC 4301</a>).
+          *
+          * <p>Authenticated encryption is mutually exclusive with encryption and authentication.
+          *
+-         * @param direction either {@link #DIRECTION_IN} or {@link #DIRECTION_OUT}
+          * @param algo {@link IpSecAlgorithm} specifying the authenticated encryption algorithm to
+          *     be applied.
+          */
+-        public IpSecTransform.Builder setAuthenticatedEncryption(
+-                @TransformDirection int direction, IpSecAlgorithm algo) {
+-            mConfig.setAuthenticatedEncryption(direction, algo);
+-            return this;
+-        }
+-
+-        /**
+-         * Set the SPI for the given direction.
+-         *
+-         * <p>Because IPsec operates at the IP layer, this 32-bit identifier uniquely identifies
+-         * packets to a given destination address. To prevent SPI collisions, values should be
+-         * reserved by calling {@link IpSecManager#allocateSecurityParameterIndex}.
+-         *
+-         * <p>If the SPI and algorithms are omitted for one direction, traffic in that direction
+-         * will not be encrypted or authenticated.
+-         *
+-         * @param direction either {@link #DIRECTION_IN} or {@link #DIRECTION_OUT}
+-         * @param spi a unique {@link IpSecManager.SecurityParameterIndex} to identify transformed
+-         *     traffic
+-         */
+-        public IpSecTransform.Builder setSpi(
+-                @TransformDirection int direction, IpSecManager.SecurityParameterIndex spi) {
+-            if (spi.getResourceId() == INVALID_RESOURCE_ID) {
+-                throw new IllegalArgumentException("Invalid SecurityParameterIndex");
+-            }
+-            mConfig.setSpiResourceId(direction, spi.getResourceId());
++        public IpSecTransform.Builder setAuthenticatedEncryption(@NonNull IpSecAlgorithm algo) {
++            Preconditions.checkNotNull(algo);
++            mConfig.setAuthenticatedEncryption(algo);
+             return this;
+         }
+ 
+@@ -363,7 +308,8 @@ public final class IpSecTransform implements AutoCloseable {
+          * @hide
+          */
+         @SystemApi
+-        public IpSecTransform.Builder setUnderlyingNetwork(Network net) {
++        public IpSecTransform.Builder setUnderlyingNetwork(@NonNull Network net) {
++            Preconditions.checkNotNull(net);
+             mConfig.setNetwork(net);
+             return this;
+         }
+@@ -382,7 +328,8 @@ public final class IpSecTransform implements AutoCloseable {
+          *     encapsulated traffic. In the case of IKEv2, this should be port 4500.
+          */
+         public IpSecTransform.Builder setIpv4Encapsulation(
+-                IpSecManager.UdpEncapsulationSocket localSocket, int remotePort) {
++                @NonNull IpSecManager.UdpEncapsulationSocket localSocket, int remotePort) {
++            Preconditions.checkNotNull(localSocket);
+             mConfig.setEncapType(ENCAP_ESPINUDP);
+             if (localSocket.getResourceId() == INVALID_RESOURCE_ID) {
+                 throw new IllegalArgumentException("Invalid UdpEncapsulationSocket");
+@@ -419,24 +366,33 @@ public final class IpSecTransform implements AutoCloseable {
+          * will not affect any network traffic until it has been applied to one or more sockets.
+          *
+          * @see IpSecManager#applyTransportModeTransform
+-         * @param remoteAddress the remote {@code InetAddress} of traffic on sockets that will use
+-         *     this transform
++         * @param sourceAddress the source {@code InetAddress} of traffic on sockets that will use
++         *     this transform; this address must belong to the Network used by all sockets that
++         *     utilize this transform; if provided, then only traffic originating from the
++         *     specified source address will be processed.
++         * @param spi a unique {@link IpSecManager.SecurityParameterIndex} to identify transformed
++         *     traffic
+          * @throws IllegalArgumentException indicating that a particular combination of transform
+          *     properties is invalid
+-         * @throws IpSecManager.ResourceUnavailableException indicating that too many transforms are
+-         *     active
++         * @throws IpSecManager.ResourceUnavailableException indicating that too many transforms
++         *     are active
+          * @throws IpSecManager.SpiUnavailableException indicating the rare case where an SPI
+          *     collides with an existing transform
+          * @throws IOException indicating other errors
+          */
+-        public IpSecTransform buildTransportModeTransform(InetAddress remoteAddress)
++        public IpSecTransform buildTransportModeTransform(
++                @NonNull InetAddress sourceAddress,
++                @NonNull IpSecManager.SecurityParameterIndex spi)
+                 throws IpSecManager.ResourceUnavailableException,
+                         IpSecManager.SpiUnavailableException, IOException {
+-            if (remoteAddress == null) {
+-                throw new IllegalArgumentException("Remote address may not be null or empty!");
++            Preconditions.checkNotNull(sourceAddress);
++            Preconditions.checkNotNull(spi);
++            if (spi.getResourceId() == INVALID_RESOURCE_ID) {
++                throw new IllegalArgumentException("Invalid SecurityParameterIndex");
+             }
+             mConfig.setMode(MODE_TRANSPORT);
+-            mConfig.setRemoteAddress(remoteAddress.getHostAddress());
++            mConfig.setSourceAddress(sourceAddress.getHostAddress());
++            mConfig.setSpiResourceId(spi.getResourceId());
+             // FIXME: modifying a builder after calling build can change the built transform.
+             return new IpSecTransform(mContext, mConfig).activate();
+         }
+@@ -445,26 +401,33 @@ public final class IpSecTransform implements AutoCloseable {
+          * Build and return an {@link IpSecTransform} object as a Tunnel Mode Transform. Some
+          * parameters have interdependencies that are checked at build time.
+          *
+-         * @param localAddress the {@link InetAddress} that provides the local endpoint for this
++         * @param sourceAddress the {@link InetAddress} that provides the source address for this
+          *     IPsec tunnel. This is almost certainly an address belonging to the {@link Network}
+          *     that will originate the traffic, which is set as the {@link #setUnderlyingNetwork}.
+-         * @param remoteAddress the {@link InetAddress} representing the remote endpoint of this
+-         *     IPsec tunnel.
++         * @param spi a unique {@link IpSecManager.SecurityParameterIndex} to identify transformed
++         *     traffic
+          * @throws IllegalArgumentException indicating that a particular combination of transform
+          *     properties is invalid.
++         * @throws IpSecManager.ResourceUnavailableException indicating that too many transforms
++         *     are active
++         * @throws IpSecManager.SpiUnavailableException indicating the rare case where an SPI
++         *     collides with an existing transform
++         * @throws IOException indicating other errors
+          * @hide
+          */
+         public IpSecTransform buildTunnelModeTransform(
+-                InetAddress localAddress, InetAddress remoteAddress) {
+-            if (localAddress == null) {
+-                throw new IllegalArgumentException("Local address may not be null or empty!");
+-            }
+-            if (remoteAddress == null) {
+-                throw new IllegalArgumentException("Remote address may not be null or empty!");
++                @NonNull InetAddress sourceAddress,
++                @NonNull IpSecManager.SecurityParameterIndex spi)
++                throws IpSecManager.ResourceUnavailableException,
++                        IpSecManager.SpiUnavailableException, IOException {
++            Preconditions.checkNotNull(sourceAddress);
++            Preconditions.checkNotNull(spi);
++            if (spi.getResourceId() == INVALID_RESOURCE_ID) {
++                throw new IllegalArgumentException("Invalid SecurityParameterIndex");
+             }
+-            mConfig.setLocalAddress(localAddress.getHostAddress());
+-            mConfig.setRemoteAddress(remoteAddress.getHostAddress());
+             mConfig.setMode(MODE_TUNNEL);
++            mConfig.setSourceAddress(sourceAddress.getHostAddress());
++            mConfig.setSpiResourceId(spi.getResourceId());
+             return new IpSecTransform(mContext, mConfig);
+         }
+ 
+diff --git a/services/core/java/com/android/server/IpSecService.java b/services/core/java/com/android/server/IpSecService.java
+index 02cfe3d..9d228c3 100644
+--- a/services/core/java/com/android/server/IpSecService.java
++++ b/services/core/java/com/android/server/IpSecService.java
+@@ -25,6 +25,7 @@ import static android.system.OsConstants.SOCK_DGRAM;
+ import static com.android.internal.util.Preconditions.checkNotNull;
+ 
+ import android.content.Context;
++import android.net.ConnectivityManager;
+ import android.net.IIpSecService;
+ import android.net.INetd;
+ import android.net.IpSecAlgorithm;
+@@ -62,7 +63,6 @@ import java.net.InetSocketAddress;
+ import java.net.UnknownHostException;
+ import java.util.ArrayList;
+ import java.util.List;
+-import java.util.concurrent.atomic.AtomicInteger;
+ 
+ import libcore.io.IoUtils;
+ 
+@@ -83,7 +83,7 @@ public class IpSecService extends IIpSecService.Stub {
+ 
+     private static final String NETD_SERVICE_NAME = "netd";
+     private static final int[] DIRECTIONS =
+-            new int[] {IpSecTransform.DIRECTION_OUT, IpSecTransform.DIRECTION_IN};
++            new int[] {IpSecManager.DIRECTION_OUT, IpSecManager.DIRECTION_IN};
+ 
+     private static final int NETD_FETCH_TIMEOUT_MS = 5000; // ms
+     private static final int MAX_PORT_BIND_ATTEMPTS = 10;
+@@ -104,10 +104,10 @@ public class IpSecService extends IIpSecService.Stub {
+     private final Context mContext;
+ 
+     /**
+-     * The next non-repeating global ID for tracking resources between users, this service,
+-     * and kernel data structures. Accessing this variable is not thread safe, so it is
+-     * only read or modified within blocks synchronized on IpSecService.this. We want to
+-     * avoid -1 (INVALID_RESOURCE_ID) and 0 (we probably forgot to initialize it).
++     * The next non-repeating global ID for tracking resources between users, this service, and
++     * kernel data structures. Accessing this variable is not thread safe, so it is only read or
++     * modified within blocks synchronized on IpSecService.this. We want to avoid -1
++     * (INVALID_RESOURCE_ID) and 0 (we probably forgot to initialize it).
+      */
+     @GuardedBy("IpSecService.this")
+     private int mNextResourceId = 1;
+@@ -536,14 +536,14 @@ public class IpSecService extends IIpSecService.Stub {
+ 
+     private final class TransformRecord extends KernelResourceRecord {
+         private final IpSecConfig mConfig;
+-        private final SpiRecord[] mSpis;
++        private final SpiRecord mSpi;
+         private final EncapSocketRecord mSocket;
+ 
+         TransformRecord(
+-                int resourceId, IpSecConfig config, SpiRecord[] spis, EncapSocketRecord socket) {
++                int resourceId, IpSecConfig config, SpiRecord spi, EncapSocketRecord socket) {
+             super(resourceId);
+             mConfig = config;
+-            mSpis = spis;
++            mSpi = spi;
+             mSocket = socket;
+         }
+ 
+@@ -551,29 +551,26 @@ public class IpSecService extends IIpSecService.Stub {
+             return mConfig;
+         }
+ 
+-        public SpiRecord getSpiRecord(int direction) {
+-            return mSpis[direction];
++        public SpiRecord getSpiRecord() {
++            return mSpi;
+         }
+ 
+         /** always guarded by IpSecService#this */
+         @Override
+         public void freeUnderlyingResources() {
+-            for (int direction : DIRECTIONS) {
+-                int spi = mSpis[direction].getSpi();
+-                try {
+-                    mSrvConfig
+-                            .getNetdInstance()
+-                            .ipSecDeleteSecurityAssociation(
+-                                    mResourceId,
+-                                    direction,
+-                                    mConfig.getLocalAddress(),
+-                                    mConfig.getRemoteAddress(),
+-                                    spi);
+-                } catch (ServiceSpecificException e) {
+-                    // FIXME: get the error code and throw is at an IOException from Errno Exception
+-                } catch (RemoteException e) {
+-                    Log.e(TAG, "Failed to delete SA with ID: " + mResourceId);
+-                }
++            int spi = mSpi.getSpi();
++            try {
++                mSrvConfig
++                        .getNetdInstance()
++                        .ipSecDeleteSecurityAssociation(
++                                mResourceId,
++                                mConfig.getSourceAddress(),
++                                mConfig.getDestinationAddress(),
++                                spi);
++            } catch (ServiceSpecificException e) {
++                // FIXME: get the error code and throw is at an IOException from Errno Exception
++            } catch (RemoteException e) {
++                Log.e(TAG, "Failed to delete SA with ID: " + mResourceId);
+             }
+ 
+             getResourceTracker().give();
+@@ -597,10 +594,8 @@ public class IpSecService extends IIpSecService.Stub {
+                     .append(super.toString())
+                     .append(", mSocket=")
+                     .append(mSocket)
+-                    .append(", mSpis[OUT].mResourceId=")
+-                    .append(mSpis[IpSecTransform.DIRECTION_OUT].mResourceId)
+-                    .append(", mSpis[IN].mResourceId=")
+-                    .append(mSpis[IpSecTransform.DIRECTION_IN].mResourceId)
++                    .append(", mSpi.mResourceId=")
++                    .append(mSpi.mResourceId)
+                     .append(", mConfig=")
+                     .append(mConfig)
+                     .append("}");
+@@ -609,23 +604,16 @@ public class IpSecService extends IIpSecService.Stub {
+     }
+ 
+     private final class SpiRecord extends KernelResourceRecord {
+-        private final int mDirection;
+-        private final String mLocalAddress;
+-        private final String mRemoteAddress;
++        private final String mSourceAddress;
++        private final String mDestinationAddress;
+         private int mSpi;
+ 
+         private boolean mOwnedByTransform = false;
+ 
+-        SpiRecord(
+-                int resourceId,
+-                int direction,
+-                String localAddress,
+-                String remoteAddress,
+-                int spi) {
++        SpiRecord(int resourceId, String sourceAddress, String destinationAddress, int spi) {
+             super(resourceId);
+-            mDirection = direction;
+-            mLocalAddress = localAddress;
+-            mRemoteAddress = remoteAddress;
++            mSourceAddress = sourceAddress;
++            mDestinationAddress = destinationAddress;
+             mSpi = spi;
+         }
+ 
+@@ -646,7 +634,7 @@ public class IpSecService extends IIpSecService.Stub {
+                 mSrvConfig
+                         .getNetdInstance()
+                         .ipSecDeleteSecurityAssociation(
+-                                mResourceId, mDirection, mLocalAddress, mRemoteAddress, mSpi);
++                                mResourceId, mSourceAddress, mDestinationAddress, mSpi);
+             } catch (ServiceSpecificException e) {
+                 // FIXME: get the error code and throw is at an IOException from Errno Exception
+             } catch (RemoteException e) {
+@@ -662,6 +650,10 @@ public class IpSecService extends IIpSecService.Stub {
+             return mSpi;
+         }
+ 
++        public String getDestinationAddress() {
++            return mDestinationAddress;
++        }
++
+         public void setOwnedByTransform() {
+             if (mOwnedByTransform) {
+                 // Programming error
+@@ -689,12 +681,10 @@ public class IpSecService extends IIpSecService.Stub {
+                     .append(super.toString())
+                     .append(", mSpi=")
+                     .append(mSpi)
+-                    .append(", mDirection=")
+-                    .append(mDirection)
+-                    .append(", mLocalAddress=")
+-                    .append(mLocalAddress)
+-                    .append(", mRemoteAddress=")
+-                    .append(mRemoteAddress)
++                    .append(", mSourceAddress=")
++                    .append(mSourceAddress)
++                    .append(", mDestinationAddress=")
++                    .append(mDestinationAddress)
+                     .append(", mOwnedByTransform=")
+                     .append(mOwnedByTransform)
+                     .append("}");
+@@ -772,14 +762,17 @@ public class IpSecService extends IIpSecService.Stub {
+     /** @hide */
+     @VisibleForTesting
+     public IpSecService(Context context, IpSecServiceConfiguration config) {
+-        this(context, config, (fd, uid) ->  {
+-            try{
+-                TrafficStats.setThreadStatsUid(uid);
+-                TrafficStats.tagFileDescriptor(fd);
+-            } finally {
+-                TrafficStats.clearThreadStatsUid();
+-            }
+-        });
++        this(
++                context,
++                config,
++                (fd, uid) -> {
++                    try {
++                        TrafficStats.setThreadStatsUid(uid);
++                        TrafficStats.tagFileDescriptor(fd);
++                    } finally {
++                        TrafficStats.clearThreadStatsUid();
++                    }
++                });
+     }
+ 
+     /** @hide */
+@@ -845,8 +838,8 @@ public class IpSecService extends IIpSecService.Stub {
+      */
+     private static void checkDirection(int direction) {
+         switch (direction) {
+-            case IpSecTransform.DIRECTION_OUT:
+-            case IpSecTransform.DIRECTION_IN:
++            case IpSecManager.DIRECTION_OUT:
++            case IpSecManager.DIRECTION_IN:
+                 return;
+         }
+         throw new IllegalArgumentException("Invalid Direction: " + direction);
+@@ -855,10 +848,8 @@ public class IpSecService extends IIpSecService.Stub {
+     /** Get a new SPI and maintain the reservation in the system server */
+     @Override
+     public synchronized IpSecSpiResponse allocateSecurityParameterIndex(
+-            int direction, String remoteAddress, int requestedSpi, IBinder binder)
+-            throws RemoteException {
+-        checkDirection(direction);
+-        checkInetAddress(remoteAddress);
++            String destinationAddress, int requestedSpi, IBinder binder) throws RemoteException {
++        checkInetAddress(destinationAddress);
+         /* requestedSpi can be anything in the int range, so no check is needed. */
+         checkNotNull(binder, "Null Binder passed to allocateSecurityParameterIndex");
+ 
+@@ -866,28 +857,21 @@ public class IpSecService extends IIpSecService.Stub {
+         final int resourceId = mNextResourceId++;
+ 
+         int spi = IpSecManager.INVALID_SECURITY_PARAMETER_INDEX;
+-        String localAddress = "";
+-
+         try {
+             if (!userRecord.mSpiQuotaTracker.isAvailable()) {
+                 return new IpSecSpiResponse(
+                         IpSecManager.Status.RESOURCE_UNAVAILABLE, INVALID_RESOURCE_ID, spi);
+             }
++
+             spi =
+                     mSrvConfig
+                             .getNetdInstance()
+-                            .ipSecAllocateSpi(
+-                                    resourceId,
+-                                    direction,
+-                                    localAddress,
+-                                    remoteAddress,
+-                                    requestedSpi);
++                            .ipSecAllocateSpi(resourceId, "", destinationAddress, requestedSpi);
+             Log.d(TAG, "Allocated SPI " + spi);
+             userRecord.mSpiRecords.put(
+                     resourceId,
+                     new RefcountedResource<SpiRecord>(
+-                            new SpiRecord(resourceId, direction, localAddress, remoteAddress, spi),
+-                            binder));
++                            new SpiRecord(resourceId, "", destinationAddress, spi), binder));
+         } catch (ServiceSpecificException e) {
+             // TODO: Add appropriate checks when other ServiceSpecificException types are supported
+             return new IpSecSpiResponse(
+@@ -1032,27 +1016,27 @@ public class IpSecService extends IIpSecService.Stub {
+     }
+ 
+     @VisibleForTesting
+-    void validateAlgorithms(IpSecConfig config, int direction) throws IllegalArgumentException {
+-            IpSecAlgorithm auth = config.getAuthentication(direction);
+-            IpSecAlgorithm crypt = config.getEncryption(direction);
+-            IpSecAlgorithm aead = config.getAuthenticatedEncryption(direction);
+-
+-            // Validate the algorithm set
+-            Preconditions.checkArgument(
+-                    aead != null || crypt != null || auth != null,
+-                    "No Encryption or Authentication algorithms specified");
+-            Preconditions.checkArgument(
+-                    auth == null || auth.isAuthentication(),
+-                    "Unsupported algorithm for Authentication");
+-            Preconditions.checkArgument(
++    void validateAlgorithms(IpSecConfig config) throws IllegalArgumentException {
++        IpSecAlgorithm auth = config.getAuthentication();
++        IpSecAlgorithm crypt = config.getEncryption();
++        IpSecAlgorithm aead = config.getAuthenticatedEncryption();
++
++        // Validate the algorithm set
++        Preconditions.checkArgument(
++                aead != null || crypt != null || auth != null,
++                "No Encryption or Authentication algorithms specified");
++        Preconditions.checkArgument(
++                auth == null || auth.isAuthentication(),
++                "Unsupported algorithm for Authentication");
++        Preconditions.checkArgument(
+                 crypt == null || crypt.isEncryption(), "Unsupported algorithm for Encryption");
+-            Preconditions.checkArgument(
+-                    aead == null || aead.isAead(),
+-                    "Unsupported algorithm for Authenticated Encryption");
+-            Preconditions.checkArgument(
+-                    aead == null || (auth == null && crypt == null),
+-                    "Authenticated Encryption is mutually exclusive with other Authentication "
+-                                    + "or Encryption algorithms");
++        Preconditions.checkArgument(
++                aead == null || aead.isAead(),
++                "Unsupported algorithm for Authenticated Encryption");
++        Preconditions.checkArgument(
++                aead == null || (auth == null && crypt == null),
++                "Authenticated Encryption is mutually exclusive with other Authentication "
++                        + "or Encryption algorithms");
+     }
+ 
+     /**
+@@ -1062,29 +1046,6 @@ public class IpSecService extends IIpSecService.Stub {
+     private void checkIpSecConfig(IpSecConfig config) {
+         UserRecord userRecord = mUserResourceTracker.getUserRecord(Binder.getCallingUid());
+ 
+-        if (config.getLocalAddress() == null) {
+-            throw new IllegalArgumentException("Invalid null Local InetAddress");
+-        }
+-
+-        if (config.getRemoteAddress() == null) {
+-            throw new IllegalArgumentException("Invalid null Remote InetAddress");
+-        }
+-
+-        switch (config.getMode()) {
+-            case IpSecTransform.MODE_TRANSPORT:
+-                if (!config.getLocalAddress().isEmpty()) {
+-                    throw new IllegalArgumentException("Non-empty Local Address");
+-                }
+-                // Must be valid, and not a wildcard
+-                checkInetAddress(config.getRemoteAddress());
+-                break;
+-            case IpSecTransform.MODE_TUNNEL:
+-                break;
+-            default:
+-                throw new IllegalArgumentException(
+-                        "Invalid IpSecTransform.mode: " + config.getMode());
+-        }
+-
+         switch (config.getEncapType()) {
+             case IpSecTransform.ENCAP_NONE:
+                 break;
+@@ -1103,11 +1064,36 @@ public class IpSecService extends IIpSecService.Stub {
+                 throw new IllegalArgumentException("Invalid Encap Type: " + config.getEncapType());
+         }
+ 
+-        for (int direction : DIRECTIONS) {
+-            validateAlgorithms(config, direction);
++        validateAlgorithms(config);
+ 
+-            // Retrieve SPI record; will throw IllegalArgumentException if not found
+-            userRecord.mSpiRecords.getResourceOrThrow(config.getSpiResourceId(direction));
++        // Retrieve SPI record; will throw IllegalArgumentException if not found
++        SpiRecord s = userRecord.mSpiRecords.getResourceOrThrow(config.getSpiResourceId());
++
++        // If no remote address is supplied, then use one from the SPI.
++        if (TextUtils.isEmpty(config.getDestinationAddress())) {
++            config.setDestinationAddress(s.getDestinationAddress());
++        }
++
++        // All remote addresses must match
++        if (!config.getDestinationAddress().equals(s.getDestinationAddress())) {
++            throw new IllegalArgumentException("Mismatched remote addresseses.");
++        }
++
++        // This check is technically redundant due to the chain of custody between the SPI and
++        // the IpSecConfig, but in the future if the dest is allowed to be set explicitly in
++        // the transform, this will prevent us from messing up.
++        checkInetAddress(config.getDestinationAddress());
++
++        // Require a valid source address for all transforms.
++        checkInetAddress(config.getSourceAddress());
++
++        switch (config.getMode()) {
++            case IpSecTransform.MODE_TRANSPORT:
++            case IpSecTransform.MODE_TUNNEL:
++                break;
++            default:
++                throw new IllegalArgumentException(
++                        "Invalid IpSecTransform.mode: " + config.getMode());
+         }
+     }
+ 
+@@ -1127,13 +1113,12 @@ public class IpSecService extends IIpSecService.Stub {
+ 
+         UserRecord userRecord = mUserResourceTracker.getUserRecord(Binder.getCallingUid());
+ 
+-        // Avoid resizing by creating a dependency array of min-size 3 (1 UDP encap + 2 SPIs)
+-        List<RefcountedResource> dependencies = new ArrayList<>(3);
++        // Avoid resizing by creating a dependency array of min-size 2 (1 UDP encap + 1 SPI)
++        List<RefcountedResource> dependencies = new ArrayList<>(2);
+ 
+         if (!userRecord.mTransformQuotaTracker.isAvailable()) {
+             return new IpSecTransformResponse(IpSecManager.Status.RESOURCE_UNAVAILABLE);
+         }
+-        SpiRecord[] spis = new SpiRecord[DIRECTIONS.length];
+ 
+         int encapType, encapLocalPort = 0, encapRemotePort = 0;
+         EncapSocketRecord socketRecord = null;
+@@ -1149,51 +1134,46 @@ public class IpSecService extends IIpSecService.Stub {
+             encapRemotePort = c.getEncapRemotePort();
+         }
+ 
+-        for (int direction : DIRECTIONS) {
+-            IpSecAlgorithm auth = c.getAuthentication(direction);
+-            IpSecAlgorithm crypt = c.getEncryption(direction);
+-            IpSecAlgorithm authCrypt = c.getAuthenticatedEncryption(direction);
++        IpSecAlgorithm auth = c.getAuthentication();
++        IpSecAlgorithm crypt = c.getEncryption();
++        IpSecAlgorithm authCrypt = c.getAuthenticatedEncryption();
+ 
+-            RefcountedResource<SpiRecord> refcountedSpiRecord =
+-                    userRecord.mSpiRecords.getRefcountedResourceOrThrow(
+-                            c.getSpiResourceId(direction));
+-            dependencies.add(refcountedSpiRecord);
++        RefcountedResource<SpiRecord> refcountedSpiRecord =
++                userRecord.mSpiRecords.getRefcountedResourceOrThrow(c.getSpiResourceId());
++        dependencies.add(refcountedSpiRecord);
++        SpiRecord spiRecord = refcountedSpiRecord.getResource();
+ 
+-            spis[direction] = refcountedSpiRecord.getResource();
+-            int spi = spis[direction].getSpi();
+-            try {
+-                mSrvConfig
+-                        .getNetdInstance()
+-                        .ipSecAddSecurityAssociation(
+-                                resourceId,
+-                                c.getMode(),
+-                                direction,
+-                                c.getLocalAddress(),
+-                                c.getRemoteAddress(),
+-                                (c.getNetwork() != null) ? c.getNetwork().getNetworkHandle() : 0,
+-                                spi,
+-                                (auth != null) ? auth.getName() : "",
+-                                (auth != null) ? auth.getKey() : new byte[] {},
+-                                (auth != null) ? auth.getTruncationLengthBits() : 0,
+-                                (crypt != null) ? crypt.getName() : "",
+-                                (crypt != null) ? crypt.getKey() : new byte[] {},
+-                                (crypt != null) ? crypt.getTruncationLengthBits() : 0,
+-                                (authCrypt != null) ? authCrypt.getName() : "",
+-                                (authCrypt != null) ? authCrypt.getKey() : new byte[] {},
+-                                (authCrypt != null) ? authCrypt.getTruncationLengthBits() : 0,
+-                                encapType,
+-                                encapLocalPort,
+-                                encapRemotePort);
+-            } catch (ServiceSpecificException e) {
+-                // FIXME: get the error code and throw is at an IOException from Errno Exception
+-                return new IpSecTransformResponse(IpSecManager.Status.RESOURCE_UNAVAILABLE);
+-            }
++        try {
++            mSrvConfig
++                    .getNetdInstance()
++                    .ipSecAddSecurityAssociation(
++                            resourceId,
++                            c.getMode(),
++                            c.getSourceAddress(),
++                            c.getDestinationAddress(),
++                            (c.getNetwork() != null) ? c.getNetwork().netId : 0,
++                            spiRecord.getSpi(),
++                            (auth != null) ? auth.getName() : "",
++                            (auth != null) ? auth.getKey() : new byte[] {},
++                            (auth != null) ? auth.getTruncationLengthBits() : 0,
++                            (crypt != null) ? crypt.getName() : "",
++                            (crypt != null) ? crypt.getKey() : new byte[] {},
++                            (crypt != null) ? crypt.getTruncationLengthBits() : 0,
++                            (authCrypt != null) ? authCrypt.getName() : "",
++                            (authCrypt != null) ? authCrypt.getKey() : new byte[] {},
++                            (authCrypt != null) ? authCrypt.getTruncationLengthBits() : 0,
++                            encapType,
++                            encapLocalPort,
++                            encapRemotePort);
++        } catch (ServiceSpecificException e) {
++            // FIXME: get the error code and throw is at an IOException from Errno Exception
++            return new IpSecTransformResponse(IpSecManager.Status.RESOURCE_UNAVAILABLE);
+         }
+         // Both SAs were created successfully, time to construct a record and lock it away
+         userRecord.mTransformRecords.put(
+                 resourceId,
+                 new RefcountedResource<TransformRecord>(
+-                        new TransformRecord(resourceId, c, spis, socketRecord),
++                        new TransformRecord(resourceId, c, spiRecord, socketRecord),
+                         binder,
+                         dependencies.toArray(new RefcountedResource[dependencies.size()])));
+         return new IpSecTransformResponse(IpSecManager.Status.OK, resourceId);
+@@ -1217,9 +1197,9 @@ public class IpSecService extends IIpSecService.Stub {
+      */
+     @Override
+     public synchronized void applyTransportModeTransform(
+-            ParcelFileDescriptor socket, int resourceId) throws RemoteException {
++            ParcelFileDescriptor socket, int direction, int resourceId) throws RemoteException {
+         UserRecord userRecord = mUserResourceTracker.getUserRecord(Binder.getCallingUid());
+-
++        checkDirection(direction);
+         // Get transform record; if no transform is found, will throw IllegalArgumentException
+         TransformRecord info = userRecord.mTransformRecords.getResourceOrThrow(resourceId);
+ 
+@@ -1230,17 +1210,15 @@ public class IpSecService extends IIpSecService.Stub {
+ 
+         IpSecConfig c = info.getConfig();
+         try {
+-            for (int direction : DIRECTIONS) {
+-                mSrvConfig
+-                        .getNetdInstance()
+-                        .ipSecApplyTransportModeTransform(
+-                                socket.getFileDescriptor(),
+-                                resourceId,
+-                                direction,
+-                                c.getLocalAddress(),
+-                                c.getRemoteAddress(),
+-                                info.getSpiRecord(direction).getSpi());
+-            }
++            mSrvConfig
++                    .getNetdInstance()
++                    .ipSecApplyTransportModeTransform(
++                            socket.getFileDescriptor(),
++                            resourceId,
++                            direction,
++                            c.getSourceAddress(),
++                            c.getDestinationAddress(),
++                            info.getSpiRecord().getSpi());
+         } catch (ServiceSpecificException e) {
+             if (e.errorCode == EINVAL) {
+                 throw new IllegalArgumentException(e.toString());
+@@ -1251,14 +1229,14 @@ public class IpSecService extends IIpSecService.Stub {
+     }
+ 
+     /**
+-     * Remove a transport mode transform from a socket, applying the default (empty) policy. This
+-     * will ensure that NO IPsec policy is applied to the socket (would be the equivalent of
+-     * applying a policy that performs no IPsec). Today the resourceId parameter is passed but not
+-     * used: reserved for future improved input validation.
++     * Remove transport mode transforms from a socket, applying the default (empty) policy. This
++     * ensures that NO IPsec policy is applied to the socket (would be the equivalent of applying a
++     * policy that performs no IPsec). Today the resourceId parameter is passed but not used:
++     * reserved for future improved input validation.
+      */
+     @Override
+-    public synchronized void removeTransportModeTransform(ParcelFileDescriptor socket, int resourceId)
+-            throws RemoteException {
++    public synchronized void removeTransportModeTransforms(
++            ParcelFileDescriptor socket, int resourceId) throws RemoteException {
+         try {
+             mSrvConfig
+                     .getNetdInstance()
+diff --git a/tests/net/java/android/net/IpSecConfigTest.java b/tests/net/java/android/net/IpSecConfigTest.java
+index efc01f2a..f6c5532 100644
+--- a/tests/net/java/android/net/IpSecConfigTest.java
++++ b/tests/net/java/android/net/IpSecConfigTest.java
+@@ -36,19 +36,16 @@ public class IpSecConfigTest {
+     public void testDefaults() throws Exception {
+         IpSecConfig c = new IpSecConfig();
+         assertEquals(IpSecTransform.MODE_TRANSPORT, c.getMode());
+-        assertEquals("", c.getLocalAddress());
+-        assertEquals("", c.getRemoteAddress());
++        assertEquals("", c.getSourceAddress());
++        assertEquals("", c.getDestinationAddress());
+         assertNull(c.getNetwork());
+         assertEquals(IpSecTransform.ENCAP_NONE, c.getEncapType());
+         assertEquals(IpSecManager.INVALID_RESOURCE_ID, c.getEncapSocketResourceId());
+         assertEquals(0, c.getEncapRemotePort());
+         assertEquals(0, c.getNattKeepaliveInterval());
+-        for (int direction :
+-                new int[] {IpSecTransform.DIRECTION_OUT, IpSecTransform.DIRECTION_IN}) {
+-            assertNull(c.getEncryption(direction));
+-            assertNull(c.getAuthentication(direction));
+-            assertEquals(IpSecManager.INVALID_RESOURCE_ID, c.getSpiResourceId(direction));
+-        }
++        assertNull(c.getEncryption());
++        assertNull(c.getAuthentication());
++        assertEquals(IpSecManager.INVALID_RESOURCE_ID, c.getSpiResourceId());
+     }
+ 
+     @Test
+@@ -57,34 +54,21 @@ public class IpSecConfigTest {
+ 
+         IpSecConfig c = new IpSecConfig();
+         c.setMode(IpSecTransform.MODE_TUNNEL);
+-        c.setLocalAddress("0.0.0.0");
+-        c.setRemoteAddress("1.2.3.4");
++        c.setSourceAddress("0.0.0.0");
++        c.setDestinationAddress("1.2.3.4");
+         c.setEncapType(android.system.OsConstants.UDP_ENCAP_ESPINUDP);
+         c.setEncapSocketResourceId(7);
+         c.setEncapRemotePort(22);
+         c.setNattKeepaliveInterval(42);
+         c.setEncryption(
+-                IpSecTransform.DIRECTION_OUT,
+                 new IpSecAlgorithm(
+                         IpSecAlgorithm.CRYPT_AES_CBC,
+                         new byte[] {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0xA, 0xB, 0xC, 0xD, 0xE, 0xF}));
+         c.setAuthentication(
+-                IpSecTransform.DIRECTION_OUT,
+                 new IpSecAlgorithm(
+                         IpSecAlgorithm.AUTH_HMAC_MD5,
+                         new byte[] {1, 2, 3, 4, 5, 6, 7, 8, 9, 0xA, 0xB, 0xC, 0xD, 0xE, 0xF, 0}));
+-        c.setSpiResourceId(IpSecTransform.DIRECTION_OUT, 1984);
+-        c.setEncryption(
+-                IpSecTransform.DIRECTION_IN,
+-                new IpSecAlgorithm(
+-                        IpSecAlgorithm.CRYPT_AES_CBC,
+-                        new byte[] {2, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0xA, 0xB, 0xC, 0xD, 0xE, 0xF}));
+-        c.setAuthentication(
+-                IpSecTransform.DIRECTION_IN,
+-                new IpSecAlgorithm(
+-                        IpSecAlgorithm.AUTH_HMAC_MD5,
+-                        new byte[] {1, 2, 3, 4, 5, 6, 7, 8, 9, 0xA, 0xB, 0xC, 0xD, 0xE, 0xF, 1}));
+-        c.setSpiResourceId(IpSecTransform.DIRECTION_IN, 99);
++        c.setSpiResourceId(1984);
+         assertParcelingIsLossless(c);
+     }
+ 
+diff --git a/tests/net/java/android/net/IpSecManagerTest.java b/tests/net/java/android/net/IpSecManagerTest.java
+index 0f40b45..cc3366f 100644
+--- a/tests/net/java/android/net/IpSecManagerTest.java
++++ b/tests/net/java/android/net/IpSecManagerTest.java
+@@ -81,15 +81,13 @@ public class IpSecManagerTest {
+         IpSecSpiResponse spiResp =
+                 new IpSecSpiResponse(IpSecManager.Status.OK, resourceId, DROID_SPI);
+         when(mMockIpSecService.allocateSecurityParameterIndex(
+-                        eq(IpSecTransform.DIRECTION_IN),
+                         eq(GOOGLE_DNS_4.getHostAddress()),
+                         eq(DROID_SPI),
+                         anyObject()))
+                 .thenReturn(spiResp);
+ 
+         IpSecManager.SecurityParameterIndex droidSpi =
+-                mIpSecManager.allocateSecurityParameterIndex(
+-                        IpSecTransform.DIRECTION_IN, GOOGLE_DNS_4, DROID_SPI);
++                mIpSecManager.allocateSecurityParameterIndex(GOOGLE_DNS_4, DROID_SPI);
+         assertEquals(DROID_SPI, droidSpi.getSpi());
+ 
+         droidSpi.close();
+@@ -103,15 +101,13 @@ public class IpSecManagerTest {
+         IpSecSpiResponse spiResp =
+                 new IpSecSpiResponse(IpSecManager.Status.OK, resourceId, DROID_SPI);
+         when(mMockIpSecService.allocateSecurityParameterIndex(
+-                        eq(IpSecTransform.DIRECTION_OUT),
+                         eq(GOOGLE_DNS_4.getHostAddress()),
+                         eq(IpSecManager.INVALID_SECURITY_PARAMETER_INDEX),
+                         anyObject()))
+                 .thenReturn(spiResp);
+ 
+         IpSecManager.SecurityParameterIndex randomSpi =
+-                mIpSecManager.allocateSecurityParameterIndex(
+-                        IpSecTransform.DIRECTION_OUT, GOOGLE_DNS_4);
++                mIpSecManager.allocateSecurityParameterIndex(GOOGLE_DNS_4);
+ 
+         assertEquals(DROID_SPI, randomSpi.getSpi());
+ 
+@@ -124,16 +120,15 @@ public class IpSecManagerTest {
+      * Throws resource unavailable exception
+      */
+     @Test
+-    public void testAllocSpiResUnavaiableExeption() throws Exception {
++    public void testAllocSpiResUnavailableException() throws Exception {
+         IpSecSpiResponse spiResp =
+                 new IpSecSpiResponse(IpSecManager.Status.RESOURCE_UNAVAILABLE, 0, 0);
+         when(mMockIpSecService.allocateSecurityParameterIndex(
+-                        anyInt(), anyString(), anyInt(), anyObject()))
++                        anyString(), anyInt(), anyObject()))
+                 .thenReturn(spiResp);
+ 
+         try {
+-            mIpSecManager.allocateSecurityParameterIndex(
+-                    IpSecTransform.DIRECTION_OUT, GOOGLE_DNS_4);
++            mIpSecManager.allocateSecurityParameterIndex(GOOGLE_DNS_4);
+             fail("ResourceUnavailableException was not thrown");
+         } catch (IpSecManager.ResourceUnavailableException e) {
+         }
+@@ -143,15 +138,14 @@ public class IpSecManagerTest {
+      * Throws spi unavailable exception
+      */
+     @Test
+-    public void testAllocSpiSpiUnavaiableExeption() throws Exception {
++    public void testAllocSpiSpiUnavailableException() throws Exception {
+         IpSecSpiResponse spiResp = new IpSecSpiResponse(IpSecManager.Status.SPI_UNAVAILABLE, 0, 0);
+         when(mMockIpSecService.allocateSecurityParameterIndex(
+-                        anyInt(), anyString(), anyInt(), anyObject()))
++                        anyString(), anyInt(), anyObject()))
+                 .thenReturn(spiResp);
+ 
+         try {
+-            mIpSecManager.allocateSecurityParameterIndex(
+-                    IpSecTransform.DIRECTION_OUT, GOOGLE_DNS_4);
++            mIpSecManager.allocateSecurityParameterIndex(GOOGLE_DNS_4);
+             fail("ResourceUnavailableException was not thrown");
+         } catch (IpSecManager.ResourceUnavailableException e) {
+         }
+@@ -163,8 +157,7 @@ public class IpSecManagerTest {
+     @Test
+     public void testRequestAllocInvalidSpi() throws Exception {
+         try {
+-            mIpSecManager.allocateSecurityParameterIndex(
+-                    IpSecTransform.DIRECTION_OUT, GOOGLE_DNS_4, 0);
++            mIpSecManager.allocateSecurityParameterIndex(GOOGLE_DNS_4, 0);
+             fail("Able to allocate invalid spi");
+         } catch (IllegalArgumentException e) {
+         }
+diff --git a/tests/net/java/com/android/server/IpSecServiceParameterizedTest.java b/tests/net/java/com/android/server/IpSecServiceParameterizedTest.java
+index 2282c13..86bbe2d 100644
+--- a/tests/net/java/com/android/server/IpSecServiceParameterizedTest.java
++++ b/tests/net/java/com/android/server/IpSecServiceParameterizedTest.java
+@@ -32,7 +32,6 @@ import android.net.IpSecAlgorithm;
+ import android.net.IpSecConfig;
+ import android.net.IpSecManager;
+ import android.net.IpSecSpiResponse;
+-import android.net.IpSecTransform;
+ import android.net.IpSecTransformResponse;
+ import android.net.NetworkUtils;
+ import android.os.Binder;
+@@ -54,10 +53,9 @@ import org.junit.runners.Parameterized;
+ @RunWith(Parameterized.class)
+ public class IpSecServiceParameterizedTest {
+ 
+-    private static final int TEST_SPI_OUT = 0xD1201D;
+-    private static final int TEST_SPI_IN = TEST_SPI_OUT + 1;
++    private static final int TEST_SPI = 0xD1201D;
+ 
+-    private final String mRemoteAddr;
++    private final String mDestinationAddr;
+ 
+     @Parameterized.Parameters
+     public static Collection ipSecConfigs() {
+@@ -96,11 +94,8 @@ public class IpSecServiceParameterizedTest {
+     private static final IpSecAlgorithm AEAD_ALGO =
+             new IpSecAlgorithm(IpSecAlgorithm.AUTH_CRYPT_AES_GCM, AEAD_KEY, 128);
+ 
+-    private static final int[] DIRECTIONS =
+-            new int[] {IpSecTransform.DIRECTION_IN, IpSecTransform.DIRECTION_OUT};
+-
+     public IpSecServiceParameterizedTest(String remoteAddr) {
+-        mRemoteAddr = remoteAddr;
++        mDestinationAddr = remoteAddr;
+     }
+ 
+     @Before
+@@ -116,44 +111,30 @@ public class IpSecServiceParameterizedTest {
+ 
+     @Test
+     public void testIpSecServiceReserveSpi() throws Exception {
+-        when(mMockNetd.ipSecAllocateSpi(
+-                        anyInt(),
+-                        eq(IpSecTransform.DIRECTION_OUT),
+-                        anyString(),
+-                        eq(mRemoteAddr),
+-                        eq(TEST_SPI_OUT)))
+-                .thenReturn(TEST_SPI_OUT);
++        when(mMockNetd.ipSecAllocateSpi(anyInt(), anyString(), eq(mDestinationAddr), eq(TEST_SPI)))
++                .thenReturn(TEST_SPI);
+ 
+         IpSecSpiResponse spiResp =
+                 mIpSecService.allocateSecurityParameterIndex(
+-                        IpSecTransform.DIRECTION_OUT, mRemoteAddr, TEST_SPI_OUT, new Binder());
++                        mDestinationAddr, TEST_SPI, new Binder());
+         assertEquals(IpSecManager.Status.OK, spiResp.status);
+-        assertEquals(TEST_SPI_OUT, spiResp.spi);
++        assertEquals(TEST_SPI, spiResp.spi);
+     }
+ 
+     @Test
+     public void testReleaseSecurityParameterIndex() throws Exception {
+-        when(mMockNetd.ipSecAllocateSpi(
+-                        anyInt(),
+-                        eq(IpSecTransform.DIRECTION_OUT),
+-                        anyString(),
+-                        eq(mRemoteAddr),
+-                        eq(TEST_SPI_OUT)))
+-                .thenReturn(TEST_SPI_OUT);
++        when(mMockNetd.ipSecAllocateSpi(anyInt(), anyString(), eq(mDestinationAddr), eq(TEST_SPI)))
++                .thenReturn(TEST_SPI);
+ 
+         IpSecSpiResponse spiResp =
+                 mIpSecService.allocateSecurityParameterIndex(
+-                        IpSecTransform.DIRECTION_OUT, mRemoteAddr, TEST_SPI_OUT, new Binder());
++                        mDestinationAddr, TEST_SPI, new Binder());
+ 
+         mIpSecService.releaseSecurityParameterIndex(spiResp.resourceId);
+ 
+         verify(mMockNetd)
+                 .ipSecDeleteSecurityAssociation(
+-                        eq(spiResp.resourceId),
+-                        anyInt(),
+-                        anyString(),
+-                        anyString(),
+-                        eq(TEST_SPI_OUT));
++                        eq(spiResp.resourceId), anyString(), anyString(), eq(TEST_SPI));
+ 
+         // Verify quota and RefcountedResource objects cleaned up
+         IpSecService.UserRecord userRecord =
+@@ -169,17 +150,12 @@ public class IpSecServiceParameterizedTest {
+ 
+     @Test
+     public void testSecurityParameterIndexBinderDeath() throws Exception {
+-        when(mMockNetd.ipSecAllocateSpi(
+-                        anyInt(),
+-                        eq(IpSecTransform.DIRECTION_OUT),
+-                        anyString(),
+-                        eq(mRemoteAddr),
+-                        eq(TEST_SPI_OUT)))
+-                .thenReturn(TEST_SPI_OUT);
++        when(mMockNetd.ipSecAllocateSpi(anyInt(), anyString(), eq(mDestinationAddr), eq(TEST_SPI)))
++                .thenReturn(TEST_SPI);
+ 
+         IpSecSpiResponse spiResp =
+                 mIpSecService.allocateSecurityParameterIndex(
+-                        IpSecTransform.DIRECTION_OUT, mRemoteAddr, TEST_SPI_OUT, new Binder());
++                        mDestinationAddr, TEST_SPI, new Binder());
+ 
+         IpSecService.UserRecord userRecord =
+                 mIpSecService.mUserResourceTracker.getUserRecord(Os.getuid());
+@@ -190,11 +166,7 @@ public class IpSecServiceParameterizedTest {
+ 
+         verify(mMockNetd)
+                 .ipSecDeleteSecurityAssociation(
+-                        eq(spiResp.resourceId),
+-                        anyInt(),
+-                        anyString(),
+-                        anyString(),
+-                        eq(TEST_SPI_OUT));
++                        eq(spiResp.resourceId), anyString(), anyString(), eq(TEST_SPI));
+ 
+         // Verify quota and RefcountedResource objects cleaned up
+         assertEquals(0, userRecord.mSpiQuotaTracker.mCurrent);
+@@ -206,14 +178,12 @@ public class IpSecServiceParameterizedTest {
+         }
+     }
+ 
+-    private int getNewSpiResourceId(int direction, String remoteAddress, int returnSpi)
+-            throws Exception {
+-        when(mMockNetd.ipSecAllocateSpi(anyInt(), anyInt(), anyString(), anyString(), anyInt()))
++    private int getNewSpiResourceId(String remoteAddress, int returnSpi) throws Exception {
++        when(mMockNetd.ipSecAllocateSpi(anyInt(), anyString(), anyString(), anyInt()))
+                 .thenReturn(returnSpi);
+ 
+         IpSecSpiResponse spi =
+                 mIpSecService.allocateSecurityParameterIndex(
+-                        direction,
+                         NetworkUtils.numericToInetAddress(remoteAddress).getHostAddress(),
+                         IpSecManager.INVALID_SECURITY_PARAMETER_INDEX,
+                         new Binder());
+@@ -221,20 +191,13 @@ public class IpSecServiceParameterizedTest {
+     }
+ 
+     private void addDefaultSpisAndRemoteAddrToIpSecConfig(IpSecConfig config) throws Exception {
+-        config.setSpiResourceId(
+-                IpSecTransform.DIRECTION_OUT,
+-                getNewSpiResourceId(IpSecTransform.DIRECTION_OUT, mRemoteAddr, TEST_SPI_OUT));
+-        config.setSpiResourceId(
+-                IpSecTransform.DIRECTION_IN,
+-                getNewSpiResourceId(IpSecTransform.DIRECTION_IN, mRemoteAddr, TEST_SPI_IN));
+-        config.setRemoteAddress(mRemoteAddr);
++        config.setSpiResourceId(getNewSpiResourceId(mDestinationAddr, TEST_SPI));
++        config.setDestinationAddress(mDestinationAddr);
+     }
+ 
+     private void addAuthAndCryptToIpSecConfig(IpSecConfig config) throws Exception {
+-        for (int direction : DIRECTIONS) {
+-            config.setEncryption(direction, CRYPT_ALGO);
+-            config.setAuthentication(direction, AUTH_ALGO);
+-        }
++        config.setEncryption(CRYPT_ALGO);
++        config.setAuthentication(AUTH_ALGO);
+     }
+ 
+     @Test
+@@ -251,32 +214,10 @@ public class IpSecServiceParameterizedTest {
+                 .ipSecAddSecurityAssociation(
+                         eq(createTransformResp.resourceId),
+                         anyInt(),
+-                        eq(IpSecTransform.DIRECTION_OUT),
+                         anyString(),
+                         anyString(),
+                         anyLong(),
+-                        eq(TEST_SPI_OUT),
+-                        eq(IpSecAlgorithm.AUTH_HMAC_SHA256),
+-                        eq(AUTH_KEY),
+-                        anyInt(),
+-                        eq(IpSecAlgorithm.CRYPT_AES_CBC),
+-                        eq(CRYPT_KEY),
+-                        anyInt(),
+-                        eq(""),
+-                        eq(new byte[] {}),
+-                        eq(0),
+-                        anyInt(),
+-                        anyInt(),
+-                        anyInt());
+-        verify(mMockNetd)
+-                .ipSecAddSecurityAssociation(
+-                        eq(createTransformResp.resourceId),
+-                        anyInt(),
+-                        eq(IpSecTransform.DIRECTION_IN),
+-                        anyString(),
+-                        anyString(),
+-                        anyLong(),
+-                        eq(TEST_SPI_IN),
++                        eq(TEST_SPI),
+                         eq(IpSecAlgorithm.AUTH_HMAC_SHA256),
+                         eq(AUTH_KEY),
+                         anyInt(),
+@@ -296,8 +237,7 @@ public class IpSecServiceParameterizedTest {
+         IpSecConfig ipSecConfig = new IpSecConfig();
+         addDefaultSpisAndRemoteAddrToIpSecConfig(ipSecConfig);
+ 
+-        ipSecConfig.setAuthenticatedEncryption(IpSecTransform.DIRECTION_OUT, AEAD_ALGO);
+-        ipSecConfig.setAuthenticatedEncryption(IpSecTransform.DIRECTION_IN, AEAD_ALGO);
++        ipSecConfig.setAuthenticatedEncryption(AEAD_ALGO);
+ 
+         IpSecTransformResponse createTransformResp =
+                 mIpSecService.createTransportModeTransform(ipSecConfig, new Binder());
+@@ -307,32 +247,10 @@ public class IpSecServiceParameterizedTest {
+                 .ipSecAddSecurityAssociation(
+                         eq(createTransformResp.resourceId),
+                         anyInt(),
+-                        eq(IpSecTransform.DIRECTION_OUT),
+-                        anyString(),
+-                        anyString(),
+-                        anyLong(),
+-                        eq(TEST_SPI_OUT),
+-                        eq(""),
+-                        eq(new byte[] {}),
+-                        eq(0),
+-                        eq(""),
+-                        eq(new byte[] {}),
+-                        eq(0),
+-                        eq(IpSecAlgorithm.AUTH_CRYPT_AES_GCM),
+-                        eq(AEAD_KEY),
+-                        anyInt(),
+-                        anyInt(),
+-                        anyInt(),
+-                        anyInt());
+-        verify(mMockNetd)
+-                .ipSecAddSecurityAssociation(
+-                        eq(createTransformResp.resourceId),
+-                        anyInt(),
+-                        eq(IpSecTransform.DIRECTION_IN),
+                         anyString(),
+                         anyString(),
+                         anyLong(),
+-                        eq(TEST_SPI_IN),
++                        eq(TEST_SPI),
+                         eq(""),
+                         eq(new byte[] {}),
+                         eq(0),
+@@ -359,18 +277,7 @@ public class IpSecServiceParameterizedTest {
+ 
+         verify(mMockNetd)
+                 .ipSecDeleteSecurityAssociation(
+-                        eq(createTransformResp.resourceId),
+-                        eq(IpSecTransform.DIRECTION_OUT),
+-                        anyString(),
+-                        anyString(),
+-                        eq(TEST_SPI_OUT));
+-        verify(mMockNetd)
+-                .ipSecDeleteSecurityAssociation(
+-                        eq(createTransformResp.resourceId),
+-                        eq(IpSecTransform.DIRECTION_IN),
+-                        anyString(),
+-                        anyString(),
+-                        eq(TEST_SPI_IN));
++                        eq(createTransformResp.resourceId), anyString(), anyString(), eq(TEST_SPI));
+ 
+         // Verify quota and RefcountedResource objects cleaned up
+         IpSecService.UserRecord userRecord =
+@@ -404,18 +311,7 @@ public class IpSecServiceParameterizedTest {
+ 
+         verify(mMockNetd)
+                 .ipSecDeleteSecurityAssociation(
+-                        eq(createTransformResp.resourceId),
+-                        eq(IpSecTransform.DIRECTION_OUT),
+-                        anyString(),
+-                        anyString(),
+-                        eq(TEST_SPI_OUT));
+-        verify(mMockNetd)
+-                .ipSecDeleteSecurityAssociation(
+-                        eq(createTransformResp.resourceId),
+-                        eq(IpSecTransform.DIRECTION_IN),
+-                        anyString(),
+-                        anyString(),
+-                        eq(TEST_SPI_IN));
++                        eq(createTransformResp.resourceId), anyString(), anyString(), eq(TEST_SPI));
+ 
+         // Verify quota and RefcountedResource objects cleaned up
+         assertEquals(0, userRecord.mTransformQuotaTracker.mCurrent);
+@@ -439,30 +335,22 @@ public class IpSecServiceParameterizedTest {
+         ParcelFileDescriptor pfd = ParcelFileDescriptor.fromSocket(new Socket());
+ 
+         int resourceId = createTransformResp.resourceId;
+-        mIpSecService.applyTransportModeTransform(pfd, resourceId);
++        mIpSecService.applyTransportModeTransform(pfd, IpSecManager.DIRECTION_OUT, resourceId);
+ 
+         verify(mMockNetd)
+                 .ipSecApplyTransportModeTransform(
+                         eq(pfd.getFileDescriptor()),
+                         eq(resourceId),
+-                        eq(IpSecTransform.DIRECTION_OUT),
+-                        anyString(),
+-                        anyString(),
+-                        eq(TEST_SPI_OUT));
+-        verify(mMockNetd)
+-                .ipSecApplyTransportModeTransform(
+-                        eq(pfd.getFileDescriptor()),
+-                        eq(resourceId),
+-                        eq(IpSecTransform.DIRECTION_IN),
++                        eq(IpSecManager.DIRECTION_OUT),
+                         anyString(),
+                         anyString(),
+-                        eq(TEST_SPI_IN));
++                        eq(TEST_SPI));
+     }
+ 
+     @Test
+     public void testRemoveTransportModeTransform() throws Exception {
+         ParcelFileDescriptor pfd = ParcelFileDescriptor.fromSocket(new Socket());
+-        mIpSecService.removeTransportModeTransform(pfd, 1);
++        mIpSecService.removeTransportModeTransforms(pfd, 1);
+ 
+         verify(mMockNetd).ipSecRemoveTransportModeTransform(pfd.getFileDescriptor());
+     }
+diff --git a/tests/net/java/com/android/server/IpSecServiceTest.java b/tests/net/java/com/android/server/IpSecServiceTest.java
+index 0467989..49eec3f 100644
+--- a/tests/net/java/com/android/server/IpSecServiceTest.java
++++ b/tests/net/java/com/android/server/IpSecServiceTest.java
+@@ -434,7 +434,7 @@ public class IpSecServiceTest {
+     @Test
+     public void testRemoveTransportModeTransform() throws Exception {
+         ParcelFileDescriptor pfd = ParcelFileDescriptor.fromSocket(new Socket());
+-        mIpSecService.removeTransportModeTransform(pfd, 1);
++        mIpSecService.removeTransportModeTransforms(pfd, 1);
+ 
+         verify(mMockNetd).ipSecRemoveTransportModeTransform(pfd.getFileDescriptor());
+     }
+@@ -447,7 +447,7 @@ public class IpSecServiceTest {
+             try {
+                 IpSecSpiResponse spiResp =
+                         mIpSecService.allocateSecurityParameterIndex(
+-                                IpSecTransform.DIRECTION_OUT, address, DROID_SPI, new Binder());
++                                address, DROID_SPI, new Binder());
+                 fail("Invalid address was passed through IpSecService validation: " + address);
+             } catch (IllegalArgumentException e) {
+             } catch (Exception e) {
+@@ -519,7 +519,6 @@ public class IpSecServiceTest {
+         // tracks the resource ID.
+         when(mMockNetd.ipSecAllocateSpi(
+                         anyInt(),
+-                        eq(IpSecTransform.DIRECTION_OUT),
+                         anyString(),
+                         eq(InetAddress.getLoopbackAddress().getHostAddress()),
+                         anyInt()))
+@@ -528,7 +527,6 @@ public class IpSecServiceTest {
+         for (int i = 0; i < MAX_NUM_SPIS; i++) {
+             IpSecSpiResponse newSpi =
+                     mIpSecService.allocateSecurityParameterIndex(
+-                            0x1,
+                             InetAddress.getLoopbackAddress().getHostAddress(),
+                             DROID_SPI + i,
+                             new Binder());
+@@ -544,7 +542,6 @@ public class IpSecServiceTest {
+         // Try to reserve one more SPI, and should fail.
+         IpSecSpiResponse extraSpi =
+                 mIpSecService.allocateSecurityParameterIndex(
+-                        0x1,
+                         InetAddress.getLoopbackAddress().getHostAddress(),
+                         DROID_SPI + MAX_NUM_SPIS,
+                         new Binder());
+@@ -558,7 +555,6 @@ public class IpSecServiceTest {
+         // Should successfully reserve one more spi.
+         extraSpi =
+                 mIpSecService.allocateSecurityParameterIndex(
+-                        0x1,
+                         InetAddress.getLoopbackAddress().getHostAddress(),
+                         DROID_SPI + MAX_NUM_SPIS,
+                         new Binder());
+-- 
+2.7.4
+

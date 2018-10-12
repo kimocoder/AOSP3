@@ -1,0 +1,44 @@
+From ad91e7ef1e3436b54e0cd6126d1de3e410c28f9f Mon Sep 17 00:00:00 2001
+From: "Shuichi.Noguchi" <Shuichi.Noguchi@jp.sony.com>
+Date: Mon, 20 Nov 2017 18:58:29 +0900
+Subject: [PATCH 0591/1018] Fix NPE by pressing Volume Up/Down
+
+There was NPE when AVR is just after detected and volume key
+is pressed. Volume will be changed only after AVR has been detected.
+
+Test: Sanity Test connected to AVR
+
+Change-Id: I56a294a45d805b430007f3599dd79972cf43e466
+---
+ .../core/java/com/android/server/hdmi/HdmiCecLocalDeviceTv.java   | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/services/core/java/com/android/server/hdmi/HdmiCecLocalDeviceTv.java b/services/core/java/com/android/server/hdmi/HdmiCecLocalDeviceTv.java
+index a50ec49f..a61dc0f 100644
+--- a/services/core/java/com/android/server/hdmi/HdmiCecLocalDeviceTv.java
++++ b/services/core/java/com/android/server/hdmi/HdmiCecLocalDeviceTv.java
+@@ -1018,6 +1018,10 @@ final class HdmiCecLocalDeviceTv extends HdmiCecLocalDevice {
+     @ServiceThreadOnly
+     void changeVolume(int curVolume, int delta, int maxVolume) {
+         assertRunOnServiceThread();
++        if (getAvrDeviceInfo() == null) {
++            // On initialization process, getAvrDeviceInfo() may return null and cause exception
++            return;
++        }
+         if (delta == 0 || !isSystemAudioActivated()) {
+             return;
+         }
+@@ -1047,6 +1051,10 @@ final class HdmiCecLocalDeviceTv extends HdmiCecLocalDevice {
+     @ServiceThreadOnly
+     void changeMute(boolean mute) {
+         assertRunOnServiceThread();
++        if (getAvrDeviceInfo() == null) {
++            // On initialization process, getAvrDeviceInfo() may return null and cause exception
++            return;
++        }
+         HdmiLogger.debug("[A]:Change mute:%b", mute);
+         synchronized (mLock) {
+             if (mSystemAudioMute == mute) {
+-- 
+2.7.4
+

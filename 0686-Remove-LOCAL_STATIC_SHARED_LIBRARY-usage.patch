@@ -1,0 +1,31 @@
+From cc491f3330b74319dc32fd6e7430a26fb6e2cff8 Mon Sep 17 00:00:00 2001
+From: Paul Duffin <paulduffin@google.com>
+Date: Mon, 11 Dec 2017 20:19:56 +0000
+Subject: [PATCH 0686/1018] Remove LOCAL_STATIC_SHARED_LIBRARY usage
+
+That property is not used during the build so its usage can be safely
+removed because it has no effect.
+
+Bug: 30188076
+Test: make checkbuild
+Change-Id: Ie337426733c26ec12b344b8f4b7467aa7f9f63f3
+---
+ packages/SettingsLib/Android.mk | 2 --
+ 1 file changed, 2 deletions(-)
+
+diff --git a/packages/SettingsLib/Android.mk b/packages/SettingsLib/Android.mk
+index 1ad4fea..37cb721 100644
+--- a/packages/SettingsLib/Android.mk
++++ b/packages/SettingsLib/Android.mk
+@@ -13,8 +13,6 @@ LOCAL_SHARED_ANDROID_LIBRARIES := \
+     android-support-v7-appcompat \
+     android-support-v14-preference
+ 
+-LOCAL_STATIC_JAVA_LIBRARY := legacy-android-test
+-
+ LOCAL_RESOURCE_DIR := $(LOCAL_PATH)/res
+ 
+ LOCAL_JAR_EXCLUDE_FILES := none
+-- 
+2.7.4
+

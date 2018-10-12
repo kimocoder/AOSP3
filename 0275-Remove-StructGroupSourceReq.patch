@@ -1,0 +1,44 @@
+From ed707d9cf1bfb82804ed80967ef8861601edd2a8 Mon Sep 17 00:00:00 2001
+From: Victor Chang <vichang@google.com>
+Date: Fri, 11 Aug 2017 17:17:16 +0100
+Subject: [PATCH 0275/1018] Remove StructGroupSourceReq
+
+- Remove the class as part of removing setsockoptGroupSourceReq from
+Os.java
+- CtsLibcoreTestCases and CtsLibcoreOjTestCases pass on aosp/master
+
+Bug: 32071916
+Test: m
+Change-Id: I132190f47cea9f56ec56a824763f7e2b2cfde893
+---
+ config/compiled-classes-phone | 1 -
+ config/preloaded-classes      | 1 -
+ 2 files changed, 2 deletions(-)
+
+diff --git a/config/compiled-classes-phone b/config/compiled-classes-phone
+index c829728..e2b4edf 100644
+--- a/config/compiled-classes-phone
++++ b/config/compiled-classes-phone
+@@ -3824,7 +3824,6 @@ android.system.PacketSocketAddress
+ android.system.StructAddrinfo
+ android.system.StructFlock
+ android.system.StructGroupReq
+-android.system.StructGroupSourceReq
+ android.system.StructIcmpHdr
+ android.system.StructIfaddrs
+ android.system.StructLinger
+diff --git a/config/preloaded-classes b/config/preloaded-classes
+index 1b8ab49..4f83531 100644
+--- a/config/preloaded-classes
++++ b/config/preloaded-classes
+@@ -2004,7 +2004,6 @@ android.system.PacketSocketAddress
+ android.system.StructAddrinfo
+ android.system.StructFlock
+ android.system.StructGroupReq
+-android.system.StructGroupSourceReq
+ android.system.StructIfaddrs
+ android.system.StructLinger
+ android.system.StructPasswd
+-- 
+2.7.4
+

@@ -1,0 +1,44 @@
+From f012107aaae45e298a62e7785df29c8c741d4139 Mon Sep 17 00:00:00 2001
+From: Jiyong Park <jiyong@google.com>
+Date: Mon, 8 May 2017 13:29:35 +0900
+Subject: [PATCH 0198/1018] Separate GraphicsEnv from libui
+
+GraphicsEnv class is separated from libui and became a standalone lib
+'libgraphicsenv'.
+
+Bug: 38097618
+Test: sailfish builds and boots
+Change-Id: I7a5c273ba9238c3a6c90e1de80b9e97fc0772188
+---
+ core/jni/Android.bp                         | 1 +
+ core/jni/android_os_GraphicsEnvironment.cpp | 2 +-
+ 2 files changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/core/jni/Android.bp b/core/jni/Android.bp
+index abd6278..c5279e1 100644
+--- a/core/jni/Android.bp
++++ b/core/jni/Android.bp
+@@ -231,6 +231,7 @@ cc_library_shared {
+         "libutils",
+         "libbinder",
+         "libui",
++        "libgraphicsenv",
+         "libgui",
+         "libsensor",
+         "libinput",
+diff --git a/core/jni/android_os_GraphicsEnvironment.cpp b/core/jni/android_os_GraphicsEnvironment.cpp
+index 399dec8..f749488 100644
+--- a/core/jni/android_os_GraphicsEnvironment.cpp
++++ b/core/jni/android_os_GraphicsEnvironment.cpp
+@@ -16,7 +16,7 @@
+ 
+ #define LOG_TAG "GraphicsEnvironment"
+ 
+-#include <ui/GraphicsEnv.h>
++#include <graphicsenv/GraphicsEnv.h>
+ #include <nativehelper/ScopedUtfChars.h>
+ #include "core_jni_helpers.h"
+ 
+-- 
+2.7.4
+

@@ -1,0 +1,235 @@
+From 49818415ebd5b53deadfc59680b6a24e7fced363 Mon Sep 17 00:00:00 2001
+From: Tobias Thierer <tobiast@google.com>
+Date: Wed, 18 Oct 2017 14:33:57 +0100
+Subject: [PATCH 0394/1018] Move most android.util.Mutable* classes to
+ framework.
+
+android.util is the only package shared between libcore and
+framework, with only the Mutable* classes living in libcore.
+
+This CL topic moves most of these classes to framework.
+After this CL topic, only MutableInt and MutableLong remain
+in libcore. This prevents future libcore dependencies on
+android.util; it is a first step towards removing the package
+overlap between libcore and framework.
+
+Test: Treehugger
+Bug: 67901714
+
+Change-Id: Id466181cb0db747da17f38ddb0b99c3e522add16
+---
+ core/java/android/util/MutableBoolean.java | 27 +++++++++++++++++++++++++++
+ core/java/android/util/MutableByte.java    | 27 +++++++++++++++++++++++++++
+ core/java/android/util/MutableChar.java    | 27 +++++++++++++++++++++++++++
+ core/java/android/util/MutableDouble.java  | 27 +++++++++++++++++++++++++++
+ core/java/android/util/MutableFloat.java   | 27 +++++++++++++++++++++++++++
+ core/java/android/util/MutableShort.java   | 27 +++++++++++++++++++++++++++
+ 6 files changed, 162 insertions(+)
+ create mode 100644 core/java/android/util/MutableBoolean.java
+ create mode 100644 core/java/android/util/MutableByte.java
+ create mode 100644 core/java/android/util/MutableChar.java
+ create mode 100644 core/java/android/util/MutableDouble.java
+ create mode 100644 core/java/android/util/MutableFloat.java
+ create mode 100644 core/java/android/util/MutableShort.java
+
+diff --git a/core/java/android/util/MutableBoolean.java b/core/java/android/util/MutableBoolean.java
+new file mode 100644
+index 0000000..ed837ab
+--- /dev/null
++++ b/core/java/android/util/MutableBoolean.java
+@@ -0,0 +1,27 @@
++/*
++ * Copyright (C) 2011 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package android.util;
++
++/**
++ */
++public final class MutableBoolean {
++    public boolean value;
++
++    public MutableBoolean(boolean value) {
++        this.value = value;
++    }
++}
+diff --git a/core/java/android/util/MutableByte.java b/core/java/android/util/MutableByte.java
+new file mode 100644
+index 0000000..cc6b00a
+--- /dev/null
++++ b/core/java/android/util/MutableByte.java
+@@ -0,0 +1,27 @@
++/*
++ * Copyright (C) 2011 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package android.util;
++
++/**
++ */
++public final class MutableByte {
++    public byte value;
++
++    public MutableByte(byte value) {
++        this.value = value;
++    }
++}
+diff --git a/core/java/android/util/MutableChar.java b/core/java/android/util/MutableChar.java
+new file mode 100644
+index 0000000..9a2e2bc
+--- /dev/null
++++ b/core/java/android/util/MutableChar.java
+@@ -0,0 +1,27 @@
++/*
++ * Copyright (C) 2011 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package android.util;
++
++/**
++ */
++public final class MutableChar {
++    public char value;
++
++    public MutableChar(char value) {
++        this.value = value;
++    }
++}
+diff --git a/core/java/android/util/MutableDouble.java b/core/java/android/util/MutableDouble.java
+new file mode 100644
+index 0000000..bd7329a
+--- /dev/null
++++ b/core/java/android/util/MutableDouble.java
+@@ -0,0 +1,27 @@
++/*
++ * Copyright (C) 2011 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package android.util;
++
++/**
++ */
++public final class MutableDouble {
++    public double value;
++
++    public MutableDouble(double value) {
++        this.value = value;
++    }
++}
+diff --git a/core/java/android/util/MutableFloat.java b/core/java/android/util/MutableFloat.java
+new file mode 100644
+index 0000000..e6f2d7d
+--- /dev/null
++++ b/core/java/android/util/MutableFloat.java
+@@ -0,0 +1,27 @@
++/*
++ * Copyright (C) 2011 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package android.util;
++
++/**
++ */
++public final class MutableFloat {
++    public float value;
++
++    public MutableFloat(float value) {
++        this.value = value;
++    }
++}
+diff --git a/core/java/android/util/MutableShort.java b/core/java/android/util/MutableShort.java
+new file mode 100644
+index 0000000..48fb232
+--- /dev/null
++++ b/core/java/android/util/MutableShort.java
+@@ -0,0 +1,27 @@
++/*
++ * Copyright (C) 2011 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package android.util;
++
++/**
++ */
++public final class MutableShort {
++    public short value;
++
++    public MutableShort(short value) {
++        this.value = value;
++    }
++}
+-- 
+2.7.4
+

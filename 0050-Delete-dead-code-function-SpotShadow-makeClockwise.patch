@@ -1,0 +1,73 @@
+From 2db5825d25353cdaa26313a23d8869574740accb Mon Sep 17 00:00:00 2001
+From: Stan Iliev <stani@google.com>
+Date: Wed, 27 Jul 2016 18:08:06 -0400
+Subject: [PATCH 0050/1018] Delete dead code function SpotShadow::makeClockwise
+
+Delete SpotShadow::makeClockwise, which is unused and does
+not link when compiler optimizations are disabled (for debugging).
+SpotShadow::makeClockwise calls non-existent function
+ShadowTessellator::isClockwise, which only works because the
+optimizer deletes the function.
+
+Change-Id: Ib8a014bf168782772faa1da7d75a079c1fd28ed9
+(cherry picked from commit fdb625a309755fb762c448dd8c2c4e3a7cc26021)
+---
+ libs/hwui/ShadowTessellator.h |  2 --
+ libs/hwui/SpotShadow.cpp      | 15 ---------------
+ libs/hwui/SpotShadow.h        |  1 -
+ 3 files changed, 18 deletions(-)
+
+diff --git a/libs/hwui/ShadowTessellator.h b/libs/hwui/ShadowTessellator.h
+index 5f4c9c5..2eaf187 100644
+--- a/libs/hwui/ShadowTessellator.h
++++ b/libs/hwui/ShadowTessellator.h
+@@ -80,8 +80,6 @@ public:
+ 
+     static Vector2 centroid2d(const Vector2* poly, int polyLength);
+ 
+-    static bool isClockwise(const Vector2* polygon, int len);
+-
+     static Vector2 calculateNormal(const Vector2& p1, const Vector2& p2);
+ 
+     static int getExtraVertexNumber(const Vector2& vector1, const Vector2& vector2,
+diff --git a/libs/hwui/SpotShadow.cpp b/libs/hwui/SpotShadow.cpp
+index cc96a13..7b0a1bc 100644
+--- a/libs/hwui/SpotShadow.cpp
++++ b/libs/hwui/SpotShadow.cpp
+@@ -302,21 +302,6 @@ bool SpotShadow::testPointInsidePolygon(const Vector2 testPoint,
+ }
+ 
+ /**
+- * Make the polygon turn clockwise.
+- *
+- * @param polygon the polygon as a Vector2 array.
+- * @param len the number of points of the polygon
+- */
+-void SpotShadow::makeClockwise(Vector2* polygon, int len) {
+-    if (polygon == nullptr  || len == 0) {
+-        return;
+-    }
+-    if (!ShadowTessellator::isClockwise(polygon, len)) {
+-        reverse(polygon, len);
+-    }
+-}
+-
+-/**
+  * Reverse the polygon
+  *
+  * @param polygon the polygon as a Vector2 array
+diff --git a/libs/hwui/SpotShadow.h b/libs/hwui/SpotShadow.h
+index 62a7e5d..6108bb6 100644
+--- a/libs/hwui/SpotShadow.h
++++ b/libs/hwui/SpotShadow.h
+@@ -54,7 +54,6 @@ private:
+     static void quicksortX(Vector2* points, int low, int high);
+ 
+     static bool testPointInsidePolygon(const Vector2 testPoint, const Vector2* poly, int len);
+-    static void makeClockwise(Vector2* polygon, int len);
+     static void reverse(Vector2* polygon, int len);
+ 
+     static void generateTriangleStrip(bool isCasterOpaque, float shadowStrengthScale,
+-- 
+2.7.4
+

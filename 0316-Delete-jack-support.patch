@@ -1,0 +1,217 @@
+From 72ad4a04eed579eda28a7335c941662f97635d77 Mon Sep 17 00:00:00 2001
+From: Colin Cross <ccross@android.com>
+Date: Wed, 27 Sep 2017 14:43:27 -0700
+Subject: [PATCH 0316/1018] Delete jack support
+
+Remove references to jack makefiles that no longer exist.
+
+Bug: 65302138
+Test: m -j checkbuild
+Change-Id: I9fbee7db0167300edf59a85badeff87b4b25f846
+Merged-In: I9fbee7db0167300edf59a85badeff87b4b25f846
+(cherry picked from commit c6fbe4ef07faaee070f96c380682c5392386be6a)
+---
+ .../test-apps/MultiDexLegacyTestApp/Android.mk     | 24 ----------------------
+ .../test-apps/MultiDexLegacyTestApp/test.jpp       |  3 ---
+ .../MultiDexLegacyVersionedTestApp_v1/Android.mk   | 12 -----------
+ .../MultiDexLegacyVersionedTestApp_v1/test.jpp     |  3 ---
+ .../MultiDexLegacyVersionedTestApp_v2/Android.mk   | 12 -----------
+ .../MultiDexLegacyVersionedTestApp_v2/test.jpp     |  3 ---
+ .../MultiDexLegacyVersionedTestApp_v3/Android.mk   | 12 -----------
+ .../MultiDexLegacyVersionedTestApp_v3/test.jpp     |  3 ---
+ 8 files changed, 72 deletions(-)
+ delete mode 100644 core/tests/hosttests/test-apps/MultiDexLegacyTestApp/test.jpp
+ delete mode 100644 core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v1/test.jpp
+ delete mode 100644 core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v2/test.jpp
+ delete mode 100644 core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v3/test.jpp
+
+diff --git a/core/tests/hosttests/test-apps/MultiDexLegacyTestApp/Android.mk b/core/tests/hosttests/test-apps/MultiDexLegacyTestApp/Android.mk
+index 2784193..c5e112b 100644
+--- a/core/tests/hosttests/test-apps/MultiDexLegacyTestApp/Android.mk
++++ b/core/tests/hosttests/test-apps/MultiDexLegacyTestApp/Android.mk
+@@ -33,29 +33,17 @@ mainDexList:= \
+ 	$(call intermediates-dir-for,APPS,$(LOCAL_PACKAGE_NAME),$(LOCAL_IS_HOST_MODULE),common)/maindex.list
+ 
+ LOCAL_DX_FLAGS := --multi-dex --main-dex-list=$(mainDexList) --minimal-main-dex
+-LOCAL_JACK_FLAGS := -D jack.dex.output.policy=minimal-multidex -D jack.preprocessor=true\
+-    -D jack.preprocessor.file=$(LOCAL_PATH)/test.jpp -D jack.dex.output.multidex.legacy=true
+-
+-#################################
+-include $(BUILD_SYSTEM)/configure_local_jack.mk
+-#################################
+-
+-ifdef LOCAL_JACK_ENABLED
+-LOCAL_ADDITIONAL_DEPENDENCIES := $(LOCAL_PATH)/test.jpp
+-endif
+ 
+ LOCAL_MIN_SDK_VERSION := 8
+ 
+ include $(BUILD_PACKAGE)
+ 
+-ifndef LOCAL_JACK_ENABLED
+ $(mainDexList): $(full_classes_proguard_jar) | $(MAINDEXCLASSES)
+ 	$(hide) mkdir -p $(dir $@)
+ 	$(MAINDEXCLASSES) $< 1>$@
+ 	echo "com/android/multidexlegacytestapp/Test.class" >> $@
+ 
+ $(built_dex_intermediate): $(mainDexList)
+-endif
+ 
+ ## The application with a full main dex
+ include $(CLEAR_VARS)
+@@ -76,26 +64,14 @@ mainDexList2:= \
+ 	$(call intermediates-dir-for,APPS,$(LOCAL_PACKAGE_NAME),$(LOCAL_IS_HOST_MODULE),common)/maindex.list
+ 
+ LOCAL_DX_FLAGS := --multi-dex --main-dex-list=$(mainDexList2)
+-LOCAL_JACK_FLAGS := -D jack.dex.output.policy=multidex -D jack.preprocessor=true\
+-    -D jack.preprocessor.file=$(LOCAL_PATH)/test.jpp -D jack.dex.output.multidex.legacy=true
+-
+-#################################
+-include $(BUILD_SYSTEM)/configure_local_jack.mk
+-#################################
+-
+-ifdef LOCAL_JACK_ENABLED
+-LOCAL_ADDITIONAL_DEPENDENCIES := $(LOCAL_PATH)/test.jpp
+-endif
+ 
+ LOCAL_MIN_SDK_VERSION := 8
+ 
+ include $(BUILD_PACKAGE)
+ 
+-ifndef LOCAL_JACK_ENABLED
+ $(mainDexList2): $(full_classes_proguard_jar) | $(MAINDEXCLASSES)
+ 	$(hide) mkdir -p $(dir $@)
+ 	$(MAINDEXCLASSES) $< 1>$@
+ 	echo "com/android/multidexlegacytestapp/Test.class" >> $@
+ 
+ $(built_dex_intermediate): $(mainDexList2)
+-endif
+\ No newline at end of file
+diff --git a/core/tests/hosttests/test-apps/MultiDexLegacyTestApp/test.jpp b/core/tests/hosttests/test-apps/MultiDexLegacyTestApp/test.jpp
+deleted file mode 100644
+index a1f5656..0000000
+--- a/core/tests/hosttests/test-apps/MultiDexLegacyTestApp/test.jpp
++++ /dev/null
+@@ -1,3 +0,0 @@
+-test:
+-  @@com.android.jack.annotations.ForceInMainDex
+-  class com.android.multidexlegacytestapp.Test
+diff --git a/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v1/Android.mk b/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v1/Android.mk
+index 1c7d807..da48df9 100644
+--- a/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v1/Android.mk
++++ b/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v1/Android.mk
+@@ -32,24 +32,12 @@ mainDexList:= \
+ 	$(call intermediates-dir-for,APPS,$(LOCAL_PACKAGE_NAME),$(LOCAL_IS_HOST_MODULE),common)/maindex.list
+ 
+ LOCAL_DX_FLAGS := --multi-dex --main-dex-list=$(mainDexList) --minimal-main-dex
+-LOCAL_JACK_FLAGS := -D jack.dex.output.policy=minimal-multidex -D jack.preprocessor=true\
+-    -D jack.preprocessor.file=$(LOCAL_PATH)/test.jpp -D jack.dex.output.multidex.legacy=true
+-
+-#################################
+-include $(BUILD_SYSTEM)/configure_local_jack.mk
+-#################################
+-
+-ifdef LOCAL_JACK_ENABLED
+-LOCAL_ADDITIONAL_DEPENDENCIES := $(LOCAL_PATH)/test.jpp
+-endif
+ 
+ include $(BUILD_PACKAGE)
+ 
+-ifndef LOCAL_JACK_ENABLED
+ $(mainDexList): $(full_classes_proguard_jar) | $(MAINDEXCLASSES)
+ 	$(hide) mkdir -p $(dir $@)
+ 	$(MAINDEXCLASSES) $< 1>$@
+ 	echo "com/android/framework/multidexlegacyversionedtestapp/MultiDexUpdateTest.class" >> $@
+ 
+ $(built_dex_intermediate): $(mainDexList)
+-endif
+\ No newline at end of file
+diff --git a/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v1/test.jpp b/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v1/test.jpp
+deleted file mode 100644
+index 6d384e3..0000000
+--- a/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v1/test.jpp
++++ /dev/null
+@@ -1,3 +0,0 @@
+-test:
+-  @@com.android.jack.annotations.ForceInMainDex
+-  class com.android.framework.multidexlegacyversionedtestapp.MultiDexUpdateTest
+diff --git a/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v2/Android.mk b/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v2/Android.mk
+index b77cf31..02b3f53 100644
+--- a/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v2/Android.mk
++++ b/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v2/Android.mk
+@@ -32,24 +32,12 @@ mainDexList:= \
+ 	$(call intermediates-dir-for,APPS,$(LOCAL_PACKAGE_NAME),$(LOCAL_IS_HOST_MODULE),common)/maindex.list
+ 
+ LOCAL_DX_FLAGS := --multi-dex --main-dex-list=$(mainDexList) --minimal-main-dex
+-LOCAL_JACK_FLAGS := -D jack.dex.output.policy=minimal-multidex -D jack.preprocessor=true\
+-    -D jack.preprocessor.file=$(LOCAL_PATH)/test.jpp -D jack.dex.output.multidex.legacy=true
+-
+-#################################
+-include $(BUILD_SYSTEM)/configure_local_jack.mk
+-#################################
+-
+-ifdef LOCAL_JACK_ENABLED
+-LOCAL_ADDITIONAL_DEPENDENCIES := $(LOCAL_PATH)/test.jpp
+-endif
+ 
+ include $(BUILD_PACKAGE)
+ 
+-ifndef LOCAL_JACK_ENABLED
+ $(mainDexList): $(full_classes_proguard_jar) | $(MAINDEXCLASSES)
+ 	$(hide) mkdir -p $(dir $@)
+ 	$(MAINDEXCLASSES) $< 1>$@
+ 	echo "com/android/framework/multidexlegacyversionedtestapp/MultiDexUpdateTest.class" >> $@
+ 
+ $(built_dex_intermediate): $(mainDexList)
+-endif
+diff --git a/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v2/test.jpp b/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v2/test.jpp
+deleted file mode 100644
+index 6d384e3..0000000
+--- a/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v2/test.jpp
++++ /dev/null
+@@ -1,3 +0,0 @@
+-test:
+-  @@com.android.jack.annotations.ForceInMainDex
+-  class com.android.framework.multidexlegacyversionedtestapp.MultiDexUpdateTest
+diff --git a/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v3/Android.mk b/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v3/Android.mk
+index 3631626..4808684 100644
+--- a/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v3/Android.mk
++++ b/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v3/Android.mk
+@@ -32,25 +32,13 @@ mainDexList:= \
+ LOCAL_DEX_PREOPT := false
+ 
+ LOCAL_DX_FLAGS := --multi-dex --main-dex-list=$(mainDexList) --minimal-main-dex
+-LOCAL_JACK_FLAGS := -D jack.dex.output.policy=minimal-multidex -D jack.preprocessor=true\
+-    -D jack.preprocessor.file=$(LOCAL_PATH)/test.jpp -D jack.dex.output.multidex.legacy=true
+-
+-#################################
+-include $(BUILD_SYSTEM)/configure_local_jack.mk
+-#################################
+-
+-ifdef LOCAL_JACK_ENABLED
+-LOCAL_ADDITIONAL_DEPENDENCIES := $(LOCAL_PATH)/test.jpp
+-endif
+ 
+ include $(BUILD_PACKAGE)
+ 
+-ifndef LOCAL_JACK_ENABLED
+ $(mainDexList): $(full_classes_proguard_jar) | $(MAINDEXCLASSES)
+ 	$(hide) mkdir -p $(dir $@)
+ 	$(MAINDEXCLASSES) $< 1>$@
+ 	echo "com/android/framework/multidexlegacyversionedtestapp/MultiDexUpdateTest.class" >> $@
+ 
+ $(built_dex_intermediate): $(mainDexList)
+-endif
+ 
+diff --git a/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v3/test.jpp b/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v3/test.jpp
+deleted file mode 100644
+index 6d384e3..0000000
+--- a/core/tests/hosttests/test-apps/MultiDexLegacyVersionedTestApp_v3/test.jpp
++++ /dev/null
+@@ -1,3 +0,0 @@
+-test:
+-  @@com.android.jack.annotations.ForceInMainDex
+-  class com.android.framework.multidexlegacyversionedtestapp.MultiDexUpdateTest
+-- 
+2.7.4
+

@@ -1,0 +1,48 @@
+From d960cc4a511e4f659aaae4aea9bc3b032d28c26b Mon Sep 17 00:00:00 2001
+From: David Brazdil <dbrazdil@google.com>
+Date: Wed, 31 Jan 2018 07:59:17 +0000
+Subject: [PATCH 0998/1018] Show hidden API warning once per process
+
+In order to not spam users with warning toasts, add a boolean flag
+that guards the displaying of a warning message about hidden API
+usage and is set after the first time a message is shown.
+
+Bug: 64382372
+Test: manual
+Change-Id: If7ea995ddf4727a15eccf55dad42ef7775b1fc91
+---
+ core/java/android/app/Activity.java       | 5 ++++-
+ core/java/android/app/ActivityThread.java | 1 +
+ 2 files changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/core/java/android/app/Activity.java b/core/java/android/app/Activity.java
+index 3abb24c..da324fc 100644
+--- a/core/java/android/app/Activity.java
++++ b/core/java/android/app/Activity.java
+@@ -7071,7 +7071,10 @@ public class Activity extends ContextThemeWrapper
+         boolean isApiWarningEnabled = SystemProperties.getInt("ro.art.hiddenapi.warning", 0) == 1;
+ 
+         if (isAppDebuggable || isApiWarningEnabled) {
+-            if (VMRuntime.getRuntime().hasUsedHiddenApi()) {
++            if (!mMainThread.mHiddenApiWarningShown && VMRuntime.getRuntime().hasUsedHiddenApi()) {
++                // Only show the warning once per process.
++                mMainThread.mHiddenApiWarningShown = true;
++
+                 String appName = getApplicationInfo().loadLabel(getPackageManager())
+                         .toString();
+                 String warning = "Detected problems with API compatiblity\n"
+diff --git a/core/java/android/app/ActivityThread.java b/core/java/android/app/ActivityThread.java
+index 2ecd312..565eaeb 100644
+--- a/core/java/android/app/ActivityThread.java
++++ b/core/java/android/app/ActivityThread.java
+@@ -266,6 +266,7 @@ public final class ActivityThread {
+     boolean mJitEnabled = false;
+     boolean mSomeActivitiesChanged = false;
+     boolean mUpdatingSystemConfig = false;
++    /* package */ boolean mHiddenApiWarningShown = false;
+ 
+     // These can be accessed by multiple threads; mResourcesManager is the lock.
+     // XXX For now we keep around information about all packages we have
+-- 
+2.7.4
+

@@ -1,0 +1,28 @@
+From a7ea11e3169f929d32c486235b7d1c9f2659f1f4 Mon Sep 17 00:00:00 2001
+From: Chih-Hung Hsieh <chh@google.com>
+Date: Wed, 29 Nov 2017 14:43:12 -0800
+Subject: [PATCH 0614/1018] Use -Werror in frameworks/base/media/mca/filterfw
+
+Bug: 66996870
+Test: build with WITH_TIDY=1
+Change-Id: I12137a0b40357954af63bac3771332773b03da9a
+---
+ media/mca/filterfw/Android.mk | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/media/mca/filterfw/Android.mk b/media/mca/filterfw/Android.mk
+index 334f4e2..37f1e13 100644
+--- a/media/mca/filterfw/Android.mk
++++ b/media/mca/filterfw/Android.mk
+@@ -26,6 +26,8 @@ LOCAL_ADDITIONAL_DEPENDENCIES := $(LOCAL_PATH)/Android.mk
+ 
+ LOCAL_MODULE := libfilterfw
+ 
++LOCAL_CFLAGS := -Wall -Werror
++
+ LOCAL_MODULE_TAGS := optional
+ 
+ LOCAL_WHOLE_STATIC_LIBRARIES := libfilterfw_jni \
+-- 
+2.7.4
+

@@ -1,0 +1,28 @@
+From 5775177aaf54f37b49d572eac2b8dfe138f969f3 Mon Sep 17 00:00:00 2001
+From: Hugo Benichi <hugobenichi@google.com>
+Date: Mon, 29 Jan 2018 13:16:12 +0900
+Subject: [PATCH 0969/1018] Fix ApfTest
+
+By adding missing so file to Android.mk.
+
+Test: runtest -x frameworks/base/tests/net/java/android/net/apf/ApfTest.java
+Change-Id: If13a52845e0cc70a27ca6eeb976a14f91c7146ea
+---
+ tests/net/Android.mk | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/tests/net/Android.mk b/tests/net/Android.mk
+index 24524e3..4907894 100644
+--- a/tests/net/Android.mk
++++ b/tests/net/Android.mk
+@@ -37,6 +37,7 @@ LOCAL_JNI_SHARED_LIBRARIES := \
+     libc++ \
+     libcrypto \
+     libcutils \
++    libdexfile \
+     libframeworksnettestsjni \
+     libhidl-gen-utils \
+     libhidlbase \
+-- 
+2.7.4
+

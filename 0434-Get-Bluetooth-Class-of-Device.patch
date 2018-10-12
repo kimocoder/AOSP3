@@ -1,0 +1,53 @@
+From d01fa6e6869f32d42c573ef0fe8c5a78d4153440 Mon Sep 17 00:00:00 2001
+From: Pulkit Bhuwalka <pulkitb@google.com>
+Date: Wed, 20 Sep 2017 15:10:45 -0700
+Subject: [PATCH 0434/1018] Get Bluetooth Class of Device
+
+Adds API to fetch Bluetooth CoD value of the stack. The API is hidden to
+only be used by System code.
+
+Bug: 36015415
+Test: Verified fetching of COD from test app on flashed device, after modification
+and after after reboot.
+
+Change-Id: Ie35ecf141704c2aac46678da7cabdc7203a088f2
+---
+ core/java/android/bluetooth/BluetoothAdapter.java | 22 ++++++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+
+diff --git a/core/java/android/bluetooth/BluetoothAdapter.java b/core/java/android/bluetooth/BluetoothAdapter.java
+index 01af9fe..3d9651d 100644
+--- a/core/java/android/bluetooth/BluetoothAdapter.java
++++ b/core/java/android/bluetooth/BluetoothAdapter.java
+@@ -1134,6 +1134,28 @@ public final class BluetoothAdapter {
+     }
+ 
+     /**
++     * Returns the {@link BluetoothClass} Bluetooth Class of Device (CoD) of the local Bluetooth
++     * adapter.
++     *
++     * @return {@link BluetoothClass} Bluetooth CoD of local Bluetooth device.
++     *
++     * @hide
++     */
++    @RequiresPermission(Manifest.permission.BLUETOOTH_ADMIN)
++    public BluetoothClass getBluetoothClass() {
++        if (getState() != STATE_ON) return null;
++        try {
++            mServiceLock.readLock().lock();
++            if (mService != null) return mService.getBluetoothClass();
++        } catch (RemoteException e) {
++            Log.e(TAG, "", e);
++        } finally {
++            mServiceLock.readLock().unlock();
++        }
++        return null;
++    }
++
++    /**
+      * Sets the {@link BluetoothClass} Bluetooth Class of Device (CoD) of the local Bluetooth
+      * adapter.
+      *
+-- 
+2.7.4
+

@@ -1,0 +1,31 @@
+From 983df8cc6cd450c6e30881aa6a1b429ebe09d383 Mon Sep 17 00:00:00 2001
+From: Jeff Sharkey <jsharkey@android.com>
+Date: Wed, 6 Dec 2017 20:53:38 -0700
+Subject: [PATCH 0663/1018] Massage APIs for upcoming doclava change.
+
+These changes are needed to ensure that "checkapi" doesn't claim
+that we're changing the API after an upcoming doclava change.
+
+Test: manual inspection of API text files
+Bug: 69505783
+Change-Id: I8292ba80cc65b7dd78f0e9dba4fcc7ffcedfab9c
+Merged-In: I8292ba80cc65b7dd78f0e9dba4fcc7ffcedfab9c
+---
+ telecomm/java/android/telecom/TelecomManager.java | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/telecomm/java/android/telecom/TelecomManager.java b/telecomm/java/android/telecom/TelecomManager.java
+index 4d2cb04..92d458f 100644
+--- a/telecomm/java/android/telecom/TelecomManager.java
++++ b/telecomm/java/android/telecom/TelecomManager.java
+@@ -1346,6 +1346,7 @@ public class TelecomManager {
+     /**
+      * Returns whether TTY is supported on this device.
+      */
++    @SystemApi
+     @RequiresPermission(anyOf = {
+             android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE,
+             android.Manifest.permission.READ_PHONE_STATE
+-- 
+2.7.4
+

@@ -1,0 +1,212 @@
+From 2635a89c8cb536d487c5a77ea205f787c19dc92e Mon Sep 17 00:00:00 2001
+From: Jayachandran C <jayachandranc@google.com>
+Date: Wed, 25 Oct 2017 09:45:52 -0700
+Subject: [PATCH 0541/1018] Remove the OEM hook implementation and usage
+
+Vendors and OEMs shall use HIDL extension going forward
+to send OEM specific message
+
+Test: Basic Telephony Sanity
+
+Bug: 34344851
+
+Change-Id: I977004cf49f9c61b434dc2ded2effa29ace0f603
+---
+ .../java/com/android/server/TelephonyRegistry.java | 30 ----------------------
+ .../java/android/telephony/PhoneStateListener.java | 27 -------------------
+ .../java/android/telephony/TelephonyManager.java   | 23 -----------------
+ .../internal/telephony/IPhoneStateListener.aidl    |  1 -
+ .../com/android/internal/telephony/ITelephony.aidl | 11 --------
+ .../internal/telephony/ITelephonyRegistry.aidl     |  1 -
+ 6 files changed, 93 deletions(-)
+
+diff --git a/services/core/java/com/android/server/TelephonyRegistry.java b/services/core/java/com/android/server/TelephonyRegistry.java
+index e609bd7..831c9cb 100644
+--- a/services/core/java/com/android/server/TelephonyRegistry.java
++++ b/services/core/java/com/android/server/TelephonyRegistry.java
+@@ -1356,31 +1356,6 @@ class TelephonyRegistry extends ITelephonyRegistry.Stub {
+         }
+     }
+ 
+-    public void notifyOemHookRawEventForSubscriber(int subId, byte[] rawData) {
+-        if (!checkNotifyPermission("notifyOemHookRawEventForSubscriber")) {
+-            return;
+-        }
+-
+-        synchronized (mRecords) {
+-            for (Record r : mRecords) {
+-                if (VDBG) {
+-                    log("notifyOemHookRawEventForSubscriber:  r=" + r + " subId=" + subId);
+-                }
+-                if ((r.matchPhoneStateListenerEvent(
+-                        PhoneStateListener.LISTEN_OEM_HOOK_RAW_EVENT)) &&
+-                        ((r.subId == subId) ||
+-                        (r.subId == SubscriptionManager.DEFAULT_SUBSCRIPTION_ID))) {
+-                    try {
+-                        r.callback.onOemHookRawEvent(rawData);
+-                    } catch (RemoteException ex) {
+-                        mRemoveList.add(r.binder);
+-                    }
+-                }
+-            }
+-            handleRemoveListLocked();
+-        }
+-    }
+-
+     @Override
+     public void dump(FileDescriptor fd, PrintWriter writer, String[] args) {
+         final IndentingPrintWriter pw = new IndentingPrintWriter(writer, "  ");
+@@ -1673,11 +1648,6 @@ class TelephonyRegistry extends ITelephonyRegistry.Stub {
+                     android.Manifest.permission.READ_PRECISE_PHONE_STATE, null);
+ 
+         }
+-
+-        if ((events & PhoneStateListener.LISTEN_OEM_HOOK_RAW_EVENT) != 0) {
+-            mContext.enforceCallingOrSelfPermission(
+-                    android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE, null);
+-        }
+     }
+ 
+     private void handleRemoveListLocked() {
+diff --git a/telephony/java/android/telephony/PhoneStateListener.java b/telephony/java/android/telephony/PhoneStateListener.java
+index afff6d5..9ccfa94 100644
+--- a/telephony/java/android/telephony/PhoneStateListener.java
++++ b/telephony/java/android/telephony/PhoneStateListener.java
+@@ -204,16 +204,6 @@ public class PhoneStateListener {
+     public static final int LISTEN_VOLTE_STATE                              = 0x00004000;
+ 
+     /**
+-     * Listen for OEM hook raw event
+-     *
+-     * @see #onOemHookRawEvent
+-     * @hide
+-     * @deprecated OEM needs a vendor-extension hal and their apps should use that instead
+-     */
+-    @Deprecated
+-    public static final int LISTEN_OEM_HOOK_RAW_EVENT                       = 0x00008000;
+-
+-    /**
+      * Listen for carrier network changes indicated by a carrier app.
+      *
+      * @see #onCarrierNetworkRequest
+@@ -359,9 +349,6 @@ public class PhoneStateListener {
+                     case LISTEN_DATA_ACTIVATION_STATE:
+                         PhoneStateListener.this.onDataActivationStateChanged((int)msg.obj);
+                         break;
+-                    case LISTEN_OEM_HOOK_RAW_EVENT:
+-                        PhoneStateListener.this.onOemHookRawEvent((byte[])msg.obj);
+-                        break;
+                     case LISTEN_CARRIER_NETWORK_CHANGE:
+                         PhoneStateListener.this.onCarrierNetworkChange((boolean)msg.obj);
+                         break;
+@@ -556,16 +543,6 @@ public class PhoneStateListener {
+     }
+ 
+     /**
+-     * Callback invoked when OEM hook raw event is received. Requires
+-     * the READ_PRIVILEGED_PHONE_STATE permission.
+-     * @param rawData is the byte array of the OEM hook raw data.
+-     * @hide
+-     */
+-    public void onOemHookRawEvent(byte[] rawData) {
+-        // default implementation empty
+-    }
+-
+-    /**
+      * Callback invoked when telephony has received notice from a carrier
+      * app that a network action that could result in connectivity loss
+      * has been requested by an app using
+@@ -677,10 +654,6 @@ public class PhoneStateListener {
+             send(LISTEN_DATA_ACTIVATION_STATE, 0, 0, activationState);
+         }
+ 
+-        public void onOemHookRawEvent(byte[] rawData) {
+-            send(LISTEN_OEM_HOOK_RAW_EVENT, 0, 0, rawData);
+-        }
+-
+         public void onCarrierNetworkChange(boolean active) {
+             send(LISTEN_CARRIER_NETWORK_CHANGE, 0, 0, active);
+         }
+diff --git a/telephony/java/android/telephony/TelephonyManager.java b/telephony/java/android/telephony/TelephonyManager.java
+index 73f5937..f461910 100644
+--- a/telephony/java/android/telephony/TelephonyManager.java
++++ b/telephony/java/android/telephony/TelephonyManager.java
+@@ -5634,29 +5634,6 @@ public class TelephonyManager {
+         return retVal;
+     }
+ 
+-    /**
+-     * Returns the result and response from RIL for oem request
+-     *
+-     * @param oemReq the data is sent to ril.
+-     * @param oemResp the respose data from RIL.
+-     * @return negative value request was not handled or get error
+-     *         0 request was handled succesfully, but no response data
+-     *         positive value success, data length of response
+-     * @hide
+-     * @deprecated OEM needs a vendor-extension hal and their apps should use that instead
+-     */
+-    @Deprecated
+-    public int invokeOemRilRequestRaw(byte[] oemReq, byte[] oemResp) {
+-        try {
+-            ITelephony telephony = getITelephony();
+-            if (telephony != null)
+-                return telephony.invokeOemRilRequestRaw(oemReq, oemResp);
+-        } catch (RemoteException ex) {
+-        } catch (NullPointerException ex) {
+-        }
+-        return -1;
+-    }
+-
+     /** @hide */
+     @SystemApi
+     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
+diff --git a/telephony/java/com/android/internal/telephony/IPhoneStateListener.aidl b/telephony/java/com/android/internal/telephony/IPhoneStateListener.aidl
+index e9c5461..ac16139 100644
+--- a/telephony/java/com/android/internal/telephony/IPhoneStateListener.aidl
++++ b/telephony/java/com/android/internal/telephony/IPhoneStateListener.aidl
+@@ -45,7 +45,6 @@ oneway interface IPhoneStateListener {
+     void onVoLteServiceStateChanged(in VoLteServiceState lteState);
+     void onVoiceActivationStateChanged(int activationState);
+     void onDataActivationStateChanged(int activationState);
+-    void onOemHookRawEvent(in byte[] rawData);
+     void onCarrierNetworkChange(in boolean active);
+ }
+ 
+diff --git a/telephony/java/com/android/internal/telephony/ITelephony.aidl b/telephony/java/com/android/internal/telephony/ITelephony.aidl
+index 2ac11b5..3cc9bde 100644
+--- a/telephony/java/com/android/internal/telephony/ITelephony.aidl
++++ b/telephony/java/com/android/internal/telephony/ITelephony.aidl
+@@ -1000,17 +1000,6 @@ interface ITelephony {
+             in List<String> cdmaNonRoamingList);
+ 
+     /**
+-     * Returns the result and response from RIL for oem request
+-     *
+-     * @param oemReq the data is sent to ril.
+-     * @param oemResp the respose data from RIL.
+-     * @return negative value request was not handled or get error
+-     *         0 request was handled succesfully, but no response data
+-     *         positive value success, data length of response
+-     */
+-    int invokeOemRilRequestRaw(in byte[] oemReq, out byte[] oemResp);
+-
+-    /**
+      * Check if any mobile Radios need to be shutdown.
+      *
+      * @return true is any mobile radio needs to be shutdown
+diff --git a/telephony/java/com/android/internal/telephony/ITelephonyRegistry.aidl b/telephony/java/com/android/internal/telephony/ITelephonyRegistry.aidl
+index 2c2206c..75d8f3f 100644
+--- a/telephony/java/com/android/internal/telephony/ITelephonyRegistry.aidl
++++ b/telephony/java/com/android/internal/telephony/ITelephonyRegistry.aidl
+@@ -67,7 +67,6 @@ interface ITelephonyRegistry {
+     void notifyVoLteServiceStateChanged(in VoLteServiceState lteState);
+     void notifySimActivationStateChangedForPhoneId(in int phoneId, in int subId,
+             int activationState, int activationType);
+-    void notifyOemHookRawEventForSubscriber(in int subId, in byte[] rawData);
+     void notifySubscriptionInfoChanged();
+     void notifyCarrierNetworkChange(in boolean active);
+ }
+-- 
+2.7.4
+

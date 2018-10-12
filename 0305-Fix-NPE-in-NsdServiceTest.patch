@@ -1,0 +1,36 @@
+From d9e551957b6b18b5260149f291101146de68aa0e Mon Sep 17 00:00:00 2001
+From: Hugo Benichi <hugobenichi@google.com>
+Date: Tue, 26 Sep 2017 14:51:11 +0900
+Subject: [PATCH 0305/1018] Fix NPE in NsdServiceTest
+
+Continuous test dashboards report that quit() can crash sometimes
+due to mThread being null.
+
+This patch adds a null guard in tearDown().
+
+Bug: 32561414
+Test: runtest frameworks-net
+Change-Id: If66fb47e31e77d25b4741a786f12eb78f0b9102e
+---
+ tests/net/java/com/android/server/NsdServiceTest.java | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/tests/net/java/com/android/server/NsdServiceTest.java b/tests/net/java/com/android/server/NsdServiceTest.java
+index 2e49c98..b88c784 100644
+--- a/tests/net/java/com/android/server/NsdServiceTest.java
++++ b/tests/net/java/com/android/server/NsdServiceTest.java
+@@ -77,7 +77,10 @@ public class NsdServiceTest {
+ 
+     @After
+     public void tearDown() throws Exception {
+-        mThread.quit();
++        if (mThread != null) {
++            mThread.quit();
++            mThread = null;
++        }
+     }
+ 
+     @Test
+-- 
+2.7.4
+

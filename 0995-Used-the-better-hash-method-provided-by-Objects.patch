@@ -1,0 +1,47 @@
+From 059aa39fab52971fd7a31f45f2965d43896850c5 Mon Sep 17 00:00:00 2001
+From: Jack Yu <jackyu@google.com>
+Date: Tue, 30 Jan 2018 12:02:27 -0800
+Subject: [PATCH 0995/1018] Used the better hash method provided by Objects
+
+Test: Unit tests
+Bug: 64132030
+Change-Id: Ib0fa616b28df97caf5457fd9069fbd76a80b17cc
+---
+ .../java/android/telephony/data/DataCallResponse.java      | 14 +++-----------
+ 1 file changed, 3 insertions(+), 11 deletions(-)
+
+diff --git a/telephony/java/android/telephony/data/DataCallResponse.java b/telephony/java/android/telephony/data/DataCallResponse.java
+index ef3a183..25f5133 100644
+--- a/telephony/java/android/telephony/data/DataCallResponse.java
++++ b/telephony/java/android/telephony/data/DataCallResponse.java
+@@ -27,6 +27,7 @@ import android.os.Parcelable;
+ import java.net.InetAddress;
+ import java.util.ArrayList;
+ import java.util.List;
++import java.util.Objects;
+ 
+ /**
+  * Description of the response of a setup data call connection request.
+@@ -220,17 +221,8 @@ public final class DataCallResponse implements Parcelable {
+ 
+     @Override
+     public int hashCode() {
+-        return mStatus * 31
+-                + mSuggestedRetryTime * 37
+-                + mCid * 41
+-                + mActive * 43
+-                + mType.hashCode() * 47
+-                + mIfname.hashCode() * 53
+-                + mAddresses.hashCode() * 59
+-                + mDnses.hashCode() * 61
+-                + mGateways.hashCode() * 67
+-                + mPcscfs.hashCode() * 71
+-                + mMtu * 73;
++        return Objects.hash(mStatus, mSuggestedRetryTime, mCid, mActive, mType, mIfname, mAddresses,
++                mDnses, mGateways, mPcscfs, mMtu);
+     }
+ 
+     @Override
+-- 
+2.7.4
+

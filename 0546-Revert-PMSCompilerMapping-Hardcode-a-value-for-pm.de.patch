@@ -1,0 +1,41 @@
+From 5583adf1bc2513bbf0cdf2714da6ba5d71731e7c Mon Sep 17 00:00:00 2001
+From: Andreas Gampe <agampe@google.com>
+Date: Wed, 8 Nov 2017 16:40:12 +0000
+Subject: [PATCH 0546/1018] Revert "PMSCompilerMapping: Hardcode a value for
+ pm.dexopt.inactive"
+
+This reverts commit 84bf6b809d5b1d80137f1653ab2346ebe0b08ca6.
+
+Reason for revert: ART default properties are now in /system.
+
+Bug: 68755013
+Change-Id: I8f13fbb3afe91da54afafbafc758df4e194def11
+---
+ .../server/pm/PackageManagerServiceCompilerMapping.java       | 11 +----------
+ 1 file changed, 1 insertion(+), 10 deletions(-)
+
+diff --git a/services/core/java/com/android/server/pm/PackageManagerServiceCompilerMapping.java b/services/core/java/com/android/server/pm/PackageManagerServiceCompilerMapping.java
+index 0a9480b..1a97a72 100644
+--- a/services/core/java/com/android/server/pm/PackageManagerServiceCompilerMapping.java
++++ b/services/core/java/com/android/server/pm/PackageManagerServiceCompilerMapping.java
+@@ -47,16 +47,7 @@ public class PackageManagerServiceCompilerMapping {
+     // Load the property for the given reason and check for validity. This will throw an
+     // exception in case the reason or value are invalid.
+     private static String getAndCheckValidity(int reason) {
+-        String sysPropName = getSystemPropertyName(reason);
+-        String sysPropValue;
+-        // TODO: This is a temporary hack to keep marlin booting on aosp/master while we
+-        // figure out how to deal with these system properties that currently appear on
+-        // vendor.
+-        if ("pm.dexopt.inactive".equals(sysPropName)) {
+-            sysPropValue = "verify";
+-        } else {
+-            sysPropValue = SystemProperties.get(sysPropName);
+-        }
++        String sysPropValue = SystemProperties.get(getSystemPropertyName(reason));
+         if (sysPropValue == null || sysPropValue.isEmpty() ||
+                 !DexFile.isValidCompilerFilter(sysPropValue)) {
+             throw new IllegalStateException("Value \"" + sysPropValue +"\" not valid "
+-- 
+2.7.4
+

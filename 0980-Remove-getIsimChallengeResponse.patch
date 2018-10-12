@@ -1,0 +1,72 @@
+From 0c9937cb5c10e3c17f6eb82b1a247adcc9345fc9 Mon Sep 17 00:00:00 2001
+From: Nathan Harold <nharold@google.com>
+Date: Mon, 29 Jan 2018 13:30:58 -0800
+Subject: [PATCH 0980/1018] Remove getIsimChallengeResponse
+
+Remove the obsolete getIsimChallengeResponse.
+Anybody calling this method should use
+getIccSimChallengeResponse instead.
+
+Bug: 27954896
+Test: compilation
+Change-Id: I636825a448992e06dc11d4cd58dee750c38b2c5e
+---
+ .../java/android/telephony/TelephonyManager.java   | 22 ----------------------
+ .../android/internal/telephony/IPhoneSubInfo.aidl  |  8 --------
+ 2 files changed, 30 deletions(-)
+
+diff --git a/telephony/java/android/telephony/TelephonyManager.java b/telephony/java/android/telephony/TelephonyManager.java
+index ada697f..ba4c362 100644
+--- a/telephony/java/android/telephony/TelephonyManager.java
++++ b/telephony/java/android/telephony/TelephonyManager.java
+@@ -4768,28 +4768,6 @@ public class TelephonyManager {
+         }
+     }
+ 
+-    /**
+-     * Returns the response of ISIM Authetification through RIL.
+-     * Returns null if the Authentification hasn't been successed or isn't present iphonesubinfo.
+-     * @return the response of ISIM Authetification, or null if not available
+-     * @hide
+-     * @deprecated
+-     * @see getIccAuthentication with appType=PhoneConstants.APPTYPE_ISIM
+-     */
+-    public String getIsimChallengeResponse(String nonce){
+-        try {
+-            IPhoneSubInfo info = getSubscriberInfo();
+-            if (info == null)
+-                return null;
+-            return info.getIsimChallengeResponse(nonce);
+-        } catch (RemoteException ex) {
+-            return null;
+-        } catch (NullPointerException ex) {
+-            // This could happen before phone restarts due to crashing
+-            return null;
+-        }
+-    }
+-
+     // ICC SIM Application Types
+     /** UICC application type is SIM */
+     public static final int APPTYPE_SIM = PhoneConstants.APPTYPE_SIM;
+diff --git a/telephony/java/com/android/internal/telephony/IPhoneSubInfo.aidl b/telephony/java/com/android/internal/telephony/IPhoneSubInfo.aidl
+index 0f31821..303a068 100644
+--- a/telephony/java/com/android/internal/telephony/IPhoneSubInfo.aidl
++++ b/telephony/java/com/android/internal/telephony/IPhoneSubInfo.aidl
+@@ -195,14 +195,6 @@ interface IPhoneSubInfo {
+     String[] getIsimPcscf(int subId);
+ 
+     /**
+-     * TODO: Deprecate and remove this interface. Superceded by getIccsimChallengeResponse.
+-     * Returns the response of ISIM Authetification through RIL.
+-     * @return the response of ISIM Authetification, or null if
+-     *     the Authentification hasn't been successed or isn't present iphonesubinfo.
+-     */
+-    String getIsimChallengeResponse(String nonce);
+-
+-    /**
+      * Returns the response of the SIM application on the UICC to authentication
+      * challenge/response algorithm. The data string and challenge response are
+      * Base64 encoded Strings.
+-- 
+2.7.4
+

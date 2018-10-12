@@ -1,0 +1,60 @@
+From 604bae849dcee0f5509f07e13657d22156618772 Mon Sep 17 00:00:00 2001
+From: Andreas Gampe <agampe@google.com>
+Date: Wed, 27 Sep 2017 11:57:27 -0700
+Subject: [PATCH 0308/1018] Frameworks: Move Log holder to be preloaded
+
+To avoid issues with late initialization, let the holder be
+initialized in the zygote.
+
+(cherry picked from commit 61a3e8c23a7c62c389433113802a0d74f4ab53cf)
+
+Bug: 65927416
+Test: m
+Merged-In: I6f454df46d4c64d295e1f2510793d5087b74fb74
+Change-Id: I6f454df46d4c64d295e1f2510793d5087b74fb74
+---
+ core/java/android/util/Log.java | 6 +++---
+ preloaded-classes               | 1 +
+ 2 files changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/core/java/android/util/Log.java b/core/java/android/util/Log.java
+index 951aa8d..e01a1a6 100644
+--- a/core/java/android/util/Log.java
++++ b/core/java/android/util/Log.java
+@@ -391,7 +391,7 @@ public final class Log {
+         // and the length of the tag.
+         // Note: we implicitly accept possible truncation for Modified-UTF8 differences. It
+         //       is too expensive to compute that ahead of time.
+-        int bufferSize = NoPreloadHolder.LOGGER_ENTRY_MAX_PAYLOAD  // Base.
++        int bufferSize = PreloadHolder.LOGGER_ENTRY_MAX_PAYLOAD    // Base.
+                 - 2                                                // Two terminators.
+                 - (tag != null ? tag.length() : 0)                 // Tag length.
+                 - 32;                                              // Some slack.
+@@ -428,10 +428,10 @@ public final class Log {
+     }
+ 
+     /**
+-     * NoPreloadHelper class. Caches the LOGGER_ENTRY_MAX_PAYLOAD value to avoid
++     * PreloadHelper class. Caches the LOGGER_ENTRY_MAX_PAYLOAD value to avoid
+      * a JNI call during logging.
+      */
+-    static class NoPreloadHolder {
++    static class PreloadHolder {
+         public final static int LOGGER_ENTRY_MAX_PAYLOAD =
+                 logger_entry_max_payload_native();
+     }
+diff --git a/preloaded-classes b/preloaded-classes
+index c1896aa..8233b03 100644
+--- a/preloaded-classes
++++ b/preloaded-classes
+@@ -2286,6 +2286,7 @@ android.util.IntProperty
+ android.util.Log
+ android.util.Log$1
+ android.util.Log$ImmediateLogWriter
++android.util.Log$PreloadHolder
+ android.util.Log$TerribleFailure
+ android.util.Log$TerribleFailureHandler
+ android.util.LogPrinter
+-- 
+2.7.4
+

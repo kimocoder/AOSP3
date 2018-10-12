@@ -1,0 +1,1148 @@
+From d3eac266b02399a8a822517e844c05585879221a Mon Sep 17 00:00:00 2001
+From: Dan Willemsen <dwillemsen@google.com>
+Date: Fri, 8 Sep 2017 22:47:47 -0700
+Subject: [PATCH 0230/1018] Convert host tools to Android.bp
+
+See build/soong/README.md for more information.
+
+Test: m libinstrumentation interrupter accessorychat accessorytest bit obbtool pbkdf2gen libsplit-select_tests split-select protoc-gen-javastream validatekeymaps libaapt_tests aapt
+Test: mmma frameworks/base
+Test: out/host/linux-x86/nativetest64/libaapt_tests/libaapt_tests
+Test: out/host/linux-x86/nativetest64/libsplit-select_tests/libsplit-select_tests
+Change-Id: I93cf24d4b232353a52d53be8ed85781b8f4a3877
+---
+ Android.bp                                         |   1 +
+ cmds/am/Android.bp                                 |  11 ++
+ cmds/am/Android.mk                                 |  11 --
+ cmds/interrupter/Android.bp                        |  11 ++
+ cmds/interrupter/Android.mk                        |  23 -----
+ libs/usb/Android.bp                                |   1 +
+ libs/usb/tests/AccessoryChat/Android.bp            |   1 +
+ .../tests/AccessoryChat/accessorychat/Android.bp   |  30 ++++++
+ .../tests/AccessoryChat/accessorychat/Android.mk   |  35 -------
+ libs/usb/tests/accessorytest/Android.bp            |  28 +++++
+ libs/usb/tests/accessorytest/Android.mk            |  25 -----
+ libs/usb/tests/accessorytest/accessory.h           |   2 +-
+ libs/usb/tests/accessorytest/hid.c                 |   2 +-
+ libs/usb/tests/accessorytest/usb.c                 |   2 +-
+ tools/aapt/Android.bp                              | 115 +++++++++++++++++++++
+ tools/aapt/Android.mk                              |  62 +----------
+ tools/bit/Android.bp                               |  40 +++++++
+ tools/bit/Android.mk                               |  44 --------
+ tools/bit/adb.h                                    |   2 +-
+ tools/obbtool/Android.bp                           |  51 +++++++++
+ tools/obbtool/Android.mk                           |  47 ---------
+ tools/split-select/Android.bp                      | 108 +++++++++++++++++++
+ tools/split-select/Android.mk                      | 105 -------------------
+ tools/streaming_proto/Android.bp                   |  29 ++++++
+ tools/streaming_proto/Android.mk                   |  13 ---
+ tools/validatekeymaps/Android.bp                   |  30 ++++++
+ tools/validatekeymaps/Android.mk                   |  33 ------
+ 27 files changed, 461 insertions(+), 401 deletions(-)
+ create mode 100644 cmds/am/Android.bp
+ create mode 100644 cmds/interrupter/Android.bp
+ delete mode 100644 cmds/interrupter/Android.mk
+ create mode 100644 libs/usb/Android.bp
+ create mode 100644 libs/usb/tests/AccessoryChat/Android.bp
+ create mode 100644 libs/usb/tests/AccessoryChat/accessorychat/Android.bp
+ delete mode 100644 libs/usb/tests/AccessoryChat/accessorychat/Android.mk
+ create mode 100644 libs/usb/tests/accessorytest/Android.bp
+ delete mode 100644 libs/usb/tests/accessorytest/Android.mk
+ create mode 100644 tools/aapt/Android.bp
+ create mode 100644 tools/bit/Android.bp
+ delete mode 100644 tools/bit/Android.mk
+ create mode 100644 tools/obbtool/Android.bp
+ delete mode 100644 tools/obbtool/Android.mk
+ create mode 100644 tools/split-select/Android.bp
+ delete mode 100644 tools/split-select/Android.mk
+ create mode 100644 tools/streaming_proto/Android.bp
+ create mode 100644 tools/validatekeymaps/Android.bp
+ delete mode 100644 tools/validatekeymaps/Android.mk
+
+diff --git a/Android.bp b/Android.bp
+index 9e8c384..6b61467 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -51,6 +51,7 @@ cc_library {
+ }
+ 
+ subdirs = [
++    "cmds/*",
+     "core/jni",
+     "libs/*",
+     "media/*",
+diff --git a/cmds/am/Android.bp b/cmds/am/Android.bp
+new file mode 100644
+index 0000000..7eb4edf
+--- /dev/null
++++ b/cmds/am/Android.bp
+@@ -0,0 +1,11 @@
++// Copyright 2008 The Android Open Source Project
++//
++
++cc_library_host_static {
++    name: "libinstrumentation",
++    srcs: ["**/*.proto"],
++    proto: {
++        type: "full",
++        export_proto_headers: true,
++    },
++}
+diff --git a/cmds/am/Android.mk b/cmds/am/Android.mk
+index 5586dd4..9411c32 100644
+--- a/cmds/am/Android.mk
++++ b/cmds/am/Android.mk
+@@ -16,14 +16,3 @@ LOCAL_SRC_FILES := am
+ LOCAL_MODULE_CLASS := EXECUTABLES
+ LOCAL_MODULE_TAGS := optional
+ include $(BUILD_PREBUILT)
+-
+-
+-include $(CLEAR_VARS)
+-LOCAL_SRC_FILES := \
+-    $(call all-proto-files-under, proto)
+-LOCAL_MODULE := libinstrumentation
+-LOCAL_PROTOC_OPTIMIZE_TYPE := full
+-LOCAL_EXPORT_C_INCLUDE_DIRS := \
+-    $(call intermediates-dir-for,STATIC_LIBRARIES,libinstrumentation,HOST,,,)/proto/$(LOCAL_PATH)/proto
+-include $(BUILD_HOST_STATIC_LIBRARY)
+-
+diff --git a/cmds/interrupter/Android.bp b/cmds/interrupter/Android.bp
+new file mode 100644
+index 0000000..d68e7fe
+--- /dev/null
++++ b/cmds/interrupter/Android.bp
+@@ -0,0 +1,11 @@
++cc_library_shared {
++    name: "interrupter",
++    host_supported: true,
++    srcs: ["interrupter.c"],
++    cflags: [
++        "-Wall",
++        "-Werror",
++        "-Wunused",
++        "-Wunreachable-code",
++    ],
++}
+diff --git a/cmds/interrupter/Android.mk b/cmds/interrupter/Android.mk
+deleted file mode 100644
+index 97a96bf..0000000
+--- a/cmds/interrupter/Android.mk
++++ /dev/null
+@@ -1,23 +0,0 @@
+-LOCAL_PATH := $(call my-dir)
+-
+-include $(CLEAR_VARS)
+-
+-LOCAL_SRC_FILES := \
+-    interrupter.c
+-LOCAL_MODULE := interrupter
+-LOCAL_MODULE_TAGS := eng tests
+-LOCAL_LDFLAGS := -ldl
+-LOCAL_CFLAGS := -Wall -Werror -Wunused -Wunreachable-code
+-
+-include $(BUILD_SHARED_LIBRARY)
+-
+-include $(CLEAR_VARS)
+-
+-LOCAL_SRC_FILES := \
+-    interrupter.c
+-LOCAL_MODULE := interrupter
+-LOCAL_MODULE_TAGS := eng tests
+-LOCAL_LDFLAGS := -ldl
+-LOCAL_CFLAGS := -Wall -Werror -Wunused -Wunreachable-code
+-
+-include $(BUILD_HOST_SHARED_LIBRARY)
+diff --git a/libs/usb/Android.bp b/libs/usb/Android.bp
+new file mode 100644
+index 0000000..b8f2904
+--- /dev/null
++++ b/libs/usb/Android.bp
+@@ -0,0 +1 @@
++subdirs = ["tests/*"]
+diff --git a/libs/usb/tests/AccessoryChat/Android.bp b/libs/usb/tests/AccessoryChat/Android.bp
+new file mode 100644
+index 0000000..4af6274
+--- /dev/null
++++ b/libs/usb/tests/AccessoryChat/Android.bp
+@@ -0,0 +1 @@
++subdirs = ["accessorychat"]
+diff --git a/libs/usb/tests/AccessoryChat/accessorychat/Android.bp b/libs/usb/tests/AccessoryChat/accessorychat/Android.bp
+new file mode 100644
+index 0000000..5613745
+--- /dev/null
++++ b/libs/usb/tests/AccessoryChat/accessorychat/Android.bp
+@@ -0,0 +1,30 @@
++cc_binary {
++    name: "accessorychat",
++    host_supported: true,
++
++    srcs: ["accessorychat.c"],
++    cflags: [
++        "-Werror",
++        "-Wno-unused-parameter",
++    ],
++
++    target: {
++        android: {
++            shared_libs: [
++                "libusbhost",
++                "libcutils",
++            ],
++        },
++        host: {
++            static_libs: [
++                "libusbhost",
++                "libcutils",
++            ],
++
++            cflags: ["-O0"],
++        },
++        darwin: {
++            enabled: false,
++        },
++    },
++}
+diff --git a/libs/usb/tests/AccessoryChat/accessorychat/Android.mk b/libs/usb/tests/AccessoryChat/accessorychat/Android.mk
+deleted file mode 100644
+index 51f2111..0000000
+--- a/libs/usb/tests/AccessoryChat/accessorychat/Android.mk
++++ /dev/null
+@@ -1,35 +0,0 @@
+-LOCAL_PATH:= $(call my-dir)
+-
+-# Build for Linux (desktop) host
+-ifeq ($(HOST_OS),linux)
+-
+-include $(CLEAR_VARS)
+-LOCAL_ADDITIONAL_DEPENDENCIES := $(LOCAL_PATH)/Android.mk
+-
+-LOCAL_MODULE_TAGS := optional
+-
+-LOCAL_SRC_FILES := accessorychat.c
+-
+-LOCAL_MODULE := accessorychat
+-
+-LOCAL_STATIC_LIBRARIES := libusbhost libcutils
+-LOCAL_LDLIBS += -lpthread
+-LOCAL_CFLAGS := -g -O0
+-
+-include $(BUILD_HOST_EXECUTABLE)
+-
+-endif
+-
+-# Build for device
+-include $(CLEAR_VARS)
+-LOCAL_ADDITIONAL_DEPENDENCIES := $(LOCAL_PATH)/Android.mk
+-
+-LOCAL_MODULE_TAGS := optional
+-
+-LOCAL_SRC_FILES := accessorychat.c
+-
+-LOCAL_MODULE := accessorychat
+-
+-LOCAL_SHARED_LIBRARIES := libusbhost libcutils
+-
+-include $(BUILD_EXECUTABLE)
+diff --git a/libs/usb/tests/accessorytest/Android.bp b/libs/usb/tests/accessorytest/Android.bp
+new file mode 100644
+index 0000000..c6340e3
+--- /dev/null
++++ b/libs/usb/tests/accessorytest/Android.bp
+@@ -0,0 +1,28 @@
++cc_binary_host {
++    name: "accessorytest",
++
++    srcs: [
++        "accessory.c",
++        "audio.c",
++        "hid.c",
++        "usb.c",
++    ],
++
++    static_libs: [
++        "libusbhost",
++        "libcutils",
++        "libtinyalsa",
++    ],
++    cflags: [
++        "-O0",
++        "-Wno-unused-parameter",
++        "-Werror",
++    ],
++
++    target: {
++        darwin: {
++            // Build for Linux host only
++            enabled: false,
++        },
++    },
++}
+diff --git a/libs/usb/tests/accessorytest/Android.mk b/libs/usb/tests/accessorytest/Android.mk
+deleted file mode 100644
+index 6d9a946..0000000
+--- a/libs/usb/tests/accessorytest/Android.mk
++++ /dev/null
+@@ -1,25 +0,0 @@
+-LOCAL_PATH:= $(call my-dir)
+-
+-# Build for Linux host only
+-ifeq ($(HOST_OS),linux)
+-
+-include $(CLEAR_VARS)
+-
+-LOCAL_MODULE_TAGS := optional
+-
+-LOCAL_SRC_FILES :=  accessory.c \
+-                    audio.c     \
+-                    hid.c       \
+-                    usb.c
+-
+-LOCAL_C_INCLUDES += external/tinyalsa/include
+-
+-LOCAL_MODULE := accessorytest
+-
+-LOCAL_STATIC_LIBRARIES := libusbhost libcutils libtinyalsa
+-LOCAL_LDLIBS += -lpthread
+-LOCAL_CFLAGS := -g -O0
+-
+-include $(BUILD_HOST_EXECUTABLE)
+-
+-endif
+diff --git a/libs/usb/tests/accessorytest/accessory.h b/libs/usb/tests/accessorytest/accessory.h
+index 55c4550..e86986e 100644
+--- a/libs/usb/tests/accessorytest/accessory.h
++++ b/libs/usb/tests/accessorytest/accessory.h
+@@ -19,7 +19,7 @@
+ 
+ int init_audio(unsigned int ic, unsigned int id, unsigned int oc, unsigned int od);
+ void init_hid();
+-void usb_run(int enable_accessory);
++void usb_run(uintptr_t enable_accessory);
+ 
+ struct usb_device* usb_wait_for_device();
+ 
+diff --git a/libs/usb/tests/accessorytest/hid.c b/libs/usb/tests/accessorytest/hid.c
+index b70d678..283755d 100644
+--- a/libs/usb/tests/accessorytest/hid.c
++++ b/libs/usb/tests/accessorytest/hid.c
+@@ -139,7 +139,7 @@ static void open_hid(const char* name)
+ 
+     fprintf(stderr, "opened /dev/%s\n", name);
+     pthread_t th;
+-    pthread_create(&th, NULL, hid_thread, (void *)fd);
++    pthread_create(&th, NULL, hid_thread, (void *)(uintptr_t)fd);
+ }
+ 
+ static void* inotify_thread(void* arg)
+diff --git a/libs/usb/tests/accessorytest/usb.c b/libs/usb/tests/accessorytest/usb.c
+index ac72b35..1a161ad 100644
+--- a/libs/usb/tests/accessorytest/usb.c
++++ b/libs/usb/tests/accessorytest/usb.c
+@@ -219,7 +219,7 @@ struct usb_device* usb_wait_for_device() {
+     return device;
+ }
+ 
+-void usb_run(int enable_accessory) {
++void usb_run(uintptr_t enable_accessory) {
+     struct usb_host_context* context = usb_host_init();
+ 
+     usb_host_run(context, usb_device_added, usb_device_removed, NULL, (void *)enable_accessory);
+diff --git a/tools/aapt/Android.bp b/tools/aapt/Android.bp
+new file mode 100644
+index 0000000..e26c9c3
+--- /dev/null
++++ b/tools/aapt/Android.bp
+@@ -0,0 +1,115 @@
++//
++// Copyright (C) 2014 The Android Open Source Project
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//      http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++//
++
++// ==========================================================
++// Setup some common variables for the different build
++// targets here.
++// ==========================================================
++
++cc_defaults {
++    name: "aapt_defaults",
++
++    static_libs: [
++        "libandroidfw",
++        "libpng",
++        "libutils",
++        "liblog",
++        "libcutils",
++        "libexpat",
++        "libziparchive",
++        "libbase",
++        "libz",
++    ],
++    group_static_libs: true,
++
++    cflags: [
++        "-Wall",
++        "-Werror",
++    ],
++
++    target: {
++        windows: {
++            enabled: true,
++        },
++    },
++
++    // This tool is prebuilt if we're doing an app-only build.
++    product_variables: {
++        pdk: {
++            enabled: false,
++        },
++        unbundled_build: {
++            enabled: false,
++        },
++    },
++}
++
++// ==========================================================
++// Build the host static library: libaapt
++// ==========================================================
++cc_library_host_static {
++    name: "libaapt",
++    defaults: ["aapt_defaults"],
++    target: {
++        darwin: {
++            cflags: ["-D_DARWIN_UNLIMITED_STREAMS"],
++        },
++    },
++    cflags: [
++        "-Wno-format-y2k",
++        "-DSTATIC_ANDROIDFW_FOR_TOOLS",
++    ],
++
++    srcs: [
++        "AaptAssets.cpp",
++        "AaptConfig.cpp",
++        "AaptUtil.cpp",
++        "AaptXml.cpp",
++        "ApkBuilder.cpp",
++        "Command.cpp",
++        "CrunchCache.cpp",
++        "FileFinder.cpp",
++        "Images.cpp",
++        "Package.cpp",
++        "pseudolocalize.cpp",
++        "Resource.cpp",
++        "ResourceFilter.cpp",
++        "ResourceIdCache.cpp",
++        "ResourceTable.cpp",
++        "SourcePos.cpp",
++        "StringPool.cpp",
++        "WorkQueue.cpp",
++        "XMLNode.cpp",
++        "ZipEntry.cpp",
++        "ZipFile.cpp",
++    ],
++}
++
++// ==========================================================
++// Build the host tests: libaapt_tests
++// ==========================================================
++cc_test_host {
++    name: "libaapt_tests",
++    defaults: ["aapt_defaults"],
++    srcs: [
++        "tests/AaptConfig_test.cpp",
++        "tests/AaptGroupEntry_test.cpp",
++        "tests/Pseudolocales_test.cpp",
++        "tests/ResourceFilter_test.cpp",
++        "tests/ResourceTable_test.cpp",
++    ],
++    static_libs: ["libaapt"],
++}
+diff --git a/tools/aapt/Android.mk b/tools/aapt/Android.mk
+index e74a3df..7bcf631 100644
+--- a/tools/aapt/Android.mk
++++ b/tools/aapt/Android.mk
+@@ -14,7 +14,6 @@
+ # limitations under the License.
+ #
+ 
+-# This tool is prebuilt if we're doing an app-only build.
+ ifeq ($(TARGET_BUILD_APPS)$(filter true,$(TARGET_BUILD_PDK)),)
+ 
+ # ==========================================================
+@@ -23,37 +22,6 @@ ifeq ($(TARGET_BUILD_APPS)$(filter true,$(TARGET_BUILD_PDK)),)
+ # ==========================================================
+ LOCAL_PATH:= $(call my-dir)
+ 
+-aaptMain := Main.cpp
+-aaptSources := \
+-    AaptAssets.cpp \
+-    AaptConfig.cpp \
+-    AaptUtil.cpp \
+-    AaptXml.cpp \
+-    ApkBuilder.cpp \
+-    Command.cpp \
+-    CrunchCache.cpp \
+-    FileFinder.cpp \
+-    Images.cpp \
+-    Package.cpp \
+-    pseudolocalize.cpp \
+-    Resource.cpp \
+-    ResourceFilter.cpp \
+-    ResourceIdCache.cpp \
+-    ResourceTable.cpp \
+-    SourcePos.cpp \
+-    StringPool.cpp \
+-    WorkQueue.cpp \
+-    XMLNode.cpp \
+-    ZipEntry.cpp \
+-    ZipFile.cpp
+-
+-aaptTests := \
+-    tests/AaptConfig_test.cpp \
+-    tests/AaptGroupEntry_test.cpp \
+-    tests/Pseudolocales_test.cpp \
+-    tests/ResourceFilter_test.cpp \
+-    tests/ResourceTable_test.cpp
+-
+ aaptHostStaticLibs := \
+     libandroidfw \
+     libpng \
+@@ -68,20 +36,6 @@ aaptHostStaticLibs := \
+ aaptCFlags := -Wall -Werror
+ 
+ # ==========================================================
+-# Build the host static library: libaapt
+-# ==========================================================
+-include $(CLEAR_VARS)
+-
+-LOCAL_MODULE := libaapt
+-LOCAL_MODULE_HOST_OS := darwin linux windows
+-LOCAL_CFLAGS := -Wno-format-y2k -DSTATIC_ANDROIDFW_FOR_TOOLS $(aaptCFlags)
+-LOCAL_CFLAGS_darwin := -D_DARWIN_UNLIMITED_STREAMS
+-LOCAL_SRC_FILES := $(aaptSources)
+-LOCAL_STATIC_LIBRARIES := $(aaptHostStaticLibs)
+-
+-include $(BUILD_HOST_STATIC_LIBRARY)
+-
+-# ==========================================================
+ # Build the host executable: aapt
+ # ==========================================================
+ include $(CLEAR_VARS)
+@@ -89,23 +43,9 @@ include $(CLEAR_VARS)
+ LOCAL_MODULE := aapt
+ LOCAL_MODULE_HOST_OS := darwin linux windows
+ LOCAL_CFLAGS := -DAAPT_VERSION=\"$(BUILD_NUMBER_FROM_FILE)\" $(aaptCFlags)
+-LOCAL_SRC_FILES := $(aaptMain)
++LOCAL_SRC_FILES := Main.cpp
+ LOCAL_STATIC_LIBRARIES := libaapt $(aaptHostStaticLibs)
+ 
+ include $(BUILD_HOST_EXECUTABLE)
+ 
+-
+-# ==========================================================
+-# Build the host tests: libaapt_tests
+-# ==========================================================
+-include $(CLEAR_VARS)
+-
+-LOCAL_MODULE := libaapt_tests
+-LOCAL_CFLAGS := $(aaptCFlags)
+-LOCAL_SRC_FILES := $(aaptTests)
+-LOCAL_STATIC_LIBRARIES := libaapt $(aaptHostStaticLibs)
+-
+-include $(BUILD_HOST_NATIVE_TEST)
+-
+-
+ endif # No TARGET_BUILD_APPS or TARGET_BUILD_PDK
+diff --git a/tools/bit/Android.bp b/tools/bit/Android.bp
+new file mode 100644
+index 0000000..258e9b5
+--- /dev/null
++++ b/tools/bit/Android.bp
+@@ -0,0 +1,40 @@
++//
++// Copyright (C) 2015 The Android Open Source Project
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//      http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++//
++
++// ==========================================================
++// Build the host executable: bit
++// ==========================================================
++cc_binary_host {
++    name: "bit",
++
++    srcs: [
++        "aapt.cpp",
++        "adb.cpp",
++        "command.cpp",
++        "main.cpp",
++        "make.cpp",
++        "print.cpp",
++        "util.cpp",
++    ],
++
++    static_libs: [
++        "libexpat",
++        "libinstrumentation",
++        "libjsoncpp",
++    ],
++
++    shared_libs: ["libprotobuf-cpp-full"],
++}
+diff --git a/tools/bit/Android.mk b/tools/bit/Android.mk
+deleted file mode 100644
+index 57f46d4..0000000
+--- a/tools/bit/Android.mk
++++ /dev/null
+@@ -1,44 +0,0 @@
+-#
+-# Copyright (C) 2015 The Android Open Source Project
+-#
+-# Licensed under the Apache License, Version 2.0 (the "License");
+-# you may not use this file except in compliance with the License.
+-# You may obtain a copy of the License at
+-#
+-#      http://www.apache.org/licenses/LICENSE-2.0
+-#
+-# Unless required by applicable law or agreed to in writing, software
+-# distributed under the License is distributed on an "AS IS" BASIS,
+-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-# See the License for the specific language governing permissions and
+-# limitations under the License.
+-#
+-LOCAL_PATH:= $(call my-dir)
+-
+-# ==========================================================
+-# Build the host executable: protoc-gen-javastream
+-# ==========================================================
+-include $(CLEAR_VARS)
+-
+-LOCAL_MODULE := bit
+-
+-LOCAL_MODULE_HOST_OS := linux darwin
+-
+-LOCAL_SRC_FILES := \
+-    aapt.cpp \
+-    adb.cpp \
+-    command.cpp \
+-    main.cpp \
+-    make.cpp \
+-    print.cpp \
+-    util.cpp
+-
+-LOCAL_STATIC_LIBRARIES := \
+-    libexpat \
+-    libinstrumentation \
+-    libjsoncpp
+-
+-LOCAL_SHARED_LIBRARIES := \
+-    libprotobuf-cpp-full
+-
+-include $(BUILD_HOST_EXECUTABLE)
+diff --git a/tools/bit/adb.h b/tools/bit/adb.h
+index dca80c8..f0774db 100644
+--- a/tools/bit/adb.h
++++ b/tools/bit/adb.h
+@@ -17,7 +17,7 @@
+ #ifndef ADB_H
+ #define ADB_H
+ 
+-#include "instrumentation_data.pb.h"
++#include "proto/instrumentation_data.pb.h"
+ 
+ #include <string>
+ 
+diff --git a/tools/obbtool/Android.bp b/tools/obbtool/Android.bp
+new file mode 100644
+index 0000000..f879658
+--- /dev/null
++++ b/tools/obbtool/Android.bp
+@@ -0,0 +1,51 @@
++//
++// Copyright 2010 The Android Open Source Project
++//
++// Opaque Binary Blob (OBB) Tool
++//
++
++cc_binary_host {
++    name: "obbtool",
++
++    srcs: ["Main.cpp"],
++
++    cflags: [
++        "-Wall",
++        "-Werror",
++        "-Wno-mismatched-tags",
++    ],
++
++    static_libs: [
++        "libandroidfw",
++        "libutils",
++        "libcutils",
++        "liblog",
++    ],
++
++    // This tool is prebuilt if we're doing an app-only build.
++    product_variables: {
++        unbundled_build: {
++            enabled: false,
++        },
++    },
++}
++
++//####################################################
++cc_binary_host {
++    name: "pbkdf2gen",
++
++    cflags: [
++        "-Wall",
++        "-Werror",
++        "-Wno-mismatched-tags",
++    ],
++    srcs: ["pbkdf2gen.cpp"],
++    static_libs: ["libcrypto"],
++
++    // This tool is prebuilt if we're doing an app-only build.
++    product_variables: {
++        unbundled_build: {
++            enabled: false,
++        },
++    },
++}
+diff --git a/tools/obbtool/Android.mk b/tools/obbtool/Android.mk
+deleted file mode 100644
+index 6dc306e..0000000
+--- a/tools/obbtool/Android.mk
++++ /dev/null
+@@ -1,47 +0,0 @@
+-#
+-# Copyright 2010 The Android Open Source Project
+-#
+-# Opaque Binary Blob (OBB) Tool
+-#
+-
+-# This tool is prebuilt if we're doing an app-only build.
+-ifeq ($(TARGET_BUILD_APPS),)
+-
+-LOCAL_PATH:= $(call my-dir)
+-include $(CLEAR_VARS)
+-
+-LOCAL_SRC_FILES := \
+-	Main.cpp
+-
+-LOCAL_CFLAGS := -Wall -Werror -Wno-mismatched-tags
+-
+-#LOCAL_C_INCLUDES +=
+-
+-LOCAL_STATIC_LIBRARIES := \
+-	libandroidfw \
+-	libutils \
+-	libcutils \
+-	liblog
+-
+-ifeq ($(HOST_OS),linux)
+-LOCAL_LDLIBS += -ldl -lpthread
+-endif
+-
+-LOCAL_MODULE := obbtool
+-
+-include $(BUILD_HOST_EXECUTABLE)
+-
+-#####################################################
+-include $(CLEAR_VARS)
+-
+-LOCAL_MODULE := pbkdf2gen
+-LOCAL_MODULE_TAGS := optional
+-LOCAL_CFLAGS := -Wall -Werror -Wno-mismatched-tags
+-LOCAL_SRC_FILES := pbkdf2gen.cpp
+-LOCAL_LDLIBS += -ldl
+-LOCAL_STATIC_LIBRARIES := libcrypto
+-
+-include $(BUILD_HOST_EXECUTABLE)
+-
+-#######################################################
+-endif # TARGET_BUILD_APPS
+diff --git a/tools/split-select/Android.bp b/tools/split-select/Android.bp
+new file mode 100644
+index 0000000..ee822b7
+--- /dev/null
++++ b/tools/split-select/Android.bp
+@@ -0,0 +1,108 @@
++//
++// Copyright (C) 2014 The Android Open Source Project
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//      http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++//
++
++// ==========================================================
++// Setup some common variables for the different build
++// targets here.
++// ==========================================================
++
++cc_defaults {
++    name: "split-select_defaults",
++
++    cflags: [
++        "-Wall",
++        "-Werror",
++    ],
++    include_dirs: ["frameworks/base/tools"],
++    static_libs: [
++        "libaapt",
++        "libandroidfw",
++        "libpng",
++        "libutils",
++        "liblog",
++        "libcutils",
++        "libexpat",
++        "libziparchive",
++        "libbase",
++        "libz",
++    ],
++    group_static_libs: true,
++
++    target: {
++        windows: {
++            enabled: true,
++        },
++    },
++
++    // This tool is prebuilt if we're doing an app-only build.
++    product_variables: {
++        pdk: {
++            enabled: false,
++        },
++        unbundled_build: {
++            enabled: false,
++        },
++    },
++}
++
++// ==========================================================
++// Build the host static library: libsplit-select
++// ==========================================================
++cc_library_host_static {
++    name: "libsplit-select",
++    defaults: ["split-select_defaults"],
++
++    srcs: [
++        "Abi.cpp",
++        "Grouper.cpp",
++        "Rule.cpp",
++        "RuleGenerator.cpp",
++        "SplitDescription.cpp",
++        "SplitSelector.cpp",
++    ],
++    cflags: ["-D_DARWIN_UNLIMITED_STREAMS"],
++
++}
++
++// ==========================================================
++// Build the host tests: libsplit-select_tests
++// ==========================================================
++cc_test_host {
++    name: "libsplit-select_tests",
++    defaults: ["split-select_defaults"],
++
++    srcs: [
++        "Grouper_test.cpp",
++        "Rule_test.cpp",
++        "RuleGenerator_test.cpp",
++        "SplitSelector_test.cpp",
++        "TestRules.cpp",
++    ],
++
++    static_libs: ["libsplit-select"],
++
++}
++
++// ==========================================================
++// Build the host executable: split-select
++// ==========================================================
++cc_binary_host {
++    name: "split-select",
++    defaults: ["split-select_defaults"],
++    srcs: ["Main.cpp"],
++
++    static_libs: ["libsplit-select"],
++}
+diff --git a/tools/split-select/Android.mk b/tools/split-select/Android.mk
+deleted file mode 100644
+index a21383e..0000000
+--- a/tools/split-select/Android.mk
++++ /dev/null
+@@ -1,105 +0,0 @@
+-#
+-# Copyright (C) 2014 The Android Open Source Project
+-#
+-# Licensed under the Apache License, Version 2.0 (the "License");
+-# you may not use this file except in compliance with the License.
+-# You may obtain a copy of the License at
+-#
+-#      http://www.apache.org/licenses/LICENSE-2.0
+-#
+-# Unless required by applicable law or agreed to in writing, software
+-# distributed under the License is distributed on an "AS IS" BASIS,
+-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-# See the License for the specific language governing permissions and
+-# limitations under the License.
+-#
+-
+-# This tool is prebuilt if we're doing an app-only build.
+-ifeq ($(TARGET_BUILD_APPS)$(filter true,$(TARGET_BUILD_PDK)),)
+-
+-# ==========================================================
+-# Setup some common variables for the different build
+-# targets here.
+-# ==========================================================
+-LOCAL_PATH:= $(call my-dir)
+-
+-main := Main.cpp
+-sources := \
+-    Abi.cpp \
+-    Grouper.cpp \
+-    Rule.cpp \
+-    RuleGenerator.cpp \
+-    SplitDescription.cpp \
+-    SplitSelector.cpp
+-
+-testSources := \
+-    Grouper_test.cpp \
+-    Rule_test.cpp \
+-    RuleGenerator_test.cpp \
+-    SplitSelector_test.cpp \
+-    TestRules.cpp
+-
+-cIncludes := \
+-    frameworks/base/tools
+-
+-hostStaticLibs := \
+-    libaapt \
+-    libandroidfw \
+-    libpng \
+-    libutils \
+-    liblog \
+-    libcutils \
+-    libexpat \
+-    libziparchive \
+-    libbase \
+-    libz
+-
+-cFlags := -Wall -Werror
+-
+-
+-# ==========================================================
+-# Build the host static library: libsplit-select
+-# ==========================================================
+-include $(CLEAR_VARS)
+-LOCAL_MODULE := libsplit-select
+-LOCAL_MODULE_HOST_OS := darwin linux windows
+-
+-LOCAL_SRC_FILES := $(sources)
+-LOCAL_STATIC_LIBRARIES := $(hostStaticLibs)
+-LOCAL_C_INCLUDES := $(cIncludes)
+-LOCAL_CFLAGS := $(cFlags) -D_DARWIN_UNLIMITED_STREAMS
+-
+-include $(BUILD_HOST_STATIC_LIBRARY)
+-
+-
+-# ==========================================================
+-# Build the host tests: libsplit-select_tests
+-# ==========================================================
+-include $(CLEAR_VARS)
+-LOCAL_MODULE := libsplit-select_tests
+-LOCAL_MODULE_TAGS := tests
+-
+-LOCAL_SRC_FILES := $(testSources)
+-
+-LOCAL_C_INCLUDES := $(cIncludes)
+-LOCAL_STATIC_LIBRARIES := libsplit-select $(hostStaticLibs)
+-LOCAL_CFLAGS := $(cFlags)
+-
+-include $(BUILD_HOST_NATIVE_TEST)
+-
+-# ==========================================================
+-# Build the host executable: split-select
+-# ==========================================================
+-include $(CLEAR_VARS)
+-LOCAL_MODULE := split-select
+-LOCAL_MODULE_HOST_OS := darwin linux windows
+-
+-LOCAL_SRC_FILES := $(main)
+-
+-LOCAL_C_INCLUDES := $(cIncludes)
+-LOCAL_STATIC_LIBRARIES := libsplit-select $(hostStaticLibs)
+-LOCAL_CFLAGS := $(cFlags)
+-
+-include $(BUILD_HOST_EXECUTABLE)
+-
+-endif # No TARGET_BUILD_APPS or TARGET_BUILD_PDK
+diff --git a/tools/streaming_proto/Android.bp b/tools/streaming_proto/Android.bp
+new file mode 100644
+index 0000000..24068e9
+--- /dev/null
++++ b/tools/streaming_proto/Android.bp
+@@ -0,0 +1,29 @@
++//
++// Copyright (C) 2015 The Android Open Source Project
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//      http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++//
++
++// ==========================================================
++// Build the host executable: protoc-gen-javastream
++// ==========================================================
++cc_binary_host {
++    name: "protoc-gen-javastream",
++    srcs: [
++        "Errors.cpp",
++        "string_utils.cpp",
++        "main.cpp",
++    ],
++
++    shared_libs: ["libprotoc"],
++}
+diff --git a/tools/streaming_proto/Android.mk b/tools/streaming_proto/Android.mk
+index 5a54fd1..ebb77a1 100644
+--- a/tools/streaming_proto/Android.mk
++++ b/tools/streaming_proto/Android.mk
+@@ -16,19 +16,6 @@
+ LOCAL_PATH:= $(call my-dir)
+ 
+ # ==========================================================
+-# Build the host executable: protoc-gen-javastream
+-# ==========================================================
+-include $(CLEAR_VARS)
+-LOCAL_MODULE := protoc-gen-javastream
+-LOCAL_SRC_FILES := \
+-    Errors.cpp \
+-    string_utils.cpp \
+-    main.cpp
+-LOCAL_SHARED_LIBRARIES := \
+-    libprotoc
+-include $(BUILD_HOST_EXECUTABLE)
+-
+-# ==========================================================
+ # Build the java test
+ # ==========================================================
+ include $(CLEAR_VARS)
+diff --git a/tools/validatekeymaps/Android.bp b/tools/validatekeymaps/Android.bp
+new file mode 100644
+index 0000000..6fb278c
+--- /dev/null
++++ b/tools/validatekeymaps/Android.bp
+@@ -0,0 +1,30 @@
++//
++// Copyright 2010 The Android Open Source Project
++//
++// Keymap validation tool.
++//
++
++cc_binary_host {
++    name: "validatekeymaps",
++
++    srcs: ["Main.cpp"],
++
++    cflags: [
++        "-Wall",
++        "-Werror",
++    ],
++
++    static_libs: [
++        "libinput",
++        "libutils",
++        "libcutils",
++        "liblog",
++    ],
++
++    // This tool is prebuilt if we're doing an app-only build.
++    product_variables: {
++        unbundled_build: {
++          enabled: false,
++        },
++    },
++}
+diff --git a/tools/validatekeymaps/Android.mk b/tools/validatekeymaps/Android.mk
+deleted file mode 100644
+index 9af721d..0000000
+--- a/tools/validatekeymaps/Android.mk
++++ /dev/null
+@@ -1,33 +0,0 @@
+-#
+-# Copyright 2010 The Android Open Source Project
+-#
+-# Keymap validation tool.
+-#
+-
+-# This tool is prebuilt if we're doing an app-only build.
+-ifeq ($(TARGET_BUILD_APPS),)
+-
+-LOCAL_PATH:= $(call my-dir)
+-include $(CLEAR_VARS)
+-
+-LOCAL_SRC_FILES := \
+-	Main.cpp
+-
+-LOCAL_CFLAGS := -Wall -Werror
+-
+-LOCAL_STATIC_LIBRARIES := \
+-	libinput \
+-	libutils \
+-	libcutils \
+-	liblog
+-
+-ifeq ($(HOST_OS),linux)
+-LOCAL_LDLIBS += -ldl -lpthread
+-endif
+-
+-LOCAL_MODULE := validatekeymaps
+-LOCAL_MODULE_TAGS := optional
+-
+-include $(BUILD_HOST_EXECUTABLE)
+-
+-endif # TARGET_BUILD_APPS
+-- 
+2.7.4
+

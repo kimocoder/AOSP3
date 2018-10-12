@@ -1,0 +1,43 @@
+From ebc3b4c033e8a48855091cc2229753c274aac768 Mon Sep 17 00:00:00 2001
+From: Mathieu Chartier <mathieuc@google.com>
+Date: Sun, 15 Oct 2017 21:13:28 -0700
+Subject: [PATCH 0375/1018] Add dalvik.vm.foreground-heap-growth-multiplier
+ property
+
+Corresponds to the -XX:ForegroundHeapGrowthMultiplier ART option.
+
+Bug: 67416130
+Test: make, flash, setprop
+Change-Id: Ia9c70c62d8faa3b9aeb7b50dba237095abd53e80
+---
+ core/jni/AndroidRuntime.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/core/jni/AndroidRuntime.cpp b/core/jni/AndroidRuntime.cpp
+index c522bc4..4c137b1 100644
+--- a/core/jni/AndroidRuntime.cpp
++++ b/core/jni/AndroidRuntime.cpp
+@@ -619,6 +619,8 @@ int AndroidRuntime::startVm(JavaVM** pJavaVM, JNIEnv** pEnv, bool zygote)
+     char gctypeOptsBuf[sizeof("-Xgc:")-1 + PROPERTY_VALUE_MAX];
+     char backgroundgcOptsBuf[sizeof("-XX:BackgroundGC=")-1 + PROPERTY_VALUE_MAX];
+     char heaptargetutilizationOptsBuf[sizeof("-XX:HeapTargetUtilization=")-1 + PROPERTY_VALUE_MAX];
++    char foregroundHeapGrowthMultiplierOptsBuf[
++            sizeof("-XX:ForegroundHeapGrowthMultiplier=")-1 + PROPERTY_VALUE_MAX];
+     char cachePruneBuf[sizeof("-Xzygote-max-boot-retry=")-1 + PROPERTY_VALUE_MAX];
+     char dex2oatXmsImageFlagsBuf[sizeof("-Xms")-1 + PROPERTY_VALUE_MAX];
+     char dex2oatXmxImageFlagsBuf[sizeof("-Xmx")-1 + PROPERTY_VALUE_MAX];
+@@ -722,6 +724,11 @@ int AndroidRuntime::startVm(JavaVM** pJavaVM, JNIEnv** pEnv, bool zygote)
+                        heaptargetutilizationOptsBuf,
+                        "-XX:HeapTargetUtilization=");
+ 
++    /* Foreground heap growth multiplier option */
++    parseRuntimeOption("dalvik.vm.foreground-heap-growth-multiplier",
++                       foregroundHeapGrowthMultiplierOptsBuf,
++                       "-XX:ForegroundHeapGrowthMultiplier=");
++
+     /*
+      * JIT related options.
+      */
+-- 
+2.7.4
+

@@ -1,0 +1,56 @@
+From 33aea8d40e6cc99f7968a6c6605a81a4587b85e7 Mon Sep 17 00:00:00 2001
+From: Andreas Gampe <agampe@google.com>
+Date: Fri, 28 Jul 2017 18:20:37 -0700
+Subject: [PATCH 0172/1018] Frameworks: Add warning to SystemProperties.get
+
+Add a warning that calling get() is unsafe when the system property
+may not contain a valid UTF-encoded string.
+
+(cherry picked from commit 6bf1cff1dd8cad0d2c6eb4f2cef28a97270e46b2)
+
+Bug: 63177684
+Test: m
+Merged-In: I68e3096d770a32fe204be5c130a3ada9d3db7c0b
+Change-Id: I68e3096d770a32fe204be5c130a3ada9d3db7c0b
+---
+ core/java/android/os/SystemProperties.java | 17 +++++++++++++----
+ 1 file changed, 13 insertions(+), 4 deletions(-)
+
+diff --git a/core/java/android/os/SystemProperties.java b/core/java/android/os/SystemProperties.java
+index 8632194..5a79a54 100644
+--- a/core/java/android/os/SystemProperties.java
++++ b/core/java/android/os/SystemProperties.java
+@@ -85,8 +85,12 @@ public class SystemProperties {
+     private static native void native_report_sysprop_change();
+ 
+     /**
+-     * Get the value for the given key.
+-     * @return an empty string if the key isn't found
++     * Get the String value for the given {@code key}.
++     *
++     * <b>WARNING:</b> Do not use this method if the value may not be a valid UTF string! This
++     * method will crash in native code.
++     *
++     * @return an empty string if the {@code key} isn't found
+      */
+     public static String get(String key) {
+         if (TRACK_KEY_ACCESS) onKeyAccess(key);
+@@ -94,8 +98,13 @@ public class SystemProperties {
+     }
+ 
+     /**
+-     * Get the value for the given key.
+-     * @return if the key isn't found, return def if it isn't null, or an empty string otherwise
++     * Get the String value for the given {@code key}.
++     *
++     * <b>WARNING:</b> Do not use this method if the value may not be a valid UTF string! This
++     * method will crash in native code.
++     *
++     * @return if the {@code key} isn't found, return {@code def} if it isn't null, or an empty
++     * string otherwise
+      */
+     public static String get(String key, String def) {
+         if (TRACK_KEY_ACCESS) onKeyAccess(key);
+-- 
+2.7.4
+

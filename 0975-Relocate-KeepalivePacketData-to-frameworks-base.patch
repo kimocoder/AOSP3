@@ -1,0 +1,649 @@
+From 26de1d3b9085b0a46542e922b8443c65723164b1 Mon Sep 17 00:00:00 2001
+From: Nathan Harold <nharold@google.com>
+Date: Thu, 2 Nov 2017 21:01:46 -0700
+Subject: [PATCH 0975/1018] Relocate KeepalivePacketData to frameworks/base
+
+Due to an issue resolving the boot classpath, the
+KeepalivePacketData structure cannot be referenced
+by frameworks/opt/telephony while it is in services.
+
+-Move KeepalivePacketData to android.net
+-Also, relocate IpUtils without changing the package
+ name.
+
+Bug: 38350389
+Test: compilation
+Merged-In: If5fc63e9ad8b9b2d4c2fee47ff4bab2ab190a05a
+Change-Id: If5fc63e9ad8b9b2d4c2fee47ff4bab2ab190a05a
+(cherry picked from commit 41002e3080461ba6a7aee12c1d12dd13edc8626c)
+---
+ core/java/android/net/KeepalivePacketData.java     | 137 +++++++++++++++++++
+ core/java/android/net/util/IpUtils.java            | 151 +++++++++++++++++++++
+ .../server/connectivity/KeepalivePacketData.java   | 137 -------------------
+ .../server/connectivity/KeepaliveTracker.java      |   2 +-
+ services/net/java/android/net/util/IpUtils.java    | 151 ---------------------
+ 5 files changed, 289 insertions(+), 289 deletions(-)
+ create mode 100644 core/java/android/net/KeepalivePacketData.java
+ create mode 100644 core/java/android/net/util/IpUtils.java
+ delete mode 100644 services/core/java/com/android/server/connectivity/KeepalivePacketData.java
+ delete mode 100644 services/net/java/android/net/util/IpUtils.java
+
+diff --git a/core/java/android/net/KeepalivePacketData.java b/core/java/android/net/KeepalivePacketData.java
+new file mode 100644
+index 0000000..84892c6
+--- /dev/null
++++ b/core/java/android/net/KeepalivePacketData.java
+@@ -0,0 +1,137 @@
++/*
++ * Copyright (C) 2015 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package android.net;
++
++import static android.net.util.NetworkConstants.IPV4_HEADER_MIN_LEN;
++import static android.net.util.NetworkConstants.UDP_HEADER_LEN;
++
++import android.system.OsConstants;
++import android.net.ConnectivityManager;
++import android.net.NetworkUtils;
++import android.net.util.IpUtils;
++
++import java.net.Inet4Address;
++import java.net.Inet6Address;
++import java.net.InetAddress;
++import java.nio.ByteBuffer;
++import java.nio.ByteOrder;
++
++import static android.net.ConnectivityManager.PacketKeepalive.*;
++
++/**
++ * Represents the actual packets that are sent by the
++ * {@link android.net.ConnectivityManager.PacketKeepalive} API.
++ *
++ * @hide
++ */
++public class KeepalivePacketData {
++    /** Protocol of the packet to send; one of the OsConstants.ETH_P_* values. */
++    public final int protocol;
++
++    /** Source IP address */
++    public final InetAddress srcAddress;
++
++    /** Destination IP address */
++    public final InetAddress dstAddress;
++
++    /** Source port */
++    public final int srcPort;
++
++    /** Destination port */
++    public final int dstPort;
++
++    /** Destination MAC address. Can change if routing changes. */
++    public byte[] dstMac;
++
++    /** Packet data. A raw byte string of packet data, not including the link-layer header. */
++    public final byte[] data;
++
++    protected KeepalivePacketData(InetAddress srcAddress, int srcPort,
++            InetAddress dstAddress, int dstPort, byte[] data) throws InvalidPacketException {
++        this.srcAddress = srcAddress;
++        this.dstAddress = dstAddress;
++        this.srcPort = srcPort;
++        this.dstPort = dstPort;
++        this.data = data;
++
++        // Check we have two IP addresses of the same family.
++        if (srcAddress == null || dstAddress == null ||
++                !srcAddress.getClass().getName().equals(dstAddress.getClass().getName())) {
++            throw new InvalidPacketException(ERROR_INVALID_IP_ADDRESS);
++        }
++
++        // Set the protocol.
++        if (this.dstAddress instanceof Inet4Address) {
++            this.protocol = OsConstants.ETH_P_IP;
++        } else if (this.dstAddress instanceof Inet6Address) {
++            this.protocol = OsConstants.ETH_P_IPV6;
++        } else {
++            throw new InvalidPacketException(ERROR_INVALID_IP_ADDRESS);
++        }
++
++        // Check the ports.
++        if (!IpUtils.isValidUdpOrTcpPort(srcPort) || !IpUtils.isValidUdpOrTcpPort(dstPort)) {
++            throw new InvalidPacketException(ERROR_INVALID_PORT);
++        }
++    }
++
++    public static class InvalidPacketException extends Exception {
++        final public int error;
++        public InvalidPacketException(int error) {
++            this.error = error;
++        }
++    }
++
++    /**
++     * Creates an IPsec NAT-T keepalive packet with the specified parameters.
++     */
++    public static KeepalivePacketData nattKeepalivePacket(
++            InetAddress srcAddress, int srcPort,
++            InetAddress dstAddress, int dstPort) throws InvalidPacketException {
++
++        if (!(srcAddress instanceof Inet4Address) || !(dstAddress instanceof Inet4Address)) {
++            throw new InvalidPacketException(ERROR_INVALID_IP_ADDRESS);
++        }
++
++        if (dstPort != NATT_PORT) {
++            throw new InvalidPacketException(ERROR_INVALID_PORT);
++        }
++
++        int length = IPV4_HEADER_MIN_LEN + UDP_HEADER_LEN + 1;
++        ByteBuffer buf = ByteBuffer.allocate(length);
++        buf.order(ByteOrder.BIG_ENDIAN);
++        buf.putShort((short) 0x4500);             // IP version and TOS
++        buf.putShort((short) length);
++        buf.putInt(0);                            // ID, flags, offset
++        buf.put((byte) 64);                       // TTL
++        buf.put((byte) OsConstants.IPPROTO_UDP);
++        int ipChecksumOffset = buf.position();
++        buf.putShort((short) 0);                  // IP checksum
++        buf.put(srcAddress.getAddress());
++        buf.put(dstAddress.getAddress());
++        buf.putShort((short) srcPort);
++        buf.putShort((short) dstPort);
++        buf.putShort((short) (length - 20));      // UDP length
++        int udpChecksumOffset = buf.position();
++        buf.putShort((short) 0);                  // UDP checksum
++        buf.put((byte) 0xff);                     // NAT-T keepalive
++        buf.putShort(ipChecksumOffset, IpUtils.ipChecksum(buf, 0));
++        buf.putShort(udpChecksumOffset, IpUtils.udpChecksum(buf, 0, IPV4_HEADER_MIN_LEN));
++
++        return new KeepalivePacketData(srcAddress, srcPort, dstAddress, dstPort, buf.array());
++    }
++}
+diff --git a/core/java/android/net/util/IpUtils.java b/core/java/android/net/util/IpUtils.java
+new file mode 100644
+index 0000000..e037c40
+--- /dev/null
++++ b/core/java/android/net/util/IpUtils.java
+@@ -0,0 +1,151 @@
++/*
++ * Copyright (C) 2015 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package android.net.util;
++
++import java.net.Inet6Address;
++import java.net.InetAddress;
++import java.nio.BufferOverflowException;
++import java.nio.BufferUnderflowException;
++import java.nio.ByteBuffer;
++import java.nio.ShortBuffer;
++
++import static android.system.OsConstants.IPPROTO_TCP;
++import static android.system.OsConstants.IPPROTO_UDP;
++
++/**
++ * @hide
++ */
++public class IpUtils {
++    /**
++     * Converts a signed short value to an unsigned int value.  Needed
++     * because Java does not have unsigned types.
++     */
++    private static int intAbs(short v) {
++        return v & 0xFFFF;
++    }
++
++    /**
++     * Performs an IP checksum (used in IP header and across UDP
++     * payload) on the specified portion of a ByteBuffer.  The seed
++     * allows the checksum to commence with a specified value.
++     */
++    private static int checksum(ByteBuffer buf, int seed, int start, int end) {
++        int sum = seed;
++        final int bufPosition = buf.position();
++
++        // set position of original ByteBuffer, so that the ShortBuffer
++        // will be correctly initialized
++        buf.position(start);
++        ShortBuffer shortBuf = buf.asShortBuffer();
++
++        // re-set ByteBuffer position
++        buf.position(bufPosition);
++
++        final int numShorts = (end - start) / 2;
++        for (int i = 0; i < numShorts; i++) {
++            sum += intAbs(shortBuf.get(i));
++        }
++        start += numShorts * 2;
++
++        // see if a singleton byte remains
++        if (end != start) {
++            short b = buf.get(start);
++
++            // make it unsigned
++            if (b < 0) {
++                b += 256;
++            }
++
++            sum += b * 256;
++        }
++
++        sum = ((sum >> 16) & 0xFFFF) + (sum & 0xFFFF);
++        sum = ((sum + ((sum >> 16) & 0xFFFF)) & 0xFFFF);
++        int negated = ~sum;
++        return intAbs((short) negated);
++    }
++
++    private static int pseudoChecksumIPv4(
++            ByteBuffer buf, int headerOffset, int protocol, int transportLen) {
++        int partial = protocol + transportLen;
++        partial += intAbs(buf.getShort(headerOffset + 12));
++        partial += intAbs(buf.getShort(headerOffset + 14));
++        partial += intAbs(buf.getShort(headerOffset + 16));
++        partial += intAbs(buf.getShort(headerOffset + 18));
++        return partial;
++    }
++
++    private static int pseudoChecksumIPv6(
++            ByteBuffer buf, int headerOffset, int protocol, int transportLen) {
++        int partial = protocol + transportLen;
++        for (int offset = 8; offset < 40; offset += 2) {
++            partial += intAbs(buf.getShort(headerOffset + offset));
++        }
++        return partial;
++    }
++
++    private static byte ipversion(ByteBuffer buf, int headerOffset) {
++        return (byte) ((buf.get(headerOffset) & (byte) 0xf0) >> 4);
++   }
++
++    public static short ipChecksum(ByteBuffer buf, int headerOffset) {
++        byte ihl = (byte) (buf.get(headerOffset) & 0x0f);
++        return (short) checksum(buf, 0, headerOffset, headerOffset + ihl * 4);
++    }
++
++    private static short transportChecksum(ByteBuffer buf, int protocol,
++            int ipOffset, int transportOffset, int transportLen) {
++        if (transportLen < 0) {
++            throw new IllegalArgumentException("Transport length < 0: " + transportLen);
++        }
++        int sum;
++        byte ver = ipversion(buf, ipOffset);
++        if (ver == 4) {
++            sum = pseudoChecksumIPv4(buf, ipOffset, protocol, transportLen);
++        } else if (ver == 6) {
++            sum = pseudoChecksumIPv6(buf, ipOffset, protocol, transportLen);
++        } else {
++            throw new UnsupportedOperationException("Checksum must be IPv4 or IPv6");
++        }
++
++        sum = checksum(buf, sum, transportOffset, transportOffset + transportLen);
++        if (protocol == IPPROTO_UDP && sum == 0) {
++            sum = (short) 0xffff;
++        }
++        return (short) sum;
++    }
++
++    public static short udpChecksum(ByteBuffer buf, int ipOffset, int transportOffset) {
++        int transportLen = intAbs(buf.getShort(transportOffset + 4));
++        return transportChecksum(buf, IPPROTO_UDP, ipOffset, transportOffset, transportLen);
++    }
++
++    public static short tcpChecksum(ByteBuffer buf, int ipOffset, int transportOffset,
++            int transportLen) {
++        return transportChecksum(buf, IPPROTO_TCP, ipOffset, transportOffset, transportLen);
++    }
++
++    public static String addressAndPortToString(InetAddress address, int port) {
++        return String.format(
++                (address instanceof Inet6Address) ? "[%s]:%d" : "%s:%d",
++                address.getHostAddress(), port);
++    }
++
++    public static boolean isValidUdpOrTcpPort(int port) {
++        return port > 0 && port < 65536;
++    }
++}
+diff --git a/services/core/java/com/android/server/connectivity/KeepalivePacketData.java b/services/core/java/com/android/server/connectivity/KeepalivePacketData.java
+deleted file mode 100644
+index f6b73b7..0000000
+--- a/services/core/java/com/android/server/connectivity/KeepalivePacketData.java
++++ /dev/null
+@@ -1,137 +0,0 @@
+-/*
+- * Copyright (C) 2015 The Android Open Source Project
+- *
+- * Licensed under the Apache License, Version 2.0 (the "License");
+- * you may not use this file except in compliance with the License.
+- * You may obtain a copy of the License at
+- *
+- *      http://www.apache.org/licenses/LICENSE-2.0
+- *
+- * Unless required by applicable law or agreed to in writing, software
+- * distributed under the License is distributed on an "AS IS" BASIS,
+- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- * See the License for the specific language governing permissions and
+- * limitations under the License.
+- */
+-
+-package com.android.server.connectivity;
+-
+-import static android.net.util.NetworkConstants.IPV4_HEADER_MIN_LEN;
+-import static android.net.util.NetworkConstants.UDP_HEADER_LEN;
+-
+-import android.system.OsConstants;
+-import android.net.ConnectivityManager;
+-import android.net.NetworkUtils;
+-import android.net.util.IpUtils;
+-
+-import java.net.Inet4Address;
+-import java.net.Inet6Address;
+-import java.net.InetAddress;
+-import java.nio.ByteBuffer;
+-import java.nio.ByteOrder;
+-
+-import static android.net.ConnectivityManager.PacketKeepalive.*;
+-
+-/**
+- * Represents the actual packets that are sent by the
+- * {@link android.net.ConnectivityManager.PacketKeepalive} API.
+- *
+- * @hide
+- */
+-public class KeepalivePacketData {
+-    /** Protocol of the packet to send; one of the OsConstants.ETH_P_* values. */
+-    public final int protocol;
+-
+-    /** Source IP address */
+-    public final InetAddress srcAddress;
+-
+-    /** Destination IP address */
+-    public final InetAddress dstAddress;
+-
+-    /** Source port */
+-    public final int srcPort;
+-
+-    /** Destination port */
+-    public final int dstPort;
+-
+-    /** Destination MAC address. Can change if routing changes. */
+-    public byte[] dstMac;
+-
+-    /** Packet data. A raw byte string of packet data, not including the link-layer header. */
+-    public final byte[] data;
+-
+-    protected KeepalivePacketData(InetAddress srcAddress, int srcPort,
+-            InetAddress dstAddress, int dstPort, byte[] data) throws InvalidPacketException {
+-        this.srcAddress = srcAddress;
+-        this.dstAddress = dstAddress;
+-        this.srcPort = srcPort;
+-        this.dstPort = dstPort;
+-        this.data = data;
+-
+-        // Check we have two IP addresses of the same family.
+-        if (srcAddress == null || dstAddress == null ||
+-                !srcAddress.getClass().getName().equals(dstAddress.getClass().getName())) {
+-            throw new InvalidPacketException(ERROR_INVALID_IP_ADDRESS);
+-        }
+-
+-        // Set the protocol.
+-        if (this.dstAddress instanceof Inet4Address) {
+-            this.protocol = OsConstants.ETH_P_IP;
+-        } else if (this.dstAddress instanceof Inet6Address) {
+-            this.protocol = OsConstants.ETH_P_IPV6;
+-        } else {
+-            throw new InvalidPacketException(ERROR_INVALID_IP_ADDRESS);
+-        }
+-
+-        // Check the ports.
+-        if (!IpUtils.isValidUdpOrTcpPort(srcPort) || !IpUtils.isValidUdpOrTcpPort(dstPort)) {
+-            throw new InvalidPacketException(ERROR_INVALID_PORT);
+-        }
+-    }
+-
+-    public static class InvalidPacketException extends Exception {
+-        final public int error;
+-        public InvalidPacketException(int error) {
+-            this.error = error;
+-        }
+-    }
+-
+-    /**
+-     * Creates an IPsec NAT-T keepalive packet with the specified parameters.
+-     */
+-    public static KeepalivePacketData nattKeepalivePacket(
+-            InetAddress srcAddress, int srcPort,
+-            InetAddress dstAddress, int dstPort) throws InvalidPacketException {
+-
+-        if (!(srcAddress instanceof Inet4Address) || !(dstAddress instanceof Inet4Address)) {
+-            throw new InvalidPacketException(ERROR_INVALID_IP_ADDRESS);
+-        }
+-
+-        if (dstPort != NATT_PORT) {
+-            throw new InvalidPacketException(ERROR_INVALID_PORT);
+-        }
+-
+-        int length = IPV4_HEADER_MIN_LEN + UDP_HEADER_LEN + 1;
+-        ByteBuffer buf = ByteBuffer.allocate(length);
+-        buf.order(ByteOrder.BIG_ENDIAN);
+-        buf.putShort((short) 0x4500);             // IP version and TOS
+-        buf.putShort((short) length);
+-        buf.putInt(0);                            // ID, flags, offset
+-        buf.put((byte) 64);                       // TTL
+-        buf.put((byte) OsConstants.IPPROTO_UDP);
+-        int ipChecksumOffset = buf.position();
+-        buf.putShort((short) 0);                  // IP checksum
+-        buf.put(srcAddress.getAddress());
+-        buf.put(dstAddress.getAddress());
+-        buf.putShort((short) srcPort);
+-        buf.putShort((short) dstPort);
+-        buf.putShort((short) (length - 20));      // UDP length
+-        int udpChecksumOffset = buf.position();
+-        buf.putShort((short) 0);                  // UDP checksum
+-        buf.put((byte) 0xff);                     // NAT-T keepalive
+-        buf.putShort(ipChecksumOffset, IpUtils.ipChecksum(buf, 0));
+-        buf.putShort(udpChecksumOffset, IpUtils.udpChecksum(buf, 0, IPV4_HEADER_MIN_LEN));
+-
+-        return new KeepalivePacketData(srcAddress, srcPort, dstAddress, dstPort, buf.array());
+-    }
+-}
+diff --git a/services/core/java/com/android/server/connectivity/KeepaliveTracker.java b/services/core/java/com/android/server/connectivity/KeepaliveTracker.java
+index 9e1f6b8..f1af704 100644
+--- a/services/core/java/com/android/server/connectivity/KeepaliveTracker.java
++++ b/services/core/java/com/android/server/connectivity/KeepaliveTracker.java
+@@ -18,10 +18,10 @@ package com.android.server.connectivity;
+ 
+ import com.android.internal.util.HexDump;
+ import com.android.internal.util.IndentingPrintWriter;
+-import com.android.server.connectivity.KeepalivePacketData;
+ import com.android.server.connectivity.NetworkAgentInfo;
+ import android.net.ConnectivityManager;
+ import android.net.ConnectivityManager.PacketKeepalive;
++import android.net.KeepalivePacketData;
+ import android.net.LinkAddress;
+ import android.net.NetworkAgent;
+ import android.net.NetworkUtils;
+diff --git a/services/net/java/android/net/util/IpUtils.java b/services/net/java/android/net/util/IpUtils.java
+deleted file mode 100644
+index e037c40..0000000
+--- a/services/net/java/android/net/util/IpUtils.java
++++ /dev/null
+@@ -1,151 +0,0 @@
+-/*
+- * Copyright (C) 2015 The Android Open Source Project
+- *
+- * Licensed under the Apache License, Version 2.0 (the "License");
+- * you may not use this file except in compliance with the License.
+- * You may obtain a copy of the License at
+- *
+- *      http://www.apache.org/licenses/LICENSE-2.0
+- *
+- * Unless required by applicable law or agreed to in writing, software
+- * distributed under the License is distributed on an "AS IS" BASIS,
+- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- * See the License for the specific language governing permissions and
+- * limitations under the License.
+- */
+-
+-package android.net.util;
+-
+-import java.net.Inet6Address;
+-import java.net.InetAddress;
+-import java.nio.BufferOverflowException;
+-import java.nio.BufferUnderflowException;
+-import java.nio.ByteBuffer;
+-import java.nio.ShortBuffer;
+-
+-import static android.system.OsConstants.IPPROTO_TCP;
+-import static android.system.OsConstants.IPPROTO_UDP;
+-
+-/**
+- * @hide
+- */
+-public class IpUtils {
+-    /**
+-     * Converts a signed short value to an unsigned int value.  Needed
+-     * because Java does not have unsigned types.
+-     */
+-    private static int intAbs(short v) {
+-        return v & 0xFFFF;
+-    }
+-
+-    /**
+-     * Performs an IP checksum (used in IP header and across UDP
+-     * payload) on the specified portion of a ByteBuffer.  The seed
+-     * allows the checksum to commence with a specified value.
+-     */
+-    private static int checksum(ByteBuffer buf, int seed, int start, int end) {
+-        int sum = seed;
+-        final int bufPosition = buf.position();
+-
+-        // set position of original ByteBuffer, so that the ShortBuffer
+-        // will be correctly initialized
+-        buf.position(start);
+-        ShortBuffer shortBuf = buf.asShortBuffer();
+-
+-        // re-set ByteBuffer position
+-        buf.position(bufPosition);
+-
+-        final int numShorts = (end - start) / 2;
+-        for (int i = 0; i < numShorts; i++) {
+-            sum += intAbs(shortBuf.get(i));
+-        }
+-        start += numShorts * 2;
+-
+-        // see if a singleton byte remains
+-        if (end != start) {
+-            short b = buf.get(start);
+-
+-            // make it unsigned
+-            if (b < 0) {
+-                b += 256;
+-            }
+-
+-            sum += b * 256;
+-        }
+-
+-        sum = ((sum >> 16) & 0xFFFF) + (sum & 0xFFFF);
+-        sum = ((sum + ((sum >> 16) & 0xFFFF)) & 0xFFFF);
+-        int negated = ~sum;
+-        return intAbs((short) negated);
+-    }
+-
+-    private static int pseudoChecksumIPv4(
+-            ByteBuffer buf, int headerOffset, int protocol, int transportLen) {
+-        int partial = protocol + transportLen;
+-        partial += intAbs(buf.getShort(headerOffset + 12));
+-        partial += intAbs(buf.getShort(headerOffset + 14));
+-        partial += intAbs(buf.getShort(headerOffset + 16));
+-        partial += intAbs(buf.getShort(headerOffset + 18));
+-        return partial;
+-    }
+-
+-    private static int pseudoChecksumIPv6(
+-            ByteBuffer buf, int headerOffset, int protocol, int transportLen) {
+-        int partial = protocol + transportLen;
+-        for (int offset = 8; offset < 40; offset += 2) {
+-            partial += intAbs(buf.getShort(headerOffset + offset));
+-        }
+-        return partial;
+-    }
+-
+-    private static byte ipversion(ByteBuffer buf, int headerOffset) {
+-        return (byte) ((buf.get(headerOffset) & (byte) 0xf0) >> 4);
+-   }
+-
+-    public static short ipChecksum(ByteBuffer buf, int headerOffset) {
+-        byte ihl = (byte) (buf.get(headerOffset) & 0x0f);
+-        return (short) checksum(buf, 0, headerOffset, headerOffset + ihl * 4);
+-    }
+-
+-    private static short transportChecksum(ByteBuffer buf, int protocol,
+-            int ipOffset, int transportOffset, int transportLen) {
+-        if (transportLen < 0) {
+-            throw new IllegalArgumentException("Transport length < 0: " + transportLen);
+-        }
+-        int sum;
+-        byte ver = ipversion(buf, ipOffset);
+-        if (ver == 4) {
+-            sum = pseudoChecksumIPv4(buf, ipOffset, protocol, transportLen);
+-        } else if (ver == 6) {
+-            sum = pseudoChecksumIPv6(buf, ipOffset, protocol, transportLen);
+-        } else {
+-            throw new UnsupportedOperationException("Checksum must be IPv4 or IPv6");
+-        }
+-
+-        sum = checksum(buf, sum, transportOffset, transportOffset + transportLen);
+-        if (protocol == IPPROTO_UDP && sum == 0) {
+-            sum = (short) 0xffff;
+-        }
+-        return (short) sum;
+-    }
+-
+-    public static short udpChecksum(ByteBuffer buf, int ipOffset, int transportOffset) {
+-        int transportLen = intAbs(buf.getShort(transportOffset + 4));
+-        return transportChecksum(buf, IPPROTO_UDP, ipOffset, transportOffset, transportLen);
+-    }
+-
+-    public static short tcpChecksum(ByteBuffer buf, int ipOffset, int transportOffset,
+-            int transportLen) {
+-        return transportChecksum(buf, IPPROTO_TCP, ipOffset, transportOffset, transportLen);
+-    }
+-
+-    public static String addressAndPortToString(InetAddress address, int port) {
+-        return String.format(
+-                (address instanceof Inet6Address) ? "[%s]:%d" : "%s:%d",
+-                address.getHostAddress(), port);
+-    }
+-
+-    public static boolean isValidUdpOrTcpPort(int port) {
+-        return port > 0 && port < 65536;
+-    }
+-}
+-- 
+2.7.4
+

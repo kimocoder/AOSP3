@@ -1,0 +1,33 @@
+From 3652b9453f3b0528a6efdfbac81465372c840c2a Mon Sep 17 00:00:00 2001
+From: Lingjun Li <lingjunl@google.com>
+Date: Fri, 25 Aug 2017 13:16:16 -0700
+Subject: [PATCH 0155/1018] Whitelist free sms shortcode 76551 in Mexico for
+ constlletion.
+
+Constellation team has acquire a free shortcode 76551 in Mexico
+for contellation MO verification. We don't want to scare people
+by poping up the non-necessary warning dialog.
+BUG: 65050702
+Test: manual
+
+Change-Id: Iab79032f31f99c80a750e02be0f1e6c32aa85363
+---
+ core/res/res/xml/sms_short_codes.xml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/core/res/res/xml/sms_short_codes.xml b/core/res/res/xml/sms_short_codes.xml
+index 7e9f561..f5b350b 100644
+--- a/core/res/res/xml/sms_short_codes.xml
++++ b/core/res/res/xml/sms_short_codes.xml
+@@ -181,7 +181,7 @@
+     <shortcode country="mk" pattern="\\d{1,6}" free="129005|122" />
+ 
+     <!-- Mexico: 4-5 digits (not confirmed), known premium codes listed -->
+-    <shortcode country="mx" pattern="\\d{4,5}" premium="53035|7766" free="46645|5050|26259|50025|50052|9963" />
++    <shortcode country="mx" pattern="\\d{4,5}" premium="53035|7766" free="46645|5050|26259|50025|50052|9963|76551" />
+ 
+     <!-- Malaysia: 5 digits: http://www.skmm.gov.my/attachment/Consumer_Regulation/Mobile_Content_Services_FAQs.pdf -->
+     <shortcode country="my" pattern="\\d{5}" premium="32298|33776" free="22099|28288" />
+-- 
+2.7.4
+

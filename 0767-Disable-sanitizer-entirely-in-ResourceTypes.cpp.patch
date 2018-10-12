@@ -1,0 +1,43 @@
+From 6593d714b6e1feb3b42d23f4af72e340f0ab0a78 Mon Sep 17 00:00:00 2001
+From: Ivan Lozano <ivanlozano@google.com>
+Date: Tue, 7 Nov 2017 13:26:27 -0800
+Subject: [PATCH 0767/1018] Disable sanitizer entirely in ResourceTypes.cpp
+
+The unsigned integer overflow sanitizer catches an overflow on
+Res_GETPACKAGE usages. This is used in a number of places in
+ResourceTypes.cpp in a number of large functions. For now, lets disable
+the sanitizer in this source file.
+
+Test: Compiles and device boots without runtime errors.
+Bug: 30969751
+Change-Id: Id9e0776ef819c895a3194a32da5c85459f1af431
+Merged-In: Id9e0776ef819c895a3194a32da5c85459f1af431
+(cherry picked from commit 02828740da7481a48e7872b22213047025894525)
+---
+ libs/androidfw/Android.bp                 | 3 +++
+ libs/androidfw/libandroidfw_blacklist.txt | 1 +
+ 2 files changed, 4 insertions(+)
+ create mode 100644 libs/androidfw/libandroidfw_blacklist.txt
+
+diff --git a/libs/androidfw/Android.bp b/libs/androidfw/Android.bp
+index c4c14c9..1d14fa0 100644
+--- a/libs/androidfw/Android.bp
++++ b/libs/androidfw/Android.bp
+@@ -89,4 +89,7 @@ cc_library {
+                                                             // initialization with {}.
+         },
+     },
++    sanitize: {
++        blacklist: "libandroidfw_blacklist.txt",
++    },
+ }
+diff --git a/libs/androidfw/libandroidfw_blacklist.txt b/libs/androidfw/libandroidfw_blacklist.txt
+new file mode 100644
+index 0000000..dd17e4d
+--- /dev/null
++++ b/libs/androidfw/libandroidfw_blacklist.txt
+@@ -0,0 +1 @@
++src:*/ResourceTypes.cpp
+-- 
+2.7.4
+

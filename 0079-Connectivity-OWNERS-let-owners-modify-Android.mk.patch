@@ -1,0 +1,66 @@
+From afd2346bcce434d766068e7ee6a1e1c3da04125f Mon Sep 17 00:00:00 2001
+From: Hugo Benichi <hugobenichi@google.com>
+Date: Tue, 8 Aug 2017 10:46:57 +0900
+Subject: [PATCH 0079/1018] Connectivity OWNERS: let owners modify Android.mk
+
+Since per-file overwrites the directory default, just allowing
+build.master@android.com for Android.mk with a per-file rule prevents
+the owners of the directory to modify Android.mk files without bypassing
+OWNERS check in gerrit.
+
+This patch fixes this issue for Connectivity OWNERS files by explicitly
+listing Connectivity members for a few Android.mk files.
+
+Test: build
+Change-Id: I9c2a2519c3e7dd27e66334b090e074968b408cbc
+---
+ packages/CaptivePortalLogin/OWNERS | 3 +++
+ services/net/OWNERS                | 3 +++
+ tests/net/OWNERS                   | 3 +++
+ 3 files changed, 9 insertions(+)
+
+diff --git a/packages/CaptivePortalLogin/OWNERS b/packages/CaptivePortalLogin/OWNERS
+index fa26997..2d71c20 100644
+--- a/packages/CaptivePortalLogin/OWNERS
++++ b/packages/CaptivePortalLogin/OWNERS
+@@ -1,6 +1,9 @@
+ set noparent
+ 
+ per-file Android.mk = build.master@android.com
++per-file Android.mk = ek@google.com
++per-file Android.mk = hugobenichi@google.com
++per-file Android.mk = lorenzo@google.com
+ 
+ ek@google.com
+ hugobenichi@google.com
+diff --git a/services/net/OWNERS b/services/net/OWNERS
+index fa26997..2d71c20 100644
+--- a/services/net/OWNERS
++++ b/services/net/OWNERS
+@@ -1,6 +1,9 @@
+ set noparent
+ 
+ per-file Android.mk = build.master@android.com
++per-file Android.mk = ek@google.com
++per-file Android.mk = hugobenichi@google.com
++per-file Android.mk = lorenzo@google.com
+ 
+ ek@google.com
+ hugobenichi@google.com
+diff --git a/tests/net/OWNERS b/tests/net/OWNERS
+index fa26997..2d71c20 100644
+--- a/tests/net/OWNERS
++++ b/tests/net/OWNERS
+@@ -1,6 +1,9 @@
+ set noparent
+ 
+ per-file Android.mk = build.master@android.com
++per-file Android.mk = ek@google.com
++per-file Android.mk = hugobenichi@google.com
++per-file Android.mk = lorenzo@google.com
+ 
+ ek@google.com
+ hugobenichi@google.com
+-- 
+2.7.4
+

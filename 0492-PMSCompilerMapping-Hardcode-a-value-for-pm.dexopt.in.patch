@@ -1,0 +1,41 @@
+From 84bf6b809d5b1d80137f1653ab2346ebe0b08ca6 Mon Sep 17 00:00:00 2001
+From: Narayan Kamath <narayan@google.com>
+Date: Wed, 1 Nov 2017 15:01:48 +0000
+Subject: [PATCH 0492/1018] PMSCompilerMapping: Hardcode a value for
+ pm.dexopt.inactive
+
+This is a temporary hack while we sort out the larger issues.
+
+Test: make & flash
+Bug: 68755013
+
+Change-Id: I39f2e7f2e39f4d886ea5fa3d91648404347485ef
+---
+ .../server/pm/PackageManagerServiceCompilerMapping.java       | 11 ++++++++++-
+ 1 file changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/services/core/java/com/android/server/pm/PackageManagerServiceCompilerMapping.java b/services/core/java/com/android/server/pm/PackageManagerServiceCompilerMapping.java
+index 1a97a72..0a9480b 100644
+--- a/services/core/java/com/android/server/pm/PackageManagerServiceCompilerMapping.java
++++ b/services/core/java/com/android/server/pm/PackageManagerServiceCompilerMapping.java
+@@ -47,7 +47,16 @@ public class PackageManagerServiceCompilerMapping {
+     // Load the property for the given reason and check for validity. This will throw an
+     // exception in case the reason or value are invalid.
+     private static String getAndCheckValidity(int reason) {
+-        String sysPropValue = SystemProperties.get(getSystemPropertyName(reason));
++        String sysPropName = getSystemPropertyName(reason);
++        String sysPropValue;
++        // TODO: This is a temporary hack to keep marlin booting on aosp/master while we
++        // figure out how to deal with these system properties that currently appear on
++        // vendor.
++        if ("pm.dexopt.inactive".equals(sysPropName)) {
++            sysPropValue = "verify";
++        } else {
++            sysPropValue = SystemProperties.get(sysPropName);
++        }
+         if (sysPropValue == null || sysPropValue.isEmpty() ||
+                 !DexFile.isValidCompilerFilter(sysPropValue)) {
+             throw new IllegalStateException("Value \"" + sysPropValue +"\" not valid "
+-- 
+2.7.4
+

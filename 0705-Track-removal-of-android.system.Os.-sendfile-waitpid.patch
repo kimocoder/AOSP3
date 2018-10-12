@@ -1,0 +1,38 @@
+From 7d1d80bb45f7abb49d6ccdbeb60da579e58a72ab Mon Sep 17 00:00:00 2001
+From: Tobias Thierer <tobiast@google.com>
+Date: Mon, 13 Nov 2017 15:58:07 +0000
+Subject: [PATCH 0705/1018] Track removal of
+ android.system.Os.{sendfile,waitpid}.
+
+Bug: 63986449
+Bug: 67901714
+Test: Treehugger
+Change-Id: I9572023f30fc6481444c8951c17b661c652eca8d
+Merged-In: I9572023f30fc6481444c8951c17b661c652eca8d
+---
+ api/current.txt | 2 --
+ 1 file changed, 2 deletions(-)
+
+diff --git a/api/current.txt b/api/current.txt
+index 79eae18..d5a3fb8 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -38266,7 +38266,6 @@ package android.system {
+     method public static void remove(java.lang.String) throws android.system.ErrnoException;
+     method public static void removexattr(java.lang.String, java.lang.String) throws android.system.ErrnoException;
+     method public static void rename(java.lang.String, java.lang.String) throws android.system.ErrnoException;
+-    method public static deprecated long sendfile(java.io.FileDescriptor, java.io.FileDescriptor, android.util.MutableLong, long) throws android.system.ErrnoException;
+     method public static long sendfile(java.io.FileDescriptor, java.io.FileDescriptor, android.system.Int64Ref, long) throws android.system.ErrnoException;
+     method public static int sendto(java.io.FileDescriptor, java.nio.ByteBuffer, int, java.net.InetAddress, int) throws android.system.ErrnoException, java.net.SocketException;
+     method public static int sendto(java.io.FileDescriptor, byte[], int, int, int, java.net.InetAddress, int) throws android.system.ErrnoException, java.net.SocketException;
+@@ -38292,7 +38291,6 @@ package android.system {
+     method public static int umask(int);
+     method public static android.system.StructUtsname uname();
+     method public static void unsetenv(java.lang.String) throws android.system.ErrnoException;
+-    method public static deprecated int waitpid(int, android.util.MutableInt, int) throws android.system.ErrnoException;
+     method public static int waitpid(int, android.system.Int32Ref, int) throws android.system.ErrnoException;
+     method public static int write(java.io.FileDescriptor, java.nio.ByteBuffer) throws android.system.ErrnoException, java.io.InterruptedIOException;
+     method public static int write(java.io.FileDescriptor, byte[], int, int) throws android.system.ErrnoException, java.io.InterruptedIOException;
+-- 
+2.7.4
+

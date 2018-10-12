@@ -1,0 +1,79 @@
+From 3e5ea23673ddc2f85c8253e1f67722e8c6557917 Mon Sep 17 00:00:00 2001
+From: ludi <ludi@google.com>
+Date: Thu, 10 Aug 2017 15:44:40 -0700
+Subject: [PATCH 0115/1018] Add user quota information into the IpSecService
+ dump
+
+Bug: 64093788
+Test: runtest frameworks-net
+Change-Id: I6c5fc9e2db4ba57e0db4f6380a1251c4e444951b
+---
+ .../core/java/com/android/server/IpSecService.java | 31 ++++++++++++++++++++++
+ 1 file changed, 31 insertions(+)
+
+diff --git a/services/core/java/com/android/server/IpSecService.java b/services/core/java/com/android/server/IpSecService.java
+index ab7dacc..3056831 100644
+--- a/services/core/java/com/android/server/IpSecService.java
++++ b/services/core/java/com/android/server/IpSecService.java
+@@ -142,6 +142,17 @@ public class IpSecService extends IIpSecService.Stub {
+             }
+             mCurrent--;
+         }
++
++        @Override
++        public String toString() {
++            return new StringBuilder()
++                    .append("{mCurrent=")
++                    .append(mCurrent)
++                    .append(", mMax=")
++                    .append(mMax)
++                    .append("}")
++                    .toString();
++        }
+     }
+ 
+     private static final class UserQuotaTracker {
+@@ -159,6 +170,19 @@ public class IpSecService extends IIpSecService.Stub {
+             public final ResourceTracker socket = new ResourceTracker(MAX_NUM_ENCAP_SOCKETS);
+             public final ResourceTracker transform = new ResourceTracker(MAX_NUM_TRANSFORMS);
+             public final ResourceTracker spi = new ResourceTracker(MAX_NUM_SPIS);
++
++            @Override
++            public String toString() {
++                return new StringBuilder()
++                        .append("{socket=")
++                        .append(socket)
++                        .append(", transform=")
++                        .append(transform)
++                        .append(", spi=")
++                        .append(spi)
++                        .append("}")
++                        .toString();
++            }
+         }
+ 
+         private final SparseArray<UserRecord> mUserRecords = new SparseArray<>();
+@@ -172,6 +196,11 @@ public class IpSecService extends IIpSecService.Stub {
+             }
+             return r;
+         }
++
++        @Override
++        public String toString() {
++            return mUserRecords.toString();
++        }
+     }
+ 
+     private final UserQuotaTracker mUserQuotaTracker = new UserQuotaTracker();
+@@ -909,6 +938,8 @@ public class IpSecService extends IIpSecService.Stub {
+         pw.println("NetdNativeService Connection: " + (isNetdAlive() ? "alive" : "dead"));
+         pw.println();
+ 
++        pw.println("mUserQuotaTracker:");
++        pw.println(mUserQuotaTracker);
+         pw.println("mTransformRecords:");
+         pw.println(mTransformRecords);
+         pw.println("mUdpSocketRecords:");
+-- 
+2.7.4
+

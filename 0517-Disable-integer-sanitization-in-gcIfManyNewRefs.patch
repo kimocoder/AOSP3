@@ -1,0 +1,31 @@
+From 2ea713530fc0ad9954586e41db8c7409d44282ff Mon Sep 17 00:00:00 2001
+From: Ivan Lozano <ivanlozano@google.com>
+Date: Thu, 2 Nov 2017 14:10:57 -0700
+Subject: [PATCH 0517/1018] Disable integer sanitization in gcIfManyNewRefs.
+
+Prevent gcIfManyNewRefs from emitting runtime errors on
+integer sanitized builds by disabling unsigned integer overflow
+sanitization.
+
+Test: Compiles, device boots.
+Bug: 30969751
+Change-Id: I90bbf831d03a60b40e047327d633102444058f69
+---
+ core/jni/android_util_Binder.cpp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/core/jni/android_util_Binder.cpp b/core/jni/android_util_Binder.cpp
+index 9f8d288..560c384 100644
+--- a/core/jni/android_util_Binder.cpp
++++ b/core/jni/android_util_Binder.cpp
+@@ -162,6 +162,7 @@ static std::atomic<uint32_t> gCollectedAtRefs(0);
+ // Garbage collect if we've allocated at least GC_INTERVAL refs since the last time.
+ // TODO: Consider removing this completely. We should no longer be generating GlobalRefs
+ // that are reclaimed as a result of GC action.
++__attribute__((no_sanitize("unsigned-integer-overflow")))
+ static void gcIfManyNewRefs(JNIEnv* env)
+ {
+     uint32_t totalRefs = gNumLocalRefsCreated.load(std::memory_order_relaxed)
+-- 
+2.7.4
+

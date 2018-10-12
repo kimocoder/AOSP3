@@ -1,0 +1,30 @@
+From fe028b0d0f0c3c0d31e1c11a640dcd52316f53b0 Mon Sep 17 00:00:00 2001
+From: Steven Moreland <smoreland@google.com>
+Date: Fri, 11 Aug 2017 21:38:39 +0000
+Subject: [PATCH 0107/1018] Revert "aapt2_jni: use proper nativehelper headers"
+
+This reverts commit 8eebd694e59fb01c13267c509ea98179f149e69b.
+
+Reason for revert: TH skipped PS run
+
+Change-Id: Iab0e71d985819880146476ba3648e8b94201a839
+---
+ tools/aapt2/jni/aapt2_jni.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tools/aapt2/jni/aapt2_jni.cpp b/tools/aapt2/jni/aapt2_jni.cpp
+index 4315713..ad5ad4c 100644
+--- a/tools/aapt2/jni/aapt2_jni.cpp
++++ b/tools/aapt2/jni/aapt2_jni.cpp
+@@ -22,7 +22,7 @@
+ #include <vector>
+ 
+ #include "android-base/logging.h"
+-#include "nativehelper/ScopedUtfChars.h"
++#include "ScopedUtfChars.h"
+ 
+ #include "Diagnostics.h"
+ #include "util/Util.h"
+-- 
+2.7.4
+

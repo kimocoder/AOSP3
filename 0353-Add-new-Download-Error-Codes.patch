@@ -1,0 +1,132 @@
+From 6fb5072fa879d4243aa05052c3cdc57555a44e92 Mon Sep 17 00:00:00 2001
+From: Brad Ebinger <breadley@google.com>
+Date: Mon, 9 Oct 2017 18:06:59 -0700
+Subject: [PATCH 0353/1018] Add new Download Error Codes
+
+Adds new MBMS Download Session error codes to allow for
+more fine grained error reporting to the client app.
+
+Test: Manual
+Change-Id: I9c2163d934835efaaa145e4c0f8a91838d84aa1e
+---
+ api/current.txt                                    |  4 +++
+ api/system-current.txt                             |  4 +++
+ api/test-current.txt                               |  4 +++
+ .../android/telephony/MbmsDownloadSession.java     | 41 +++++++++++++++++++---
+ 4 files changed, 48 insertions(+), 5 deletions(-)
+
+diff --git a/api/current.txt b/api/current.txt
+index 63c65f7..323409a 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -39771,8 +39771,12 @@ package android.telephony {
+     field public static final java.lang.String EXTRA_MBMS_DOWNLOAD_RESULT = "android.telephony.extra.MBMS_DOWNLOAD_RESULT";
+     field public static final java.lang.String EXTRA_MBMS_FILE_INFO = "android.telephony.extra.MBMS_FILE_INFO";
+     field public static final int RESULT_CANCELLED = 2; // 0x2
++    field public static final int RESULT_DOWNLOAD_FAILURE = 6; // 0x6
+     field public static final int RESULT_EXPIRED = 3; // 0x3
++    field public static final int RESULT_FILE_ROOT_UNREACHABLE = 8; // 0x8
+     field public static final int RESULT_IO_ERROR = 4; // 0x4
++    field public static final int RESULT_OUT_OF_STORAGE = 7; // 0x7
++    field public static final int RESULT_SERVICE_ID_NOT_DEFINED = 5; // 0x5
+     field public static final int RESULT_SUCCESSFUL = 1; // 0x1
+     field public static final int STATUS_ACTIVELY_DOWNLOADING = 1; // 0x1
+     field public static final int STATUS_PENDING_DOWNLOAD = 2; // 0x2
+diff --git a/api/system-current.txt b/api/system-current.txt
+index 955fd64..2ce946c 100644
+--- a/api/system-current.txt
++++ b/api/system-current.txt
+@@ -43201,8 +43201,12 @@ package android.telephony {
+     field public static final java.lang.String EXTRA_MBMS_FILE_INFO = "android.telephony.extra.MBMS_FILE_INFO";
+     field public static final java.lang.String MBMS_DOWNLOAD_SERVICE_ACTION = "android.telephony.action.EmbmsDownload";
+     field public static final int RESULT_CANCELLED = 2; // 0x2
++    field public static final int RESULT_DOWNLOAD_FAILURE = 6; // 0x6
+     field public static final int RESULT_EXPIRED = 3; // 0x3
++    field public static final int RESULT_FILE_ROOT_UNREACHABLE = 8; // 0x8
+     field public static final int RESULT_IO_ERROR = 4; // 0x4
++    field public static final int RESULT_OUT_OF_STORAGE = 7; // 0x7
++    field public static final int RESULT_SERVICE_ID_NOT_DEFINED = 5; // 0x5
+     field public static final int RESULT_SUCCESSFUL = 1; // 0x1
+     field public static final int STATUS_ACTIVELY_DOWNLOADING = 1; // 0x1
+     field public static final int STATUS_PENDING_DOWNLOAD = 2; // 0x2
+diff --git a/api/test-current.txt b/api/test-current.txt
+index 03c9bdb..823c6b6 100644
+--- a/api/test-current.txt
++++ b/api/test-current.txt
+@@ -39993,8 +39993,12 @@ package android.telephony {
+     field public static final java.lang.String EXTRA_MBMS_DOWNLOAD_RESULT = "android.telephony.extra.MBMS_DOWNLOAD_RESULT";
+     field public static final java.lang.String EXTRA_MBMS_FILE_INFO = "android.telephony.extra.MBMS_FILE_INFO";
+     field public static final int RESULT_CANCELLED = 2; // 0x2
++    field public static final int RESULT_DOWNLOAD_FAILURE = 6; // 0x6
+     field public static final int RESULT_EXPIRED = 3; // 0x3
++    field public static final int RESULT_FILE_ROOT_UNREACHABLE = 8; // 0x8
+     field public static final int RESULT_IO_ERROR = 4; // 0x4
++    field public static final int RESULT_OUT_OF_STORAGE = 7; // 0x7
++    field public static final int RESULT_SERVICE_ID_NOT_DEFINED = 5; // 0x5
+     field public static final int RESULT_SUCCESSFUL = 1; // 0x1
+     field public static final int STATUS_ACTIVELY_DOWNLOADING = 1; // 0x1
+     field public static final int STATUS_PENDING_DOWNLOAD = 2; // 0x2
+diff --git a/telephony/java/android/telephony/MbmsDownloadSession.java b/telephony/java/android/telephony/MbmsDownloadSession.java
+index ebac041..52b8d3a 100644
+--- a/telephony/java/android/telephony/MbmsDownloadSession.java
++++ b/telephony/java/android/telephony/MbmsDownloadSession.java
+@@ -77,8 +77,9 @@ public class MbmsDownloadSession implements AutoCloseable {
+      * Integer extra that Android will attach to the intent supplied via
+      * {@link android.telephony.mbms.DownloadRequest.Builder#setAppIntent(Intent)}
+      * Indicates the result code of the download. One of
+-     * {@link #RESULT_SUCCESSFUL}, {@link #RESULT_EXPIRED}, {@link #RESULT_CANCELLED}, or
+-     * {@link #RESULT_IO_ERROR}.
++     * {@link #RESULT_SUCCESSFUL}, {@link #RESULT_EXPIRED}, {@link #RESULT_CANCELLED},
++     * {@link #RESULT_IO_ERROR}, {@link #RESULT_DOWNLOAD_FAILURE}, {@link #RESULT_OUT_OF_STORAGE},
++     * {@link #RESULT_SERVICE_ID_NOT_DEFINED}, or {@link #RESULT_FILE_ROOT_UNREACHABLE}.
+      *
+      * This extra may also be used by the middleware when it is sending intents to the app.
+      */
+@@ -142,11 +143,41 @@ public class MbmsDownloadSession implements AutoCloseable {
+ 
+     /**
+      * Indicates that the download will not be completed due to an I/O error incurred while
+-     * writing to temp files. This commonly indicates that the device is out of storage space,
+-     * but may indicate other conditions as well (such as an SD card being removed).
++     * writing to temp files.
++     *
++     * This is likely a transient error and another {@link DownloadRequest} should be sent to try
++     * the download again.
+      */
+     public static final int RESULT_IO_ERROR = 4;
+-    // TODO - more results!
++
++    /**
++     * Indicates that the Service ID specified in the {@link DownloadRequest} is incorrect due to
++     * the Id being incorrect, stale, expired, or similar.
++     */
++    public static final int RESULT_SERVICE_ID_NOT_DEFINED = 5;
++
++    /**
++     * Indicates that there was an error while processing downloaded files, such as a file repair or
++     * file decoding error and is not due to a file I/O error.
++     *
++     * This is likely a transient error and another {@link DownloadRequest} should be sent to try
++     * the download again.
++     */
++    public static final int RESULT_DOWNLOAD_FAILURE = 6;
++
++    /**
++     * Indicates that the file system is full and the {@link DownloadRequest} can not complete.
++     * Either space must be made on the current file system or the temp file root location must be
++     * changed to a location that is not full to download the temp files.
++     */
++    public static final int RESULT_OUT_OF_STORAGE = 7;
++
++    /**
++     * Indicates that the file root that was set is currently unreachable. This can happen if the
++     * temp files are set to be stored on external storage and the SD card was removed, for example.
++     * The temp file root should be changed before sending another DownloadRequest.
++     */
++    public static final int RESULT_FILE_ROOT_UNREACHABLE = 8;
+ 
+     /** @hide */
+     @Retention(RetentionPolicy.SOURCE)
+-- 
+2.7.4
+

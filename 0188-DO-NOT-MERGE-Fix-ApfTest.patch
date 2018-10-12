@@ -1,0 +1,35 @@
+From 10c913331e59f61c902623da8103b0e84bcba1db Mon Sep 17 00:00:00 2001
+From: Hugo Benichi <hugobenichi@google.com>
+Date: Thu, 1 Jun 2017 15:54:59 +0900
+Subject: [PATCH 0188/1018] DO NOT MERGE: Fix ApfTest
+
+libutils is now depending on libvndksupport. So any client that
+statically links to libutils needs to link against libvndksupport as
+well.
+
+Bug: 32561414
+Test: ApfTest works
+Merged-In: Id99792baa1c0a7a61c4056f83f33d25e0bea143e
+
+(cherry picked from commit 9a2041ee836be925e93dd820f11686aa378dd92d)
+
+Change-Id: I8808e668230ff7076403ff29cf48c12cbc36f78a
+---
+ tests/net/Android.mk | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/tests/net/Android.mk b/tests/net/Android.mk
+index 3af0adc..e4bf590 100644
+--- a/tests/net/Android.mk
++++ b/tests/net/Android.mk
+@@ -42,6 +42,7 @@ LOCAL_JNI_SHARED_LIBRARIES := libframeworksnettestsjni \
+     libui \
+     libunwind \
+     libutils \
++    libvndksupport \
+     libcrypto \
+     libhidl-gen-utils \
+     libhidlbase \
+-- 
+2.7.4
+

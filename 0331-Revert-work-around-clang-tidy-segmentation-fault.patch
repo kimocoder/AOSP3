@@ -1,0 +1,57 @@
+From ca8dbebe1e539c7b064222958afcebe7ee124d50 Mon Sep 17 00:00:00 2001
+From: Chih-Hung Hsieh <chh@google.com>
+Date: Tue, 3 Oct 2017 20:14:21 -0700
+Subject: [PATCH 0331/1018] Revert work around clang-tidy segmentation fault.
+
+Bug: 34740546
+Test: build with WITH_TIDY=1 and
+WITH_TIDY_CHECKS="*,-readability-*,-google-readability-*,-google-runtime-references"
+
+Change-Id: If99c75cab6a2bec0c6b38aa17189668b4943478d
+---
+ Android.bp                            | 2 --
+ tools/incident_report/Android.bp      | 3 ---
+ tools/incident_section_gen/Android.bp | 2 --
+ 3 files changed, 7 deletions(-)
+
+diff --git a/Android.bp b/Android.bp
+index 6b61467..c80785b 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -16,8 +16,6 @@
+ cc_library {
+     name: "libplatformprotos",
+     host_supported: true,
+-    // b/34740546, work around clang-tidy segmentation fault.
+-    tidy_checks: ["-modernize*"],
+     proto: {
+         export_proto_headers: true,
+         include_dirs: ["external/protobuf/src"],
+diff --git a/tools/incident_report/Android.bp b/tools/incident_report/Android.bp
+index 6f21605..ab55dbd 100644
+--- a/tools/incident_report/Android.bp
++++ b/tools/incident_report/Android.bp
+@@ -32,7 +32,4 @@ cc_binary_host {
+     ],
+ 
+     cflags: ["-Wno-unused-parameter"],
+-
+-    // b/34740546, work around clang-tidy segmentation fault.
+-    tidy_checks: ["-modernize*"],
+ }
+diff --git a/tools/incident_section_gen/Android.bp b/tools/incident_section_gen/Android.bp
+index 7f8151f..1756e06 100644
+--- a/tools/incident_section_gen/Android.bp
++++ b/tools/incident_section_gen/Android.bp
+@@ -19,8 +19,6 @@
+ // ==========================================================
+ cc_binary_host {
+     name: "incident-section-gen",
+-    // b/34740546, work around clang-tidy segmentation fault.
+-    tidy_checks: ["-modernize*"],
+     cflags: [
+         "-g",
+         "-O0",
+-- 
+2.7.4
+

@@ -1,0 +1,36 @@
+From 5526d44916139afa77bbd1eafb004320c82e5515 Mon Sep 17 00:00:00 2001
+From: Erik Kline <ek@google.com>
+Date: Fri, 27 Oct 2017 14:16:56 +0900
+Subject: [PATCH 0461/1018] Remove unused method on VersionedBroadcastListener
+
+Test: as follows
+    - built
+    - flashed
+    - booted
+    - runtest frameworks-net passes
+    - manually enabling USB tethering toward Wi-Fi worked
+Bug: 32163131
+
+Change-Id: I38e4b77a7d59584ebeb450ebe5a9dcbcb36f4fa1
+---
+ services/net/java/android/net/util/VersionedBroadcastListener.java | 4 ----
+ 1 file changed, 4 deletions(-)
+
+diff --git a/services/net/java/android/net/util/VersionedBroadcastListener.java b/services/net/java/android/net/util/VersionedBroadcastListener.java
+index 115aa46..107c404 100644
+--- a/services/net/java/android/net/util/VersionedBroadcastListener.java
++++ b/services/net/java/android/net/util/VersionedBroadcastListener.java
+@@ -61,10 +61,6 @@ public class VersionedBroadcastListener {
+         mGenerationNumber = new AtomicInteger(0);
+     }
+ 
+-    public int generationNumber() {
+-        return mGenerationNumber.get();
+-    }
+-
+     public void startListening() {
+         if (DBG) Log.d(mTag, "startListening");
+         if (mReceiver != null) return;
+-- 
+2.7.4
+

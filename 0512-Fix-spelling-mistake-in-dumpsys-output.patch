@@ -1,0 +1,40 @@
+From 527a2b205c879a72514e98c01af7b383f71804b3 Mon Sep 17 00:00:00 2001
+From: Calin Juravle <calin@google.com>
+Date: Tue, 26 Sep 2017 13:23:00 -0700
+Subject: [PATCH 0512/1018] Fix spelling mistake in dumpsys output
+
+(cherry picked from commit 94837e35e3c149e81da90f312fbb37f22c8bc90e)
+
+Bug: 65843255
+Test: build
+Merged-In: Icc748dd14b52641e37b149f51d61a4086e55ed41
+Change-Id: Icc748dd14b52641e37b149f51d61a4086e55ed41
+---
+ services/core/java/com/android/server/pm/PackageDexOptimizer.java | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/services/core/java/com/android/server/pm/PackageDexOptimizer.java b/services/core/java/com/android/server/pm/PackageDexOptimizer.java
+index 8be5aad..7c3b63f 100644
+--- a/services/core/java/com/android/server/pm/PackageDexOptimizer.java
++++ b/services/core/java/com/android/server/pm/PackageDexOptimizer.java
+@@ -437,7 +437,7 @@ public class PackageDexOptimizer {
+             }
+ 
+             if (useInfo.isUsedByOtherApps(path)) {
+-                pw.println("used be other apps: " + useInfo.getLoadingPackages(path));
++                pw.println("used by other apps: " + useInfo.getLoadingPackages(path));
+             }
+ 
+             Map<String, PackageDexUsage.DexUseInfo> dexUseInfoMap = useInfo.getDexUseInfoMap();
+@@ -453,7 +453,7 @@ public class PackageDexOptimizer {
+                     // TODO(calin): get the status of the oat file (needs installd call)
+                     pw.println("class loader context: " + dexUseInfo.getClassLoaderContext());
+                     if (dexUseInfo.isUsedByOtherApps()) {
+-                        pw.println("used be other apps: " + dexUseInfo.getLoadingPackages());
++                        pw.println("used by other apps: " + dexUseInfo.getLoadingPackages());
+                     }
+                     pw.decreaseIndent();
+                 }
+-- 
+2.7.4
+

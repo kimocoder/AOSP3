@@ -1,0 +1,202 @@
+From 760d57a88807ea81c8e4fd5870a61d01d79bfbcf Mon Sep 17 00:00:00 2001
+From: Dan Willemsen <dwillemsen@google.com>
+Date: Fri, 8 Sep 2017 23:24:49 -0700
+Subject: [PATCH 0235/1018] Convert incident_report and incident-section-gen to
+ Android.bp
+
+See build/soong/README.md for more information.
+
+Test: m incident_report incident-section-gen
+Test: mmma frameworks/base
+Change-Id: If1a930b40196139d29e63f6558bc4a75faca1967
+Merged-In: If1a930b40196139d29e63f6558bc4a75faca1967
+---
+ tools/incident_report/Android.bp      | 38 ++++++++++++++++++++++++++++++
+ tools/incident_report/Android.mk      | 44 -----------------------------------
+ tools/incident_section_gen/Android.bp | 33 ++++++++++++++++++++++++++
+ tools/incident_section_gen/Android.mk | 37 -----------------------------
+ 4 files changed, 71 insertions(+), 81 deletions(-)
+ create mode 100644 tools/incident_report/Android.bp
+ delete mode 100644 tools/incident_report/Android.mk
+ create mode 100644 tools/incident_section_gen/Android.bp
+ delete mode 100644 tools/incident_section_gen/Android.mk
+
+diff --git a/tools/incident_report/Android.bp b/tools/incident_report/Android.bp
+new file mode 100644
+index 0000000..6f21605
+--- /dev/null
++++ b/tools/incident_report/Android.bp
+@@ -0,0 +1,38 @@
++//
++// Copyright (C) 2015 The Android Open Source Project
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//      http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++//
++
++// ==========================================================
++// Build the host executable: incident_report
++// ==========================================================
++cc_binary_host {
++    name: "incident_report",
++
++    srcs: [
++        "generic_message.cpp",
++        "main.cpp",
++        "printer.cpp",
++    ],
++
++    shared_libs: [
++        "libplatformprotos",
++        "libprotobuf-cpp-full",
++    ],
++
++    cflags: ["-Wno-unused-parameter"],
++
++    // b/34740546, work around clang-tidy segmentation fault.
++    tidy_checks: ["-modernize*"],
++}
+diff --git a/tools/incident_report/Android.mk b/tools/incident_report/Android.mk
+deleted file mode 100644
+index e57a959..0000000
+--- a/tools/incident_report/Android.mk
++++ /dev/null
+@@ -1,44 +0,0 @@
+-#
+-# Copyright (C) 2015 The Android Open Source Project
+-#
+-# Licensed under the Apache License, Version 2.0 (the "License");
+-# you may not use this file except in compliance with the License.
+-# You may obtain a copy of the License at
+-#
+-#      http://www.apache.org/licenses/LICENSE-2.0
+-#
+-# Unless required by applicable law or agreed to in writing, software
+-# distributed under the License is distributed on an "AS IS" BASIS,
+-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-# See the License for the specific language governing permissions and
+-# limitations under the License.
+-#
+-LOCAL_PATH:= $(call my-dir)
+-
+-# ==========================================================
+-# Build the host executable: protoc-gen-javastream
+-# ==========================================================
+-include $(CLEAR_VARS)
+-
+-LOCAL_MODULE := incident_report
+-
+-LOCAL_C_INCLUDES := \
+-    external/protobuf/src
+-
+-LOCAL_SRC_FILES := \
+-    generic_message.cpp \
+-    main.cpp \
+-    printer.cpp
+-
+-LOCAL_SHARED_LIBRARIES := \
+-    libplatformprotos \
+-    libprotobuf-cpp-full
+-
+-# b/34740546, work around clang-tidy segmentation fault.
+-LOCAL_TIDY_CHECKS := -modernize*
+-
+-LOCAL_C_FLAGS := \
+-    -Wno-unused-parameter
+-include $(BUILD_HOST_EXECUTABLE)
+-
+-
+diff --git a/tools/incident_section_gen/Android.bp b/tools/incident_section_gen/Android.bp
+new file mode 100644
+index 0000000..7f8151f
+--- /dev/null
++++ b/tools/incident_section_gen/Android.bp
+@@ -0,0 +1,33 @@
++//
++// Copyright (C) 2015 The Android Open Source Project
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//      http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++//
++
++// ==========================================================
++// Build the host executable: incident-section-gen
++// ==========================================================
++cc_binary_host {
++    name: "incident-section-gen",
++    // b/34740546, work around clang-tidy segmentation fault.
++    tidy_checks: ["-modernize*"],
++    cflags: [
++        "-g",
++        "-O0",
++    ],
++    srcs: ["main.cpp"],
++    shared_libs: [
++        "libplatformprotos",
++        "libprotobuf-cpp-full",
++    ],
++}
+diff --git a/tools/incident_section_gen/Android.mk b/tools/incident_section_gen/Android.mk
+deleted file mode 100644
+index 0549026..0000000
+--- a/tools/incident_section_gen/Android.mk
++++ /dev/null
+@@ -1,37 +0,0 @@
+-#
+-# Copyright (C) 2015 The Android Open Source Project
+-#
+-# Licensed under the Apache License, Version 2.0 (the "License");
+-# you may not use this file except in compliance with the License.
+-# You may obtain a copy of the License at
+-#
+-#      http://www.apache.org/licenses/LICENSE-2.0
+-#
+-# Unless required by applicable law or agreed to in writing, software
+-# distributed under the License is distributed on an "AS IS" BASIS,
+-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-# See the License for the specific language governing permissions and
+-# limitations under the License.
+-#
+-LOCAL_PATH:= $(call my-dir)
+-
+-# ==========================================================
+-# Build the host executable: protoc-gen-javastream
+-# ==========================================================
+-include $(CLEAR_VARS)
+-
+-LOCAL_MODULE := incident-section-gen
+-# b/34740546, work around clang-tidy segmentation fault.
+-LOCAL_TIDY_CHECKS := -modernize*
+-LOCAL_CFLAGS += -g -O0
+-LOCAL_C_INCLUDES := \
+-    external/protobuf/src
+-LOCAL_SRC_FILES := \
+-    main.cpp
+-LOCAL_LDFLAGS := -ldl
+-LOCAL_SHARED_LIBRARIES := \
+-    libplatformprotos \
+-    libprotobuf-cpp-full
+-
+-include $(BUILD_HOST_EXECUTABLE)
+-
+-- 
+2.7.4
+

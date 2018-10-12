@@ -1,0 +1,83 @@
+From bd87a3934c955ff2dd4c0fe8015d8cdea3ebbb6f Mon Sep 17 00:00:00 2001
+From: Hugo Benichi <hugobenichi@google.com>
+Date: Tue, 10 Oct 2017 16:29:06 +0900
+Subject: [PATCH 0349/1018] LinkProperties: fix some indentation issues
+
+Test: no functional change
+Change-Id: I469bba154feb382156e56043d83f066a5bd658aa
+---
+ core/java/android/net/LinkProperties.java | 30 +++++++++++++++---------------
+ 1 file changed, 15 insertions(+), 15 deletions(-)
+
+diff --git a/core/java/android/net/LinkProperties.java b/core/java/android/net/LinkProperties.java
+index 2c9fb23..4e474c8 100644
+--- a/core/java/android/net/LinkProperties.java
++++ b/core/java/android/net/LinkProperties.java
+@@ -683,9 +683,9 @@ public final class LinkProperties implements Parcelable {
+      */
+     public boolean hasIPv4Address() {
+         for (LinkAddress address : mLinkAddresses) {
+-          if (address.getAddress() instanceof Inet4Address) {
+-            return true;
+-          }
++            if (address.getAddress() instanceof Inet4Address) {
++                return true;
++            }
+         }
+         return false;
+     }
+@@ -725,9 +725,9 @@ public final class LinkProperties implements Parcelable {
+      */
+     public boolean hasIPv4DefaultRoute() {
+         for (RouteInfo r : mRoutes) {
+-          if (r.isIPv4Default()) {
+-            return true;
+-          }
++            if (r.isIPv4Default()) {
++                return true;
++            }
+         }
+         return false;
+     }
+@@ -740,9 +740,9 @@ public final class LinkProperties implements Parcelable {
+      */
+     public boolean hasIPv6DefaultRoute() {
+         for (RouteInfo r : mRoutes) {
+-          if (r.isIPv6Default()) {
+-            return true;
+-          }
++            if (r.isIPv6Default()) {
++                return true;
++            }
+         }
+         return false;
+     }
+@@ -755,9 +755,9 @@ public final class LinkProperties implements Parcelable {
+      */
+     public boolean hasIPv4DnsServer() {
+         for (InetAddress ia : mDnses) {
+-          if (ia instanceof Inet4Address) {
+-            return true;
+-          }
++            if (ia instanceof Inet4Address) {
++                return true;
++            }
+         }
+         return false;
+     }
+@@ -770,9 +770,9 @@ public final class LinkProperties implements Parcelable {
+      */
+     public boolean hasIPv6DnsServer() {
+         for (InetAddress ia : mDnses) {
+-          if (ia instanceof Inet6Address) {
+-            return true;
+-          }
++            if (ia instanceof Inet6Address) {
++                return true;
++            }
+         }
+         return false;
+     }
+-- 
+2.7.4
+

@@ -1,0 +1,52 @@
+From 69388170d7f10592f92f01bc0c42b68a9812111f Mon Sep 17 00:00:00 2001
+From: Tyler Gunn <tgunn@google.com>
+Date: Tue, 22 Aug 2017 11:13:05 -0700
+Subject: [PATCH 0149/1018] Add new telephony disconnect causes for low battery
+ scenario.
+
+LOW_BATTERY is for disconnect mid-call due to low battery.
+DIAL_LOW_BATTERY is for failure while dialing due to low battery.
+
+Test: Manual.
+Merged-In: Ife7a4ca5645b3fb42ab20effb4d8d4a8fef8116b
+Change-Id: Ife7a4ca5645b3fb42ab20effb4d8d4a8fef8116b
+Fixes: 63936576
+---
+ telephony/java/android/telephony/DisconnectCause.java | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/telephony/java/android/telephony/DisconnectCause.java b/telephony/java/android/telephony/DisconnectCause.java
+index 9513517..3f0acde 100644
+--- a/telephony/java/android/telephony/DisconnectCause.java
++++ b/telephony/java/android/telephony/DisconnectCause.java
+@@ -258,6 +258,16 @@ public class DisconnectCause {
+      */
+     public static final int IMS_ACCESS_BLOCKED = 60;
+ 
++    /**
++     * The call has ended (mid-call) because the device's battery is too low.
++     */
++    public static final int LOW_BATTERY = 61;
++
++    /**
++     * A call was not dialed because the device's battery is too low.
++     */
++    public static final int DIAL_LOW_BATTERY = 62;
++
+     //*********************************************************************************************
+     // When adding a disconnect type:
+     // 1) Update toString() with the newly added disconnect type.
+@@ -392,6 +402,10 @@ public class DisconnectCause {
+             return "WIFI_LOST";
+         case IMS_ACCESS_BLOCKED:
+             return "IMS_ACCESS_BLOCKED";
++        case LOW_BATTERY:
++            return "LOW_BATTERY";
++        case DIAL_LOW_BATTERY:
++            return "DIAL_LOW_BATTERY";
+         default:
+             return "INVALID: " + cause;
+         }
+-- 
+2.7.4
+

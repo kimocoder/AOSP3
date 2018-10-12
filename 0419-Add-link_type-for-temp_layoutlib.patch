@@ -1,0 +1,37 @@
+From a2adda41dac8342a1eb319eee2340ad2c30088b7 Mon Sep 17 00:00:00 2001
+From: Dan Willemsen <dwillemsen@google.com>
+Date: Thu, 19 Oct 2017 22:48:53 -0700
+Subject: [PATCH 0419/1018] Add link_type for temp_layoutlib
+
+So that it can be used by java libraries when we turn on dep
+verification for host java libraries.
+
+Test: m nothing
+Change-Id: Iaa2acfb585db0a67b449e866883f71691395971e
+Merged-In: I69a1a826d0bac8ede1f9a337c9c1d930bbcd04f3
+---
+ tools/layoutlib/Android.mk | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/tools/layoutlib/Android.mk b/tools/layoutlib/Android.mk
+index 29c933a..a9f09f4 100644
+--- a/tools/layoutlib/Android.mk
++++ b/tools/layoutlib/Android.mk
+@@ -76,6 +76,14 @@ $(LOCAL_BUILT_MODULE): $(built_oj_dep) \
+ 	$(hide) ls -l $(built_framework_classes)
+ 
+ 
++my_link_type := java
++my_warn_types :=
++my_allowed_types :=
++my_link_deps :=
++my_2nd_arch_prefix :=
++my_common := COMMON
++include $(BUILD_SYSTEM)/link_type.mk
++
+ #
+ # Include the subdir makefiles.
+ #
+-- 
+2.7.4
+

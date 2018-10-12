@@ -1,0 +1,44 @@
+From 833501d0a05a85e71dab064d81b89273bc6cdf4d Mon Sep 17 00:00:00 2001
+From: Tobias Thierer <tobiast@google.com>
+Date: Wed, 24 Jan 2018 13:25:51 +0000
+Subject: [PATCH 0952/1018] Track removal of Os.waitpid(..., Int32Ref, ...)
+ from API.
+
+Test: Treehugger
+Bug: 70985234
+
+(cherry picked from commit 08005bbe9157c84f88189a7d7e9db466324af910)
+
+Change-Id: I62229d01c13ac12e8c263e601d46ceb4f7ae7a0e
+Merged-In: I62229d01c13ac12e8c263e601d46ceb4f7ae7a0e
+---
+ api/current.txt | 6 ------
+ 1 file changed, 6 deletions(-)
+
+diff --git a/api/current.txt b/api/current.txt
+index 094c88d..856ccea 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -38406,11 +38406,6 @@ package android.system {
+     field public final int errno;
+   }
+ 
+-  public class Int32Ref {
+-    ctor public Int32Ref(int);
+-    field public int value;
+-  }
+-
+   public class Int64Ref {
+     ctor public Int64Ref(long);
+     field public long value;
+@@ -38510,7 +38505,6 @@ package android.system {
+     method public static int umask(int);
+     method public static android.system.StructUtsname uname();
+     method public static void unsetenv(java.lang.String) throws android.system.ErrnoException;
+-    method public static int waitpid(int, android.system.Int32Ref, int) throws android.system.ErrnoException;
+     method public static int write(java.io.FileDescriptor, java.nio.ByteBuffer) throws android.system.ErrnoException, java.io.InterruptedIOException;
+     method public static int write(java.io.FileDescriptor, byte[], int, int) throws android.system.ErrnoException, java.io.InterruptedIOException;
+     method public static int writev(java.io.FileDescriptor, java.lang.Object[], int[], int[]) throws android.system.ErrnoException, java.io.InterruptedIOException;
+-- 
+2.7.4
+

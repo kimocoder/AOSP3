@@ -1,0 +1,48 @@
+From 383f4f397b9be0e70c6a12c171c97678f80045dd Mon Sep 17 00:00:00 2001
+From: Andreas Gampe <agampe@google.com>
+Date: Wed, 3 Jan 2018 17:21:09 -0800
+Subject: [PATCH 0773/1018] Revert "Frameworks: Silently ignore
+ InterruptedException"
+
+This reverts commit c8d5fc857208b08b984a802277807e9195b2f9a7.
+
+In preparation for different fix.
+
+Bug: 67986472
+Bug: 70122540
+Bug: 71533447
+Test: m
+Test: Device boots
+Test: m cts && cts-tradefed run commandAndExit cts-dev --module CtsContentTestCases -c android.content.cts.SharedPreferencesTest
+Change-Id: I0b9e72d271725e15c20b68de981303c96ac1bd2a
+---
+ core/java/android/app/SharedPreferencesImpl.java | 13 ++++---------
+ 1 file changed, 4 insertions(+), 9 deletions(-)
+
+diff --git a/core/java/android/app/SharedPreferencesImpl.java b/core/java/android/app/SharedPreferencesImpl.java
+index 6dca400..b186666 100644
+--- a/core/java/android/app/SharedPreferencesImpl.java
++++ b/core/java/android/app/SharedPreferencesImpl.java
+@@ -217,15 +217,10 @@ final class SharedPreferencesImpl implements SharedPreferences {
+     }
+ 
+     private @GuardedBy("mLock") Map<String, Object> getLoaded() {
+-        // For backwards compatibility, we need to ignore any interrupts. b/70122540.
+-        for (;;) {
+-            try {
+-                return mMap.get();
+-            } catch (ExecutionException e) {
+-                throw new IllegalStateException(e);
+-            } catch (InterruptedException e) {
+-                // Ignore and try again.
+-            }
++        try {
++            return mMap.get();
++        } catch (InterruptedException | ExecutionException e) {
++            throw new IllegalStateException(e);
+         }
+     }
+     private @GuardedBy("mLock") Map<String, Object> getLoadedWithBlockGuard() {
+-- 
+2.7.4
+

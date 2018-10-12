@@ -1,0 +1,56 @@
+From 4d31ab262d41e5ce2016b2f656acc135f47d61f3 Mon Sep 17 00:00:00 2001
+From: Hall Liu <hallliu@google.com>
+Date: Mon, 20 Nov 2017 17:44:38 -0800
+Subject: [PATCH 0691/1018] Add feature flag for RTT in call log
+
+Test: make test call and check calllog.db
+Bug: 63934808
+Change-Id: Ib8d6ea48379a44951a4c2e46ee79b9d4c0bf30e7
+---
+ api/current.txt                         |  1 +
+ core/java/android/provider/CallLog.java | 11 +++++++----
+ 2 files changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/api/current.txt b/api/current.txt
+index 79eae18..c460d27 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -33216,6 +33216,7 @@ package android.provider {
+     field public static final java.lang.String FEATURES = "features";
+     field public static final int FEATURES_HD_CALL = 4; // 0x4
+     field public static final int FEATURES_PULLED_EXTERNALLY = 2; // 0x2
++    field public static final int FEATURES_RTT = 16; // 0x10
+     field public static final int FEATURES_VIDEO = 1; // 0x1
+     field public static final int FEATURES_WIFI = 8; // 0x8
+     field public static final java.lang.String GEOCODED_LOCATION = "geocoded_location";
+diff --git a/core/java/android/provider/CallLog.java b/core/java/android/provider/CallLog.java
+index a8acb97..386f878 100644
+--- a/core/java/android/provider/CallLog.java
++++ b/core/java/android/provider/CallLog.java
+@@ -212,16 +212,19 @@ public class CallLog {
+         public static final String FEATURES = "features";
+ 
+         /** Call had video. */
+-        public static final int FEATURES_VIDEO = 0x1;
++        public static final int FEATURES_VIDEO = 1 << 0;
+ 
+         /** Call was pulled externally. */
+-        public static final int FEATURES_PULLED_EXTERNALLY = 0x2;
++        public static final int FEATURES_PULLED_EXTERNALLY = 1 << 1;
+ 
+         /** Call was HD. */
+-        public static final int FEATURES_HD_CALL = 0x4;
++        public static final int FEATURES_HD_CALL = 1 << 2;
+ 
+         /** Call was WIFI call. */
+-        public static final int FEATURES_WIFI = 0x8;
++        public static final int FEATURES_WIFI = 1 << 3;
++
++        /** Call was on RTT at some point */
++        public static final int FEATURES_RTT = 1 << 4;
+ 
+         /**
+          * The phone number as the user entered it.
+-- 
+2.7.4
+

@@ -1,0 +1,51 @@
+From 4f880138e4a5f35871ead3223206c76e5de6ee30 Mon Sep 17 00:00:00 2001
+From: Holly Jiuyu Sun <jiuyu@google.com>
+Date: Fri, 26 Jan 2018 15:49:38 -0800
+Subject: [PATCH 0966/1018] Only allow LPA to select ISD-R using
+ iccTransmitApduBasicChannel
+
+Bug: 72561613
+Test: test on phone
+Change-Id: Ifae8c341dd41936a993c6202bc0c7d1c71b8d360
+---
+ telephony/java/android/telephony/TelephonyManager.java        | 2 +-
+ telephony/java/com/android/internal/telephony/ITelephony.aidl | 3 ++-
+ 2 files changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/telephony/java/android/telephony/TelephonyManager.java b/telephony/java/android/telephony/TelephonyManager.java
+index ada697f..cd6a98d 100644
+--- a/telephony/java/android/telephony/TelephonyManager.java
++++ b/telephony/java/android/telephony/TelephonyManager.java
+@@ -4279,7 +4279,7 @@ public class TelephonyManager {
+         try {
+             ITelephony telephony = getITelephony();
+             if (telephony != null)
+-                return telephony.iccTransmitApduBasicChannel(subId, cla,
++                return telephony.iccTransmitApduBasicChannel(subId, getOpPackageName(), cla,
+                     instruction, p1, p2, p3, data);
+         } catch (RemoteException ex) {
+         } catch (NullPointerException ex) {
+diff --git a/telephony/java/com/android/internal/telephony/ITelephony.aidl b/telephony/java/com/android/internal/telephony/ITelephony.aidl
+index dfb3c34..797805b 100644
+--- a/telephony/java/com/android/internal/telephony/ITelephony.aidl
++++ b/telephony/java/com/android/internal/telephony/ITelephony.aidl
+@@ -680,6 +680,7 @@ interface ITelephony {
+      * Input parameters equivalent to TS 27.007 AT+CSIM command.
+      *
+      * @param subId The subscription to use.
++     * @param callingPackage the name of the package making the call.
+      * @param cla Class of the APDU command.
+      * @param instruction Instruction of the APDU command.
+      * @param p1 P1 value of the APDU command.
+@@ -690,7 +691,7 @@ interface ITelephony {
+      * @return The APDU response from the ICC card with the status appended at
+      *            the end.
+      */
+-    String iccTransmitApduBasicChannel(int subId, int cla, int instruction,
++    String iccTransmitApduBasicChannel(int subId, String callingPackage, int cla, int instruction,
+             int p1, int p2, int p3, String data);
+ 
+     /**
+-- 
+2.7.4
+

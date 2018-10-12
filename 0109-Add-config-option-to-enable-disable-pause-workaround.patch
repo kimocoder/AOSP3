@@ -1,0 +1,41 @@
+From 2200dac1ad5b13df24caa93407f9eb12a8f8946e Mon Sep 17 00:00:00 2001
+From: Tyler Gunn <tgunn@google.com>
+Date: Mon, 15 May 2017 11:43:25 -0700
+Subject: [PATCH 0109/1018] Add config option to enable/disable pause
+ workaround.
+
+Test: Manual/unit
+Bug: 35304446
+Merged-In: I9a0c73ce62812a87e30d9759a0d205ffa282caf2
+Change-Id: I9a0c73ce62812a87e30d9759a0d205ffa282caf2
+---
+ core/res/res/values/config.xml  | 4 ++++
+ core/res/res/values/symbols.xml | 1 +
+ 2 files changed, 5 insertions(+)
+
+diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
+index af78669..78ffb5b 100644
+--- a/core/res/res/values/config.xml
++++ b/core/res/res/values/config.xml
+@@ -2783,4 +2783,8 @@
+ 
+     <!-- Package name of the default cell broadcast receiver -->
+     <string name="config_defaultCellBroadcastReceiverPkg" translatable="false">com.android.cellbroadcastreceiver</string>
++    <!-- When true, indicates that the vendor's IMS implementation requires a workaround when
++     sending a request to enable or disable the camera while the video session is also
++     paused. -->
++    <bool name="config_useVideoPauseWorkaround">false</bool>
+ </resources>
+diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
+index c53093f..4bf5043 100644
+--- a/core/res/res/values/symbols.xml
++++ b/core/res/res/values/symbols.xml
+@@ -2795,4 +2795,5 @@
+   <java-symbol type="string" name="etws_primary_default_message_test" />
+ 
+   <java-symbol type="string" name="etws_primary_default_message_others" />
++  <java-symbol type="bool" name="config_useVideoPauseWorkaround" />
+ </resources>
+-- 
+2.7.4
+

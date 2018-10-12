@@ -1,0 +1,137 @@
+From 2bfba3afbfb5be7cd29043ebb649b4936d904572 Mon Sep 17 00:00:00 2001
+From: Sami Kyostila <skyostil@google.com>
+Date: Thu, 11 Jan 2018 00:12:14 +0000
+Subject: [PATCH 0829/1018] base: Convert libs/services/Android.mk into a
+ blueprint
+
+Convert libs/services/Android.mk into a blueprint module so it can be
+linked by other blueprint modules.
+
+Test: mmm frameworks/base
+Change-Id: I7acf9aa084d262a5aba5a58e45d9647e15c6dffb
+Merged-In: I7acf9aa084d262a5aba5a58e45d9647e15c6dffb
+---
+ core/java/Android.bp     |  5 +++++
+ libs/services/Android.bp | 46 ++++++++++++++++++++++++++++++++++++++++++++++
+ libs/services/Android.mk | 43 -------------------------------------------
+ 3 files changed, 51 insertions(+), 43 deletions(-)
+ create mode 100644 libs/services/Android.bp
+ delete mode 100644 libs/services/Android.mk
+
+diff --git a/core/java/Android.bp b/core/java/Android.bp
+index 42b0f6b..fb27f74 100644
+--- a/core/java/Android.bp
++++ b/core/java/Android.bp
+@@ -2,3 +2,8 @@ filegroup {
+     name: "IKeyAttestationApplicationIdProvider.aidl",
+     srcs: ["android/security/keymaster/IKeyAttestationApplicationIdProvider.aidl"],
+ }
++
++filegroup {
++    name: "IDropBoxManagerService.aidl",
++    srcs: ["com/android/internal/os/IDropBoxManagerService.aidl"],
++}
+diff --git a/libs/services/Android.bp b/libs/services/Android.bp
+new file mode 100644
+index 0000000..53e6201
+--- /dev/null
++++ b/libs/services/Android.bp
+@@ -0,0 +1,46 @@
++// Copyright (C) 2018 The Android Open Source Project
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//      http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++// Provides C++ wrappers for system services.
++
++cc_library_shared {
++    name: "libservices",
++    srcs: [
++        ":IDropBoxManagerService.aidl",
++        "src/os/DropBoxManager.cpp",
++    ],
++
++    shared_libs: [
++        "libbinder",
++        "liblog",
++        "libcutils",
++        "libutils",
++    ],
++    header_libs: [
++        "libbase_headers",
++    ],
++    aidl: {
++        include_dirs: ["frameworks/base/core/java/"],
++    },
++
++    export_include_dirs: ["include"],
++    export_header_lib_headers: ["libbase_headers"],
++
++    cflags: [
++        "-Wall",
++        "-Werror",
++        "-Wunused",
++        "-Wunreachable-code",
++    ],
++}
+diff --git a/libs/services/Android.mk b/libs/services/Android.mk
+deleted file mode 100644
+index cbfd4b3..0000000
+--- a/libs/services/Android.mk
++++ /dev/null
+@@ -1,43 +0,0 @@
+-# Copyright (C) 2010 The Android Open Source Project
+-#
+-# Licensed under the Apache License, Version 2.0 (the "License");
+-# you may not use this file except in compliance with the License.
+-# You may obtain a copy of the License at
+-#
+-#      http://www.apache.org/licenses/LICENSE-2.0
+-#
+-# Unless required by applicable law or agreed to in writing, software
+-# distributed under the License is distributed on an "AS IS" BASIS,
+-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-# See the License for the specific language governing permissions and
+-# limitations under the License.
+-
+-LOCAL_PATH:= $(call my-dir)
+-
+-# Provides C++ wrappers for system services.
+-
+-include $(CLEAR_VARS)
+-
+-LOCAL_MODULE := libservices
+-LOCAL_SRC_FILES := \
+-    ../../core/java/com/android/internal/os/IDropBoxManagerService.aidl \
+-    src/os/DropBoxManager.cpp
+-
+-LOCAL_AIDL_INCLUDES := \
+-    $(LOCAL_PATH)/../../core/java
+-LOCAL_C_INCLUDES := \
+-    system/core/include
+-LOCAL_SHARED_LIBRARIES := \
+-    libbinder \
+-    liblog \
+-    libcutils \
+-    libutils
+-
+-LOCAL_EXPORT_C_INCLUDE_DIRS := $(LOCAL_PATH)/include
+-LOCAL_C_INCLUDES += $(LOCAL_PATH)/include
+-
+-LOCAL_CFLAGS += -Wall -Werror -Wunused -Wunreachable-code
+-
+-include $(BUILD_SHARED_LIBRARY)
+-
+-
+-- 
+2.7.4
+

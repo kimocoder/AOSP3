@@ -1,0 +1,61 @@
+From 4b267dfe12c79c7b67bac57111a6a83c3b4ba9d0 Mon Sep 17 00:00:00 2001
+From: Pengquan Meng <mpq@google.com>
+Date: Wed, 11 Oct 2017 17:43:33 -0700
+Subject: [PATCH 0359/1018] MSIM: Fix to show PUK view when two sims locked on
+ PIN.
+
+Currently when both sims are locked on PIN, upon exhausting
+PIN attempts for SIM1 PIN, SIM1 PUK view is not displayed
+and the user is not able to unlock the PUK.
+
+This is due to while fetching the getSecurityMode in Key
+-GuardSecurityModel, the ordering of checking the security
+mode is PIN first and PUK later.So when one sim is locked
+on PUK and the other is locked on PIN the ordering of checking
+the PIN first is causing to return PIN as security mode in place
+of PUK. This will lead to PUK lock screen not been shown to user.
+
+Fix: In KeyGuardSecurityModel.java, while querying the security Mode
+modify the order to check for security mode i.e PUK locked state first
+and then PIN locked state.
+
+In KeyGuardSimPinView and KeyGuardSimPukView, check for sim locked on
+PIN and reset the flags to show the default message.
+
+Test: manually test
+Bug: 34796244
+
+Change-Id: I157959d9eb313b9d3af84f86e1429448a0f7f065
+---
+ .../src/com/android/keyguard/KeyguardSecurityModel.java        | 10 +++++-----
+ 1 file changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/packages/SystemUI/src/com/android/keyguard/KeyguardSecurityModel.java b/packages/SystemUI/src/com/android/keyguard/KeyguardSecurityModel.java
+index 7baa57e..0cb6423 100644
+--- a/packages/SystemUI/src/com/android/keyguard/KeyguardSecurityModel.java
++++ b/packages/SystemUI/src/com/android/keyguard/KeyguardSecurityModel.java
+@@ -57,16 +57,16 @@ public class KeyguardSecurityModel {
+     SecurityMode getSecurityMode(int userId) {
+         KeyguardUpdateMonitor monitor = KeyguardUpdateMonitor.getInstance(mContext);
+ 
+-        if (SubscriptionManager.isValidSubscriptionId(
+-                monitor.getNextSubIdForState(IccCardConstants.State.PIN_REQUIRED))) {
+-            return SecurityMode.SimPin;
+-        }
+-
+         if (mIsPukScreenAvailable && SubscriptionManager.isValidSubscriptionId(
+                 monitor.getNextSubIdForState(IccCardConstants.State.PUK_REQUIRED))) {
+             return SecurityMode.SimPuk;
+         }
+ 
++        if (SubscriptionManager.isValidSubscriptionId(
++                monitor.getNextSubIdForState(IccCardConstants.State.PIN_REQUIRED))) {
++            return SecurityMode.SimPin;
++        }
++
+         final int security = mLockPatternUtils.getActivePasswordQuality(userId);
+         switch (security) {
+             case DevicePolicyManager.PASSWORD_QUALITY_NUMERIC:
+-- 
+2.7.4
+

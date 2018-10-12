@@ -1,0 +1,30 @@
+From a51244c7819976387a1a59a6e017be72d44d724c Mon Sep 17 00:00:00 2001
+From: Hansong Zhang <hsz@google.com>
+Date: Mon, 2 Oct 2017 22:20:13 +0000
+Subject: [PATCH 0321/1018] DO NOT MERGE ANYWHERE: Revert "Merge "Bluetooth HID
+ Device: Fix a typo" am: d30e47ecfc am: 849805b804"
+
+This reverts commit 45f17f453342accf5478e0b3a2a80e9e8a4ce8e8.
+
+Merged-In: I06ffc536f5912d53319b4d325f77991d65ab04f2
+Change-Id: I74271f26bbe28b02117d688a6aa0bf83f0be3780
+---
+ core/java/android/bluetooth/BluetoothInputHost.java | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/core/java/android/bluetooth/BluetoothInputHost.java b/core/java/android/bluetooth/BluetoothInputHost.java
+index e18d9d1..37f0427 100644
+--- a/core/java/android/bluetooth/BluetoothInputHost.java
++++ b/core/java/android/bluetooth/BluetoothInputHost.java
+@@ -74,7 +74,7 @@ public final class BluetoothInputHost implements BluetoothProfile {
+     public static final byte SUBCLASS2_GAMEPAD = (byte) 0x02;
+     public static final byte SUBCLASS2_REMOTE_CONTROL = (byte) 0x03;
+     public static final byte SUBCLASS2_SENSING_DEVICE = (byte) 0x04;
+-    public static final byte SUBCLASS2_DIGITIZER_TABLET = (byte) 0x05;
++    public static final byte SUBCLASS2_DIGITIZER_TABLED = (byte) 0x05;
+     public static final byte SUBCLASS2_CARD_READER = (byte) 0x06;
+ 
+     /**
+-- 
+2.7.4
+

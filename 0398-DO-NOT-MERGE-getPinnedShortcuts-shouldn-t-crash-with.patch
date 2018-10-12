@@ -1,0 +1,43 @@
+From c401bac0d7b381c20ebdef9b881fb16dd7a61d84 Mon Sep 17 00:00:00 2001
+From: Makoto Onuki <omakoto@google.com>
+Date: Wed, 18 Oct 2017 12:52:45 -0700
+Subject: [PATCH 0398/1018] DO NOT MERGE getPinnedShortcuts() shouldn't crash
+ with shortcuts with...
+
+... no activities.
+
+Bug 67931644
+
+Test: adb shell am instrument -w -e class com.android.server.pm.ShortcutManagerTest1 -w com.android.frameworks.servicestests
+Test: adb shell am instrument -w -e class com.android.server.pm.ShortcutManagerTest2 -w com.android.frameworks.servicestests
+Test: adb shell am instrument -w -e class com.android.server.pm.ShortcutManagerTest3 -w com.android.frameworks.servicestests
+Test: adb shell am instrument -w -e class com.android.server.pm.ShortcutManagerTest4 -w com.android.frameworks.servicestests
+Test: adb shell am instrument -w -e class com.android.server.pm.ShortcutManagerTest5 -w com.android.frameworks.servicestests
+Test: adb shell am instrument -w -e class com.android.server.pm.ShortcutManagerTest6 -w com.android.frameworks.servicestests
+Test: adb shell am instrument -w -e class com.android.server.pm.ShortcutManagerTest7 -w com.android.frameworks.servicestests
+Test: adb shell am instrument -w -e class com.android.server.pm.ShortcutManagerTest8 -w com.android.frameworks.servicestests
+Test: adb shell am instrument -w -e class com.android.server.pm.ShortcutManagerTest9 -w com.android.frameworks.servicestests
+Test: adb shell am instrument -w -e class com.android.server.pm.ShortcutManagerTest10 -w com.android.frameworks.servicestests
+Test: cts-tradefed run cts-dev --skip-device-info --skip-preconditions --skip-system-status-check com.android.compatibility.common.tradefed.targetprep.NetworkConnectivityChecker -a armeabi-v7a -l INFO -m CtsShortcutManagerTestCases
+Change-Id: Icea651cf7880c5389467285e9cae3a52c4993669
+---
+ services/core/java/com/android/server/pm/ShortcutPackage.java | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/services/core/java/com/android/server/pm/ShortcutPackage.java b/services/core/java/com/android/server/pm/ShortcutPackage.java
+index 6f70f4c..a0fd436 100644
+--- a/services/core/java/com/android/server/pm/ShortcutPackage.java
++++ b/services/core/java/com/android/server/pm/ShortcutPackage.java
+@@ -611,7 +611,8 @@ class ShortcutPackage extends ShortcutPackageItem {
+             }
+             checked.add(activity);
+ 
+-            if (!s.injectIsActivityEnabledAndExported(activity, getOwnerUserId())) {
++            if ((activity != null)
++                    && !s.injectIsActivityEnabledAndExported(activity, getOwnerUserId())) {
+                 return false;
+             }
+         }
+-- 
+2.7.4
+

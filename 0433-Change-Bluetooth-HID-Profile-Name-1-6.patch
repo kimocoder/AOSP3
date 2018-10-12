@@ -1,0 +1,3076 @@
+From 0edf754b2d04965d3186407a6d5de1d36d29f0a9 Mon Sep 17 00:00:00 2001
+From: Hansong Zhang <hsz@google.com>
+Date: Fri, 20 Oct 2017 15:55:59 -0700
+Subject: [PATCH 0433/1018] Change Bluetooth HID Profile Name (1/6)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Make the Bluetooth HID profile name consistent with the Bluetooth HID service
+name.
+
+BluetoothInputHost → BluetoothHidDevice
+BluetoothInputDevice → BluetoothHidHost
+IBluetoothInputHost → IBluetoothHidDevice
+IBluetoothInputDevice → IBluetoothHidHost
+BluetoothProfile.INPUT_HOST → BluetoothProfile.HID_DEVICE
+BluetoothProfile.INPUT_DEVICE → BluetoothProfile.HID_HOST
+
+(Cherry-picked from commit c26c76c63d933f8057f795d05624f91b811c8c71)
+Merged-In: Iadb890a54dd3d6868b87514472bbac6bb0c6179f
+Bug: 68055651
+Test: make
+Change-Id: Iadb890a54dd3d6868b87514472bbac6bb0c6179f
+---
+ Android.mk                                         |   4 +-
+ config/compiled-classes-phone                      |  12 +-
+ core/java/android/bluetooth/BluetoothAdapter.java  |  18 +-
+ .../java/android/bluetooth/BluetoothHidDevice.java | 569 ++++++++++++++++
+ core/java/android/bluetooth/BluetoothHidHost.java  | 742 +++++++++++++++++++++
+ .../android/bluetooth/BluetoothInputDevice.java    | 742 ---------------------
+ .../java/android/bluetooth/BluetoothInputHost.java | 569 ----------------
+ core/java/android/bluetooth/BluetoothProfile.java  |   8 +-
+ core/java/android/provider/Settings.java           |   2 +-
+ core/res/AndroidManifest.xml                       |   2 +-
+ .../src/android/bluetooth/BluetoothStressTest.java |   6 +-
+ .../src/android/bluetooth/BluetoothTestUtils.java  |  34 +-
+ .../android/settingslib/bluetooth/HidProfile.java  |  10 +-
+ .../bluetooth/LocalBluetoothProfileManager.java    |   4 +-
+ 14 files changed, 1361 insertions(+), 1361 deletions(-)
+ create mode 100644 core/java/android/bluetooth/BluetoothHidDevice.java
+ create mode 100644 core/java/android/bluetooth/BluetoothHidHost.java
+ delete mode 100644 core/java/android/bluetooth/BluetoothInputDevice.java
+ delete mode 100644 core/java/android/bluetooth/BluetoothInputHost.java
+
+diff --git a/Android.mk b/Android.mk
+index 5fd323f..d6b2e0f 100644
+--- a/Android.mk
++++ b/Android.mk
+@@ -129,7 +129,7 @@ LOCAL_SRC_FILES += \
+ 	../../system/bt/binder/android/bluetooth/IBluetoothHeadsetPhone.aidl \
+ 	../../system/bt/binder/android/bluetooth/IBluetoothHealth.aidl \
+ 	../../system/bt/binder/android/bluetooth/IBluetoothHealthCallback.aidl \
+-	../../system/bt/binder/android/bluetooth/IBluetoothInputDevice.aidl \
++	../../system/bt/binder/android/bluetooth/IBluetoothHidHost.aidl \
+ 	../../system/bt/binder/android/bluetooth/IBluetoothPan.aidl \
+ 	../../system/bt/binder/android/bluetooth/IBluetoothManager.aidl \
+ 	../../system/bt/binder/android/bluetooth/IBluetoothManagerCallback.aidl \
+@@ -140,7 +140,7 @@ LOCAL_SRC_FILES += \
+ 	../../system/bt/binder/android/bluetooth/IBluetoothSap.aidl \
+ 	../../system/bt/binder/android/bluetooth/IBluetoothStateChangeCallback.aidl \
+ 	../../system/bt/binder/android/bluetooth/IBluetoothHeadsetClient.aidl \
+-	../../system/bt/binder/android/bluetooth/IBluetoothInputHost.aidl \
++	../../system/bt/binder/android/bluetooth/IBluetoothHidDevice.aidl \
+ 	../../system/bt/binder/android/bluetooth/IBluetoothHidDeviceCallback.aidl \
+ 	../../system/bt/binder/android/bluetooth/IBluetoothGatt.aidl \
+ 	../../system/bt/binder/android/bluetooth/IBluetoothGattCallback.aidl \
+diff --git a/config/compiled-classes-phone b/config/compiled-classes-phone
+index 063276d..68e7c8f 100644
+--- a/config/compiled-classes-phone
++++ b/config/compiled-classes-phone
+@@ -710,9 +710,9 @@ android.bluetooth.BluetoothHeadset$1
+ android.bluetooth.BluetoothHeadset$2
+ android.bluetooth.BluetoothHeadset$3
+ android.bluetooth.BluetoothHealthAppConfiguration
+-android.bluetooth.BluetoothInputDevice
+-android.bluetooth.BluetoothInputDevice$1
+-android.bluetooth.BluetoothInputDevice$2
++android.bluetooth.BluetoothHidHost
++android.bluetooth.BluetoothHidHost$1
++android.bluetooth.BluetoothHidHost$2
+ android.bluetooth.BluetoothInputStream
+ android.bluetooth.BluetoothManager
+ android.bluetooth.BluetoothMap
+@@ -755,9 +755,9 @@ android.bluetooth.IBluetoothHeadsetPhone$Stub$Proxy
+ android.bluetooth.IBluetoothHealth
+ android.bluetooth.IBluetoothHealth$Stub
+ android.bluetooth.IBluetoothHealthCallback
+-android.bluetooth.IBluetoothInputDevice
+-android.bluetooth.IBluetoothInputDevice$Stub
+-android.bluetooth.IBluetoothInputDevice$Stub$Proxy
++android.bluetooth.IBluetoothHidHost
++android.bluetooth.IBluetoothHidHost$Stub
++android.bluetooth.IBluetoothHidHost$Stub$Proxy
+ android.bluetooth.IBluetoothManager
+ android.bluetooth.IBluetoothManager$Stub
+ android.bluetooth.IBluetoothManager$Stub$Proxy
+diff --git a/core/java/android/bluetooth/BluetoothAdapter.java b/core/java/android/bluetooth/BluetoothAdapter.java
+index 84765f6..17ae907 100644
+--- a/core/java/android/bluetooth/BluetoothAdapter.java
++++ b/core/java/android/bluetooth/BluetoothAdapter.java
+@@ -2104,8 +2104,8 @@ public final class BluetoothAdapter {
+         } else if (profile == BluetoothProfile.AVRCP_CONTROLLER) {
+             BluetoothAvrcpController avrcp = new BluetoothAvrcpController(context, listener);
+             return true;
+-        } else if (profile == BluetoothProfile.INPUT_DEVICE) {
+-            BluetoothInputDevice iDev = new BluetoothInputDevice(context, listener);
++        } else if (profile == BluetoothProfile.HID_HOST) {
++            BluetoothHidHost iDev = new BluetoothHidHost(context, listener);
+             return true;
+         } else if (profile == BluetoothProfile.PAN) {
+             BluetoothPan pan = new BluetoothPan(context, listener);
+@@ -2128,8 +2128,8 @@ public final class BluetoothAdapter {
+         } else if (profile == BluetoothProfile.MAP_CLIENT) {
+             BluetoothMapClient mapClient = new BluetoothMapClient(context, listener);
+             return true;
+-        } else if (profile == BluetoothProfile.INPUT_HOST) {
+-            BluetoothInputHost iHost = new BluetoothInputHost(context, listener);
++        } else if (profile == BluetoothProfile.HID_DEVICE) {
++            BluetoothHidDevice hidDevice = new BluetoothHidDevice(context, listener);
+             return true;
+         } else {
+             return false;
+@@ -2167,8 +2167,8 @@ public final class BluetoothAdapter {
+                 BluetoothAvrcpController avrcp = (BluetoothAvrcpController) proxy;
+                 avrcp.close();
+                 break;
+-            case BluetoothProfile.INPUT_DEVICE:
+-                BluetoothInputDevice iDev = (BluetoothInputDevice) proxy;
++            case BluetoothProfile.HID_HOST:
++                BluetoothHidHost iDev = (BluetoothHidHost) proxy;
+                 iDev.close();
+                 break;
+             case BluetoothProfile.PAN:
+@@ -2207,9 +2207,9 @@ public final class BluetoothAdapter {
+                 BluetoothMapClient mapClient = (BluetoothMapClient) proxy;
+                 mapClient.close();
+                 break;
+-            case BluetoothProfile.INPUT_HOST:
+-                BluetoothInputHost iHost = (BluetoothInputHost) proxy;
+-                iHost.close();
++            case BluetoothProfile.HID_DEVICE:
++                BluetoothHidDevice hidDevice = (BluetoothHidDevice) proxy;
++                hidDevice.close();
+                 break;
+         }
+     }
+diff --git a/core/java/android/bluetooth/BluetoothHidDevice.java b/core/java/android/bluetooth/BluetoothHidDevice.java
+new file mode 100644
+index 0000000..179f36d
+--- /dev/null
++++ b/core/java/android/bluetooth/BluetoothHidDevice.java
+@@ -0,0 +1,569 @@
++/*
++ * Copyright (C) 2016 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package android.bluetooth;
++
++import android.annotation.SdkConstant;
++import android.annotation.SdkConstant.SdkConstantType;
++import android.content.ComponentName;
++import android.content.Context;
++import android.content.Intent;
++import android.content.ServiceConnection;
++import android.os.IBinder;
++import android.os.RemoteException;
++import android.util.Log;
++
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.List;
++
++/**
++ * @hide
++ */
++public final class BluetoothHidDevice implements BluetoothProfile {
++
++    private static final String TAG = BluetoothHidDevice.class.getSimpleName();
++
++    /**
++     * Intent used to broadcast the change in connection state of the Input
++     * Host profile.
++     *
++     * <p>This intent will have 3 extras:
++     * <ul>
++     * <li> {@link #EXTRA_STATE} - The current state of the profile. </li>
++     * <li> {@link #EXTRA_PREVIOUS_STATE}- The previous state of the profile.</li>
++     * <li> {@link BluetoothDevice#EXTRA_DEVICE} - The remote device. </li>
++     * </ul>
++     *
++     * <p>{@link #EXTRA_STATE} or {@link #EXTRA_PREVIOUS_STATE} can be any of
++     * {@link #STATE_DISCONNECTED}, {@link #STATE_CONNECTING},
++     * {@link #STATE_CONNECTED}, {@link #STATE_DISCONNECTING}.
++     *
++     * <p>Requires {@link android.Manifest.permission#BLUETOOTH} permission to
++     * receive.
++     */
++    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
++    public static final String ACTION_CONNECTION_STATE_CHANGED =
++            "android.bluetooth.hiddevice.profile.action.CONNECTION_STATE_CHANGED";
++
++    /**
++     * Constants representing device subclass.
++     *
++     * @see #registerApp(String, String, String, byte, byte[], BluetoothHidDeviceCallback)
++     */
++    public static final byte SUBCLASS1_NONE = (byte) 0x00;
++    public static final byte SUBCLASS1_KEYBOARD = (byte) 0x40;
++    public static final byte SUBCLASS1_MOUSE = (byte) 0x80;
++    public static final byte SUBCLASS1_COMBO = (byte) 0xC0;
++
++    public static final byte SUBCLASS2_UNCATEGORIZED = (byte) 0x00;
++    public static final byte SUBCLASS2_JOYSTICK = (byte) 0x01;
++    public static final byte SUBCLASS2_GAMEPAD = (byte) 0x02;
++    public static final byte SUBCLASS2_REMOTE_CONTROL = (byte) 0x03;
++    public static final byte SUBCLASS2_SENSING_DEVICE = (byte) 0x04;
++    public static final byte SUBCLASS2_DIGITIZER_TABLET = (byte) 0x05;
++    public static final byte SUBCLASS2_CARD_READER = (byte) 0x06;
++
++    /**
++     * Constants representing report types.
++     *
++     * @see BluetoothHidDeviceCallback#onGetReport(byte, byte, int)
++     * @see BluetoothHidDeviceCallback#onSetReport(byte, byte, byte[])
++     * @see BluetoothHidDeviceCallback#onIntrData(byte, byte[])
++     */
++    public static final byte REPORT_TYPE_INPUT = (byte) 1;
++    public static final byte REPORT_TYPE_OUTPUT = (byte) 2;
++    public static final byte REPORT_TYPE_FEATURE = (byte) 3;
++
++    /**
++     * Constants representing error response for Set Report.
++     *
++     * @see BluetoothHidDeviceCallback#onSetReport(byte, byte, byte[])
++     */
++    public static final byte ERROR_RSP_SUCCESS = (byte) 0;
++    public static final byte ERROR_RSP_NOT_READY = (byte) 1;
++    public static final byte ERROR_RSP_INVALID_RPT_ID = (byte) 2;
++    public static final byte ERROR_RSP_UNSUPPORTED_REQ = (byte) 3;
++    public static final byte ERROR_RSP_INVALID_PARAM = (byte) 4;
++    public static final byte ERROR_RSP_UNKNOWN = (byte) 14;
++
++    /**
++     * Constants representing protocol mode used set by host. Default is always
++     * {@link #PROTOCOL_REPORT_MODE} unless notified otherwise.
++     *
++     * @see BluetoothHidDeviceCallback#onSetProtocol(byte)
++     */
++    public static final byte PROTOCOL_BOOT_MODE = (byte) 0;
++    public static final byte PROTOCOL_REPORT_MODE = (byte) 1;
++
++    private Context mContext;
++
++    private ServiceListener mServiceListener;
++
++    private volatile IBluetoothHidDevice mService;
++
++    private BluetoothAdapter mAdapter;
++
++    private static class BluetoothHidDeviceCallbackWrapper extends
++            IBluetoothHidDeviceCallback.Stub {
++
++        private BluetoothHidDeviceCallback mCallback;
++
++        public BluetoothHidDeviceCallbackWrapper(BluetoothHidDeviceCallback callback) {
++            mCallback = callback;
++        }
++
++        @Override
++        public void onAppStatusChanged(BluetoothDevice pluggedDevice,
++                BluetoothHidDeviceAppConfiguration config, boolean registered) {
++            mCallback.onAppStatusChanged(pluggedDevice, config, registered);
++        }
++
++        @Override
++        public void onConnectionStateChanged(BluetoothDevice device, int state) {
++            mCallback.onConnectionStateChanged(device, state);
++        }
++
++        @Override
++        public void onGetReport(BluetoothDevice device, byte type, byte id, int bufferSize) {
++            mCallback.onGetReport(device, type, id, bufferSize);
++        }
++
++        @Override
++        public void onSetReport(BluetoothDevice device, byte type, byte id, byte[] data) {
++            mCallback.onSetReport(device, type, id, data);
++        }
++
++        @Override
++        public void onSetProtocol(BluetoothDevice device, byte protocol) {
++            mCallback.onSetProtocol(device, protocol);
++        }
++
++        @Override
++        public void onIntrData(BluetoothDevice device, byte reportId, byte[] data) {
++            mCallback.onIntrData(device, reportId, data);
++        }
++
++        @Override
++        public void onVirtualCableUnplug(BluetoothDevice device) {
++            mCallback.onVirtualCableUnplug(device);
++        }
++    }
++
++    private final IBluetoothStateChangeCallback mBluetoothStateChangeCallback =
++            new IBluetoothStateChangeCallback.Stub() {
++
++                public void onBluetoothStateChange(boolean up) {
++                    Log.d(TAG, "onBluetoothStateChange: up=" + up);
++                    synchronized (mConnection) {
++                        if (!up) {
++                            Log.d(TAG, "Unbinding service...");
++                            if (mService != null) {
++                                mService = null;
++                                try {
++                                    mContext.unbindService(mConnection);
++                                } catch (IllegalArgumentException e) {
++                                    Log.e(TAG, "onBluetoothStateChange: could not unbind service:",
++                                            e);
++                                }
++                            }
++                        } else {
++                            try {
++                                if (mService == null) {
++                                    Log.d(TAG, "Binding HID Device service...");
++                                    doBind();
++                                }
++                            } catch (IllegalStateException e) {
++                                Log.e(TAG,
++                                        "onBluetoothStateChange: could not bind to HID Dev "
++                                                + "service: ",
++                                        e);
++                            } catch (SecurityException e) {
++                                Log.e(TAG,
++                                        "onBluetoothStateChange: could not bind to HID Dev "
++                                                + "service: ",
++                                        e);
++                            }
++                        }
++                    }
++                }
++            };
++
++    private final ServiceConnection mConnection = new ServiceConnection() {
++        public void onServiceConnected(ComponentName className, IBinder service) {
++            Log.d(TAG, "onServiceConnected()");
++            mService = IBluetoothHidDevice.Stub.asInterface(service);
++            if (mServiceListener != null) {
++                mServiceListener.onServiceConnected(BluetoothProfile.HID_DEVICE,
++                        BluetoothHidDevice.this);
++            }
++        }
++        public void onServiceDisconnected(ComponentName className) {
++            Log.d(TAG, "onServiceDisconnected()");
++            mService = null;
++            if (mServiceListener != null) {
++                mServiceListener.onServiceDisconnected(BluetoothProfile.HID_DEVICE);
++            }
++        }
++    };
++
++    BluetoothHidDevice(Context context, ServiceListener listener) {
++        Log.v(TAG, "BluetoothHidDevice");
++
++        mContext = context;
++        mServiceListener = listener;
++        mAdapter = BluetoothAdapter.getDefaultAdapter();
++
++        IBluetoothManager mgr = mAdapter.getBluetoothManager();
++        if (mgr != null) {
++            try {
++                mgr.registerStateChangeCallback(mBluetoothStateChangeCallback);
++            } catch (RemoteException e) {
++                e.printStackTrace();
++            }
++        }
++
++        doBind();
++    }
++
++    boolean doBind() {
++        Intent intent = new Intent(IBluetoothHidDevice.class.getName());
++        ComponentName comp = intent.resolveSystemService(mContext.getPackageManager(), 0);
++        intent.setComponent(comp);
++        if (comp == null || !mContext.bindServiceAsUser(intent, mConnection, 0,
++                android.os.Process.myUserHandle())) {
++            Log.e(TAG, "Could not bind to Bluetooth HID Device Service with " + intent);
++            return false;
++        }
++        Log.d(TAG, "Bound to HID Device Service");
++        return true;
++    }
++
++    void close() {
++        Log.v(TAG, "close()");
++
++        IBluetoothManager mgr = mAdapter.getBluetoothManager();
++        if (mgr != null) {
++            try {
++                mgr.unregisterStateChangeCallback(mBluetoothStateChangeCallback);
++            } catch (RemoteException e) {
++                e.printStackTrace();
++            }
++        }
++
++        synchronized (mConnection) {
++            if (mService != null) {
++                mService = null;
++                try {
++                    mContext.unbindService(mConnection);
++                } catch (IllegalArgumentException e) {
++                    Log.e(TAG, "close: could not unbind HID Dev service: ", e);
++                }
++            }
++        }
++
++        mServiceListener = null;
++    }
++
++    /**
++     * {@inheritDoc}
++     */
++    @Override
++    public List<BluetoothDevice> getConnectedDevices() {
++        Log.v(TAG, "getConnectedDevices()");
++
++        final IBluetoothHidDevice service = mService;
++        if (service != null) {
++            try {
++                return service.getConnectedDevices();
++            } catch (RemoteException e) {
++                Log.e(TAG, e.toString());
++            }
++        } else {
++            Log.w(TAG, "Proxy not attached to service");
++        }
++
++        return new ArrayList<BluetoothDevice>();
++    }
++
++    /**
++     * {@inheritDoc}
++     */
++    @Override
++    public List<BluetoothDevice> getDevicesMatchingConnectionStates(int[] states) {
++        Log.v(TAG, "getDevicesMatchingConnectionStates(): states=" + Arrays.toString(states));
++
++        final IBluetoothHidDevice service = mService;
++        if (service != null) {
++            try {
++                return service.getDevicesMatchingConnectionStates(states);
++            } catch (RemoteException e) {
++                Log.e(TAG, e.toString());
++            }
++        } else {
++            Log.w(TAG, "Proxy not attached to service");
++        }
++
++        return new ArrayList<BluetoothDevice>();
++    }
++
++    /**
++     * {@inheritDoc}
++     */
++    @Override
++    public int getConnectionState(BluetoothDevice device) {
++        Log.v(TAG, "getConnectionState(): device=" + device);
++
++        final IBluetoothHidDevice service = mService;
++        if (service != null) {
++            try {
++                return service.getConnectionState(device);
++            } catch (RemoteException e) {
++                Log.e(TAG, e.toString());
++            }
++        } else {
++            Log.w(TAG, "Proxy not attached to service");
++        }
++
++        return STATE_DISCONNECTED;
++    }
++
++    /**
++     * Registers application to be used for HID device. Connections to HID
++     * Device are only possible when application is registered. Only one
++     * application can be registered at time. When no longer used, application
++     * should be unregistered using
++     * {@link #unregisterApp(BluetoothHidDeviceAppConfiguration)}.
++     *
++     * @param sdp {@link BluetoothHidDeviceAppSdpSettings} object of HID Device SDP record.
++     * @param inQos {@link BluetoothHidDeviceAppQosSettings} object of Incoming QoS Settings.
++     * @param outQos {@link BluetoothHidDeviceAppQosSettings} object of Outgoing QoS Settings.
++     * @param callback {@link BluetoothHidDeviceCallback} object to which callback messages will be
++     * sent.
++     * @return
++     */
++    public boolean registerApp(BluetoothHidDeviceAppSdpSettings sdp,
++            BluetoothHidDeviceAppQosSettings inQos, BluetoothHidDeviceAppQosSettings outQos,
++            BluetoothHidDeviceCallback callback) {
++        Log.v(TAG, "registerApp(): sdp=" + sdp + " inQos=" + inQos + " outQos=" + outQos
++                + " callback=" + callback);
++
++        boolean result = false;
++
++        if (sdp == null || callback == null) {
++            return false;
++        }
++
++        final IBluetoothHidDevice service = mService;
++        if (service != null) {
++            try {
++                BluetoothHidDeviceAppConfiguration config =
++                        new BluetoothHidDeviceAppConfiguration();
++                BluetoothHidDeviceCallbackWrapper cbw =
++                        new BluetoothHidDeviceCallbackWrapper(callback);
++                result = service.registerApp(config, sdp, inQos, outQos, cbw);
++            } catch (RemoteException e) {
++                Log.e(TAG, e.toString());
++            }
++        } else {
++            Log.w(TAG, "Proxy not attached to service");
++        }
++
++        return result;
++    }
++
++    /**
++     * Unregisters application. Active connection will be disconnected and no
++     * new connections will be allowed until registered again using
++     * {@link #registerApp(String, String, String, byte, byte[], BluetoothHidDeviceCallback)}
++     *
++     * @param config {@link BluetoothHidDeviceAppConfiguration} object as obtained from {@link
++     * BluetoothHidDeviceCallback#onAppStatusChanged(BluetoothDevice,
++     * BluetoothHidDeviceAppConfiguration,
++     * boolean)}
++     * @return
++     */
++    public boolean unregisterApp(BluetoothHidDeviceAppConfiguration config) {
++        Log.v(TAG, "unregisterApp()");
++
++        boolean result = false;
++
++        final IBluetoothHidDevice service = mService;
++        if (service != null) {
++            try {
++                result = service.unregisterApp(config);
++            } catch (RemoteException e) {
++                Log.e(TAG, e.toString());
++            }
++        } else {
++            Log.w(TAG, "Proxy not attached to service");
++        }
++
++        return result;
++    }
++
++    /**
++     * Sends report to remote host using interrupt channel.
++     *
++     * @param id Report Id, as defined in descriptor. Can be 0 in case Report Id are not defined in
++     * descriptor.
++     * @param data Report data, not including Report Id.
++     * @return
++     */
++    public boolean sendReport(BluetoothDevice device, int id, byte[] data) {
++        boolean result = false;
++
++        final IBluetoothHidDevice service = mService;
++        if (service != null) {
++            try {
++                result = service.sendReport(device, id, data);
++            } catch (RemoteException e) {
++                Log.e(TAG, e.toString());
++            }
++        } else {
++            Log.w(TAG, "Proxy not attached to service");
++        }
++
++        return result;
++    }
++
++    /**
++     * Sends report to remote host as reply for GET_REPORT request from
++     * {@link BluetoothHidDeviceCallback#onGetReport(BluetoothDevice, byte, byte, int)}.
++     *
++     * @param type Report Type, as in request.
++     * @param id Report Id, as in request.
++     * @param data Report data, not including Report Id.
++     * @return
++     */
++    public boolean replyReport(BluetoothDevice device, byte type, byte id, byte[] data) {
++        Log.v(TAG, "replyReport(): device=" + device + " type=" + type + " id=" + id);
++
++        boolean result = false;
++
++        final IBluetoothHidDevice service = mService;
++        if (service != null) {
++            try {
++                result = service.replyReport(device, type, id, data);
++            } catch (RemoteException e) {
++                Log.e(TAG, e.toString());
++            }
++        } else {
++            Log.w(TAG, "Proxy not attached to service");
++        }
++
++        return result;
++    }
++
++    /**
++     * Sends error handshake message as reply for invalid SET_REPORT request
++     * from {@link BluetoothHidDeviceCallback#onSetReport(BluetoothDevice, byte, byte, byte[])}.
++     *
++     * @param error Error to be sent for SET_REPORT via HANDSHAKE.
++     * @return
++     */
++    public boolean reportError(BluetoothDevice device, byte error) {
++        Log.v(TAG, "reportError(): device=" + device + " error=" + error);
++
++        boolean result = false;
++
++        final IBluetoothHidDevice service = mService;
++        if (service != null) {
++            try {
++                result = service.reportError(device, error);
++            } catch (RemoteException e) {
++                Log.e(TAG, e.toString());
++            }
++        } else {
++            Log.w(TAG, "Proxy not attached to service");
++        }
++
++        return result;
++    }
++
++    /**
++     * Sends Virtual Cable Unplug to currently connected host.
++     *
++     * @return
++     */
++    public boolean unplug(BluetoothDevice device) {
++        Log.v(TAG, "unplug(): device=" + device);
++
++        boolean result = false;
++
++        final IBluetoothHidDevice service = mService;
++        if (service != null) {
++            try {
++                result = service.unplug(device);
++            } catch (RemoteException e) {
++                Log.e(TAG, e.toString());
++            }
++        } else {
++            Log.w(TAG, "Proxy not attached to service");
++        }
++
++        return result;
++    }
++
++    /**
++     * Initiates connection to host which currently has Virtual Cable
++     * established with device.
++     *
++     * @return
++     */
++    public boolean connect(BluetoothDevice device) {
++        Log.v(TAG, "connect(): device=" + device);
++
++        boolean result = false;
++
++        final IBluetoothHidDevice service = mService;
++        if (service != null) {
++            try {
++                result = service.connect(device);
++            } catch (RemoteException e) {
++                Log.e(TAG, e.toString());
++            }
++        } else {
++            Log.w(TAG, "Proxy not attached to service");
++        }
++
++        return result;
++    }
++
++    /**
++     * Disconnects from currently connected host.
++     *
++     * @return
++     */
++    public boolean disconnect(BluetoothDevice device) {
++        Log.v(TAG, "disconnect(): device=" + device);
++
++        boolean result = false;
++
++        final IBluetoothHidDevice service = mService;
++        if (service != null) {
++            try {
++                result = service.disconnect(device);
++            } catch (RemoteException e) {
++                Log.e(TAG, e.toString());
++            }
++        } else {
++            Log.w(TAG, "Proxy not attached to service");
++        }
++
++        return result;
++    }
++}
+diff --git a/core/java/android/bluetooth/BluetoothHidHost.java b/core/java/android/bluetooth/BluetoothHidHost.java
+new file mode 100644
+index 0000000..8ad0f9d
+--- /dev/null
++++ b/core/java/android/bluetooth/BluetoothHidHost.java
+@@ -0,0 +1,742 @@
++/*
++ * Copyright (C) 2011 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package android.bluetooth;
++
++import android.annotation.SdkConstant;
++import android.annotation.SdkConstant.SdkConstantType;
++import android.content.ComponentName;
++import android.content.Context;
++import android.content.Intent;
++import android.content.ServiceConnection;
++import android.os.Binder;
++import android.os.IBinder;
++import android.os.RemoteException;
++import android.util.Log;
++
++import java.util.ArrayList;
++import java.util.List;
++
++
++/**
++ * This class provides the public APIs to control the Bluetooth Input
++ * Device Profile.
++ *
++ * <p>BluetoothHidHost is a proxy object for controlling the Bluetooth
++ * Service via IPC. Use {@link BluetoothAdapter#getProfileProxy} to get
++ * the BluetoothHidHost proxy object.
++ *
++ * <p>Each method is protected with its appropriate permission.
++ *
++ * @hide
++ */
++public final class BluetoothHidHost implements BluetoothProfile {
++    private static final String TAG = "BluetoothHidHost";
++    private static final boolean DBG = true;
++    private static final boolean VDBG = false;
++
++    /**
++     * Intent used to broadcast the change in connection state of the Input
++     * Device profile.
++     *
++     * <p>This intent will have 3 extras:
++     * <ul>
++     * <li> {@link #EXTRA_STATE} - The current state of the profile. </li>
++     * <li> {@link #EXTRA_PREVIOUS_STATE}- The previous state of the profile.</li>
++     * <li> {@link BluetoothDevice#EXTRA_DEVICE} - The remote device. </li>
++     * </ul>
++     *
++     * <p>{@link #EXTRA_STATE} or {@link #EXTRA_PREVIOUS_STATE} can be any of
++     * {@link #STATE_DISCONNECTED}, {@link #STATE_CONNECTING},
++     * {@link #STATE_CONNECTED}, {@link #STATE_DISCONNECTING}.
++     *
++     * <p>Requires {@link android.Manifest.permission#BLUETOOTH} permission to
++     * receive.
++     */
++    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
++    public static final String ACTION_CONNECTION_STATE_CHANGED =
++            "android.bluetooth.input.profile.action.CONNECTION_STATE_CHANGED";
++
++    /**
++     * @hide
++     */
++    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
++    public static final String ACTION_PROTOCOL_MODE_CHANGED =
++            "android.bluetooth.input.profile.action.PROTOCOL_MODE_CHANGED";
++
++    /**
++     * @hide
++     */
++    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
++    public static final String ACTION_HANDSHAKE =
++            "android.bluetooth.input.profile.action.HANDSHAKE";
++
++    /**
++     * @hide
++     */
++    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
++    public static final String ACTION_REPORT =
++            "android.bluetooth.input.profile.action.REPORT";
++
++    /**
++     * @hide
++     */
++    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
++    public static final String ACTION_VIRTUAL_UNPLUG_STATUS =
++            "android.bluetooth.input.profile.action.VIRTUAL_UNPLUG_STATUS";
++
++    /**
++     * @hide
++     */
++    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
++    public static final String ACTION_IDLE_TIME_CHANGED =
++            "android.bluetooth.input.profile.action.IDLE_TIME_CHANGED";
++
++    /**
++     * Return codes for the connect and disconnect Bluez / Dbus calls.
++     *
++     * @hide
++     */
++    public static final int INPUT_DISCONNECT_FAILED_NOT_CONNECTED = 5000;
++
++    /**
++     * @hide
++     */
++    public static final int INPUT_CONNECT_FAILED_ALREADY_CONNECTED = 5001;
++
++    /**
++     * @hide
++     */
++    public static final int INPUT_CONNECT_FAILED_ATTEMPT_FAILED = 5002;
++
++    /**
++     * @hide
++     */
++    public static final int INPUT_OPERATION_GENERIC_FAILURE = 5003;
++
++    /**
++     * @hide
++     */
++    public static final int INPUT_OPERATION_SUCCESS = 5004;
++
++    /**
++     * @hide
++     */
++    public static final int PROTOCOL_REPORT_MODE = 0;
++
++    /**
++     * @hide
++     */
++    public static final int PROTOCOL_BOOT_MODE = 1;
++
++    /**
++     * @hide
++     */
++    public static final int PROTOCOL_UNSUPPORTED_MODE = 255;
++
++    /*  int reportType, int reportType, int bufferSize */
++    /**
++     * @hide
++     */
++    public static final byte REPORT_TYPE_INPUT = 1;
++
++    /**
++     * @hide
++     */
++    public static final byte REPORT_TYPE_OUTPUT = 2;
++
++    /**
++     * @hide
++     */
++    public static final byte REPORT_TYPE_FEATURE = 3;
++
++    /**
++     * @hide
++     */
++    public static final int VIRTUAL_UNPLUG_STATUS_SUCCESS = 0;
++
++    /**
++     * @hide
++     */
++    public static final int VIRTUAL_UNPLUG_STATUS_FAIL = 1;
++
++    /**
++     * @hide
++     */
++    public static final String EXTRA_PROTOCOL_MODE =
++            "android.bluetooth.BluetoothHidHost.extra.PROTOCOL_MODE";
++
++    /**
++     * @hide
++     */
++    public static final String EXTRA_REPORT_TYPE =
++            "android.bluetooth.BluetoothHidHost.extra.REPORT_TYPE";
++
++    /**
++     * @hide
++     */
++    public static final String EXTRA_REPORT_ID =
++            "android.bluetooth.BluetoothHidHost.extra.REPORT_ID";
++
++    /**
++     * @hide
++     */
++    public static final String EXTRA_REPORT_BUFFER_SIZE =
++            "android.bluetooth.BluetoothHidHost.extra.REPORT_BUFFER_SIZE";
++
++    /**
++     * @hide
++     */
++    public static final String EXTRA_REPORT = "android.bluetooth.BluetoothHidHost.extra.REPORT";
++
++    /**
++     * @hide
++     */
++    public static final String EXTRA_STATUS = "android.bluetooth.BluetoothHidHost.extra.STATUS";
++
++    /**
++     * @hide
++     */
++    public static final String EXTRA_VIRTUAL_UNPLUG_STATUS =
++            "android.bluetooth.BluetoothHidHost.extra.VIRTUAL_UNPLUG_STATUS";
++
++    /**
++     * @hide
++     */
++    public static final String EXTRA_IDLE_TIME =
++            "android.bluetooth.BluetoothHidHost.extra.IDLE_TIME";
++
++    private Context mContext;
++    private ServiceListener mServiceListener;
++    private BluetoothAdapter mAdapter;
++    private volatile IBluetoothHidHost mService;
++
++    private final IBluetoothStateChangeCallback mBluetoothStateChangeCallback =
++            new IBluetoothStateChangeCallback.Stub() {
++                public void onBluetoothStateChange(boolean up) {
++                    if (DBG) Log.d(TAG, "onBluetoothStateChange: up=" + up);
++                    if (!up) {
++                        if (VDBG) Log.d(TAG, "Unbinding service...");
++                        synchronized (mConnection) {
++                            try {
++                                mService = null;
++                                mContext.unbindService(mConnection);
++                            } catch (Exception re) {
++                                Log.e(TAG, "", re);
++                            }
++                        }
++                    } else {
++                        synchronized (mConnection) {
++                            try {
++                                if (mService == null) {
++                                    if (VDBG) Log.d(TAG, "Binding service...");
++                                    doBind();
++                                }
++                            } catch (Exception re) {
++                                Log.e(TAG, "", re);
++                            }
++                        }
++                    }
++                }
++            };
++
++    /**
++     * Create a BluetoothHidHost proxy object for interacting with the local
++     * Bluetooth Service which handles the InputDevice profile
++     */
++    /*package*/ BluetoothHidHost(Context context, ServiceListener l) {
++        mContext = context;
++        mServiceListener = l;
++        mAdapter = BluetoothAdapter.getDefaultAdapter();
++
++        IBluetoothManager mgr = mAdapter.getBluetoothManager();
++        if (mgr != null) {
++            try {
++                mgr.registerStateChangeCallback(mBluetoothStateChangeCallback);
++            } catch (RemoteException e) {
++                Log.e(TAG, "", e);
++            }
++        }
++
++        doBind();
++    }
++
++    boolean doBind() {
++        Intent intent = new Intent(IBluetoothHidHost.class.getName());
++        ComponentName comp = intent.resolveSystemService(mContext.getPackageManager(), 0);
++        intent.setComponent(comp);
++        if (comp == null || !mContext.bindServiceAsUser(intent, mConnection, 0,
++                android.os.Process.myUserHandle())) {
++            Log.e(TAG, "Could not bind to Bluetooth HID Service with " + intent);
++            return false;
++        }
++        return true;
++    }
++
++    /*package*/ void close() {
++        if (VDBG) log("close()");
++        IBluetoothManager mgr = mAdapter.getBluetoothManager();
++        if (mgr != null) {
++            try {
++                mgr.unregisterStateChangeCallback(mBluetoothStateChangeCallback);
++            } catch (Exception e) {
++                Log.e(TAG, "", e);
++            }
++        }
++
++        synchronized (mConnection) {
++            if (mService != null) {
++                try {
++                    mService = null;
++                    mContext.unbindService(mConnection);
++                } catch (Exception re) {
++                    Log.e(TAG, "", re);
++                }
++            }
++        }
++        mServiceListener = null;
++    }
++
++    /**
++     * Initiate connection to a profile of the remote bluetooth device.
++     *
++     * <p> The system supports connection to multiple input devices.
++     *
++     * <p> This API returns false in scenarios like the profile on the
++     * device is already connected or Bluetooth is not turned on.
++     * When this API returns true, it is guaranteed that
++     * connection state intent for the profile will be broadcasted with
++     * the state. Users can get the connection state of the profile
++     * from this intent.
++     *
++     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN}
++     * permission.
++     *
++     * @param device Remote Bluetooth Device
++     * @return false on immediate error, true otherwise
++     * @hide
++     */
++    public boolean connect(BluetoothDevice device) {
++        if (DBG) log("connect(" + device + ")");
++        final IBluetoothHidHost service = mService;
++        if (service != null && isEnabled() && isValidDevice(device)) {
++            try {
++                return service.connect(device);
++            } catch (RemoteException e) {
++                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
++                return false;
++            }
++        }
++        if (service == null) Log.w(TAG, "Proxy not attached to service");
++        return false;
++    }
++
++    /**
++     * Initiate disconnection from a profile
++     *
++     * <p> This API will return false in scenarios like the profile on the
++     * Bluetooth device is not in connected state etc. When this API returns,
++     * true, it is guaranteed that the connection state change
++     * intent will be broadcasted with the state. Users can get the
++     * disconnection state of the profile from this intent.
++     *
++     * <p> If the disconnection is initiated by a remote device, the state
++     * will transition from {@link #STATE_CONNECTED} to
++     * {@link #STATE_DISCONNECTED}. If the disconnect is initiated by the
++     * host (local) device the state will transition from
++     * {@link #STATE_CONNECTED} to state {@link #STATE_DISCONNECTING} to
++     * state {@link #STATE_DISCONNECTED}. The transition to
++     * {@link #STATE_DISCONNECTING} can be used to distinguish between the
++     * two scenarios.
++     *
++     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN}
++     * permission.
++     *
++     * @param device Remote Bluetooth Device
++     * @return false on immediate error, true otherwise
++     * @hide
++     */
++    public boolean disconnect(BluetoothDevice device) {
++        if (DBG) log("disconnect(" + device + ")");
++        final IBluetoothHidHost service = mService;
++        if (service != null && isEnabled() && isValidDevice(device)) {
++            try {
++                return service.disconnect(device);
++            } catch (RemoteException e) {
++                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
++                return false;
++            }
++        }
++        if (service == null) Log.w(TAG, "Proxy not attached to service");
++        return false;
++    }
++
++    /**
++     * {@inheritDoc}
++     */
++    @Override
++    public List<BluetoothDevice> getConnectedDevices() {
++        if (VDBG) log("getConnectedDevices()");
++        final IBluetoothHidHost service = mService;
++        if (service != null && isEnabled()) {
++            try {
++                return service.getConnectedDevices();
++            } catch (RemoteException e) {
++                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
++                return new ArrayList<BluetoothDevice>();
++            }
++        }
++        if (service == null) Log.w(TAG, "Proxy not attached to service");
++        return new ArrayList<BluetoothDevice>();
++    }
++
++    /**
++     * {@inheritDoc}
++     */
++    @Override
++    public List<BluetoothDevice> getDevicesMatchingConnectionStates(int[] states) {
++        if (VDBG) log("getDevicesMatchingStates()");
++        final IBluetoothHidHost service = mService;
++        if (service != null && isEnabled()) {
++            try {
++                return service.getDevicesMatchingConnectionStates(states);
++            } catch (RemoteException e) {
++                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
++                return new ArrayList<BluetoothDevice>();
++            }
++        }
++        if (service == null) Log.w(TAG, "Proxy not attached to service");
++        return new ArrayList<BluetoothDevice>();
++    }
++
++    /**
++     * {@inheritDoc}
++     */
++    @Override
++    public int getConnectionState(BluetoothDevice device) {
++        if (VDBG) log("getState(" + device + ")");
++        final IBluetoothHidHost service = mService;
++        if (service != null && isEnabled() && isValidDevice(device)) {
++            try {
++                return service.getConnectionState(device);
++            } catch (RemoteException e) {
++                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
++                return BluetoothProfile.STATE_DISCONNECTED;
++            }
++        }
++        if (service == null) Log.w(TAG, "Proxy not attached to service");
++        return BluetoothProfile.STATE_DISCONNECTED;
++    }
++
++    /**
++     * Set priority of the profile
++     *
++     * <p> The device should already be paired.
++     * Priority can be one of {@link #PRIORITY_ON} or
++     * {@link #PRIORITY_OFF},
++     *
++     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN}
++     * permission.
++     *
++     * @param device Paired bluetooth device
++     * @param priority
++     * @return true if priority is set, false on error
++     * @hide
++     */
++    public boolean setPriority(BluetoothDevice device, int priority) {
++        if (DBG) log("setPriority(" + device + ", " + priority + ")");
++        final IBluetoothHidHost service = mService;
++        if (service != null && isEnabled() && isValidDevice(device)) {
++            if (priority != BluetoothProfile.PRIORITY_OFF
++                    && priority != BluetoothProfile.PRIORITY_ON) {
++                return false;
++            }
++            try {
++                return service.setPriority(device, priority);
++            } catch (RemoteException e) {
++                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
++                return false;
++            }
++        }
++        if (service == null) Log.w(TAG, "Proxy not attached to service");
++        return false;
++    }
++
++    /**
++     * Get the priority of the profile.
++     *
++     * <p> The priority can be any of:
++     * {@link #PRIORITY_AUTO_CONNECT}, {@link #PRIORITY_OFF},
++     * {@link #PRIORITY_ON}, {@link #PRIORITY_UNDEFINED}
++     *
++     * <p>Requires {@link android.Manifest.permission#BLUETOOTH} permission.
++     *
++     * @param device Bluetooth device
++     * @return priority of the device
++     * @hide
++     */
++    public int getPriority(BluetoothDevice device) {
++        if (VDBG) log("getPriority(" + device + ")");
++        final IBluetoothHidHost service = mService;
++        if (service != null && isEnabled() && isValidDevice(device)) {
++            try {
++                return service.getPriority(device);
++            } catch (RemoteException e) {
++                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
++                return BluetoothProfile.PRIORITY_OFF;
++            }
++        }
++        if (service == null) Log.w(TAG, "Proxy not attached to service");
++        return BluetoothProfile.PRIORITY_OFF;
++    }
++
++    private final ServiceConnection mConnection = new ServiceConnection() {
++        public void onServiceConnected(ComponentName className, IBinder service) {
++            if (DBG) Log.d(TAG, "Proxy object connected");
++            mService = IBluetoothHidHost.Stub.asInterface(Binder.allowBlocking(service));
++
++            if (mServiceListener != null) {
++                mServiceListener.onServiceConnected(BluetoothProfile.HID_HOST,
++                        BluetoothHidHost.this);
++            }
++        }
++
++        public void onServiceDisconnected(ComponentName className) {
++            if (DBG) Log.d(TAG, "Proxy object disconnected");
++            mService = null;
++            if (mServiceListener != null) {
++                mServiceListener.onServiceDisconnected(BluetoothProfile.HID_HOST);
++            }
++        }
++    };
++
++    private boolean isEnabled() {
++        return mAdapter.getState() == BluetoothAdapter.STATE_ON;
++    }
++
++    private static boolean isValidDevice(BluetoothDevice device) {
++        return device != null && BluetoothAdapter.checkBluetoothAddress(device.getAddress());
++    }
++
++    /**
++     * Initiate virtual unplug for a HID input device.
++     *
++     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN} permission.
++     *
++     * @param device Remote Bluetooth Device
++     * @return false on immediate error, true otherwise
++     * @hide
++     */
++    public boolean virtualUnplug(BluetoothDevice device) {
++        if (DBG) log("virtualUnplug(" + device + ")");
++        final IBluetoothHidHost service = mService;
++        if (service != null && isEnabled() && isValidDevice(device)) {
++            try {
++                return service.virtualUnplug(device);
++            } catch (RemoteException e) {
++                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
++                return false;
++            }
++        }
++
++        if (service == null) Log.w(TAG, "Proxy not attached to service");
++        return false;
++
++    }
++
++    /**
++     * Send Get_Protocol_Mode command to the connected HID input device.
++     *
++     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN} permission.
++     *
++     * @param device Remote Bluetooth Device
++     * @return false on immediate error, true otherwise
++     * @hide
++     */
++    public boolean getProtocolMode(BluetoothDevice device) {
++        if (VDBG) log("getProtocolMode(" + device + ")");
++        final IBluetoothHidHost service = mService;
++        if (service != null && isEnabled() && isValidDevice(device)) {
++            try {
++                return service.getProtocolMode(device);
++            } catch (RemoteException e) {
++                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
++                return false;
++            }
++        }
++        if (service == null) Log.w(TAG, "Proxy not attached to service");
++        return false;
++    }
++
++    /**
++     * Send Set_Protocol_Mode command to the connected HID input device.
++     *
++     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN} permission.
++     *
++     * @param device Remote Bluetooth Device
++     * @return false on immediate error, true otherwise
++     * @hide
++     */
++    public boolean setProtocolMode(BluetoothDevice device, int protocolMode) {
++        if (DBG) log("setProtocolMode(" + device + ")");
++        final IBluetoothHidHost service = mService;
++        if (service != null && isEnabled() && isValidDevice(device)) {
++            try {
++                return service.setProtocolMode(device, protocolMode);
++            } catch (RemoteException e) {
++                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
++                return false;
++            }
++        }
++        if (service == null) Log.w(TAG, "Proxy not attached to service");
++        return false;
++    }
++
++    /**
++     * Send Get_Report command to the connected HID input device.
++     *
++     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN} permission.
++     *
++     * @param device Remote Bluetooth Device
++     * @param reportType Report type
++     * @param reportId Report ID
++     * @param bufferSize Report receiving buffer size
++     * @return false on immediate error, true otherwise
++     * @hide
++     */
++    public boolean getReport(BluetoothDevice device, byte reportType, byte reportId,
++            int bufferSize) {
++        if (VDBG) {
++            log("getReport(" + device + "), reportType=" + reportType + " reportId=" + reportId
++                    + "bufferSize=" + bufferSize);
++        }
++        final IBluetoothHidHost service = mService;
++        if (service != null && isEnabled() && isValidDevice(device)) {
++            try {
++                return service.getReport(device, reportType, reportId, bufferSize);
++            } catch (RemoteException e) {
++                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
++                return false;
++            }
++        }
++        if (service == null) Log.w(TAG, "Proxy not attached to service");
++        return false;
++    }
++
++    /**
++     * Send Set_Report command to the connected HID input device.
++     *
++     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN} permission.
++     *
++     * @param device Remote Bluetooth Device
++     * @param reportType Report type
++     * @param report Report receiving buffer size
++     * @return false on immediate error, true otherwise
++     * @hide
++     */
++    public boolean setReport(BluetoothDevice device, byte reportType, String report) {
++        if (VDBG) log("setReport(" + device + "), reportType=" + reportType + " report=" + report);
++        final IBluetoothHidHost service = mService;
++        if (service != null && isEnabled() && isValidDevice(device)) {
++            try {
++                return service.setReport(device, reportType, report);
++            } catch (RemoteException e) {
++                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
++                return false;
++            }
++        }
++        if (service == null) Log.w(TAG, "Proxy not attached to service");
++        return false;
++    }
++
++    /**
++     * Send Send_Data command to the connected HID input device.
++     *
++     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN} permission.
++     *
++     * @param device Remote Bluetooth Device
++     * @param report Report to send
++     * @return false on immediate error, true otherwise
++     * @hide
++     */
++    public boolean sendData(BluetoothDevice device, String report) {
++        if (DBG) log("sendData(" + device + "), report=" + report);
++        final IBluetoothHidHost service = mService;
++        if (service != null && isEnabled() && isValidDevice(device)) {
++            try {
++                return service.sendData(device, report);
++            } catch (RemoteException e) {
++                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
++                return false;
++            }
++        }
++        if (service == null) Log.w(TAG, "Proxy not attached to service");
++        return false;
++    }
++
++    /**
++     * Send Get_Idle_Time command to the connected HID input device.
++     *
++     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN} permission.
++     *
++     * @param device Remote Bluetooth Device
++     * @return false on immediate error, true otherwise
++     * @hide
++     */
++    public boolean getIdleTime(BluetoothDevice device) {
++        if (DBG) log("getIdletime(" + device + ")");
++        final IBluetoothHidHost service = mService;
++        if (service != null && isEnabled() && isValidDevice(device)) {
++            try {
++                return service.getIdleTime(device);
++            } catch (RemoteException e) {
++                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
++                return false;
++            }
++        }
++        if (service == null) Log.w(TAG, "Proxy not attached to service");
++        return false;
++    }
++
++    /**
++     * Send Set_Idle_Time command to the connected HID input device.
++     *
++     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN} permission.
++     *
++     * @param device Remote Bluetooth Device
++     * @param idleTime Idle time to be set on HID Device
++     * @return false on immediate error, true otherwise
++     * @hide
++     */
++    public boolean setIdleTime(BluetoothDevice device, byte idleTime) {
++        if (DBG) log("setIdletime(" + device + "), idleTime=" + idleTime);
++        final IBluetoothHidHost service = mService;
++        if (service != null && isEnabled() && isValidDevice(device)) {
++            try {
++                return service.setIdleTime(device, idleTime);
++            } catch (RemoteException e) {
++                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
++                return false;
++            }
++        }
++        if (service == null) Log.w(TAG, "Proxy not attached to service");
++        return false;
++    }
++
++    private static void log(String msg) {
++        Log.d(TAG, msg);
++    }
++}
+diff --git a/core/java/android/bluetooth/BluetoothInputDevice.java b/core/java/android/bluetooth/BluetoothInputDevice.java
+deleted file mode 100644
+index 3261576..0000000
+--- a/core/java/android/bluetooth/BluetoothInputDevice.java
++++ /dev/null
+@@ -1,742 +0,0 @@
+-/*
+- * Copyright (C) 2011 The Android Open Source Project
+- *
+- * Licensed under the Apache License, Version 2.0 (the "License");
+- * you may not use this file except in compliance with the License.
+- * You may obtain a copy of the License at
+- *
+- *      http://www.apache.org/licenses/LICENSE-2.0
+- *
+- * Unless required by applicable law or agreed to in writing, software
+- * distributed under the License is distributed on an "AS IS" BASIS,
+- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- * See the License for the specific language governing permissions and
+- * limitations under the License.
+- */
+-
+-package android.bluetooth;
+-
+-import android.annotation.SdkConstant;
+-import android.annotation.SdkConstant.SdkConstantType;
+-import android.content.ComponentName;
+-import android.content.Context;
+-import android.content.Intent;
+-import android.content.ServiceConnection;
+-import android.os.Binder;
+-import android.os.IBinder;
+-import android.os.RemoteException;
+-import android.util.Log;
+-
+-import java.util.ArrayList;
+-import java.util.List;
+-
+-
+-/**
+- * This class provides the public APIs to control the Bluetooth Input
+- * Device Profile.
+- *
+- * <p>BluetoothInputDevice is a proxy object for controlling the Bluetooth
+- * Service via IPC. Use {@link BluetoothAdapter#getProfileProxy} to get
+- * the BluetoothInputDevice proxy object.
+- *
+- * <p>Each method is protected with its appropriate permission.
+- *
+- * @hide
+- */
+-public final class BluetoothInputDevice implements BluetoothProfile {
+-    private static final String TAG = "BluetoothInputDevice";
+-    private static final boolean DBG = true;
+-    private static final boolean VDBG = false;
+-
+-    /**
+-     * Intent used to broadcast the change in connection state of the Input
+-     * Device profile.
+-     *
+-     * <p>This intent will have 3 extras:
+-     * <ul>
+-     * <li> {@link #EXTRA_STATE} - The current state of the profile. </li>
+-     * <li> {@link #EXTRA_PREVIOUS_STATE}- The previous state of the profile.</li>
+-     * <li> {@link BluetoothDevice#EXTRA_DEVICE} - The remote device. </li>
+-     * </ul>
+-     *
+-     * <p>{@link #EXTRA_STATE} or {@link #EXTRA_PREVIOUS_STATE} can be any of
+-     * {@link #STATE_DISCONNECTED}, {@link #STATE_CONNECTING},
+-     * {@link #STATE_CONNECTED}, {@link #STATE_DISCONNECTING}.
+-     *
+-     * <p>Requires {@link android.Manifest.permission#BLUETOOTH} permission to
+-     * receive.
+-     */
+-    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
+-    public static final String ACTION_CONNECTION_STATE_CHANGED =
+-            "android.bluetooth.input.profile.action.CONNECTION_STATE_CHANGED";
+-
+-    /**
+-     * @hide
+-     */
+-    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
+-    public static final String ACTION_PROTOCOL_MODE_CHANGED =
+-            "android.bluetooth.input.profile.action.PROTOCOL_MODE_CHANGED";
+-
+-    /**
+-     * @hide
+-     */
+-    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
+-    public static final String ACTION_HANDSHAKE =
+-            "android.bluetooth.input.profile.action.HANDSHAKE";
+-
+-    /**
+-     * @hide
+-     */
+-    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
+-    public static final String ACTION_REPORT =
+-            "android.bluetooth.input.profile.action.REPORT";
+-
+-    /**
+-     * @hide
+-     */
+-    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
+-    public static final String ACTION_VIRTUAL_UNPLUG_STATUS =
+-            "android.bluetooth.input.profile.action.VIRTUAL_UNPLUG_STATUS";
+-
+-    /**
+-     * @hide
+-     */
+-    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
+-    public static final String ACTION_IDLE_TIME_CHANGED =
+-            "android.bluetooth.input.profile.action.IDLE_TIME_CHANGED";
+-
+-    /**
+-     * Return codes for the connect and disconnect Bluez / Dbus calls.
+-     *
+-     * @hide
+-     */
+-    public static final int INPUT_DISCONNECT_FAILED_NOT_CONNECTED = 5000;
+-
+-    /**
+-     * @hide
+-     */
+-    public static final int INPUT_CONNECT_FAILED_ALREADY_CONNECTED = 5001;
+-
+-    /**
+-     * @hide
+-     */
+-    public static final int INPUT_CONNECT_FAILED_ATTEMPT_FAILED = 5002;
+-
+-    /**
+-     * @hide
+-     */
+-    public static final int INPUT_OPERATION_GENERIC_FAILURE = 5003;
+-
+-    /**
+-     * @hide
+-     */
+-    public static final int INPUT_OPERATION_SUCCESS = 5004;
+-
+-    /**
+-     * @hide
+-     */
+-    public static final int PROTOCOL_REPORT_MODE = 0;
+-
+-    /**
+-     * @hide
+-     */
+-    public static final int PROTOCOL_BOOT_MODE = 1;
+-
+-    /**
+-     * @hide
+-     */
+-    public static final int PROTOCOL_UNSUPPORTED_MODE = 255;
+-
+-    /*  int reportType, int reportType, int bufferSize */
+-    /**
+-     * @hide
+-     */
+-    public static final byte REPORT_TYPE_INPUT = 1;
+-
+-    /**
+-     * @hide
+-     */
+-    public static final byte REPORT_TYPE_OUTPUT = 2;
+-
+-    /**
+-     * @hide
+-     */
+-    public static final byte REPORT_TYPE_FEATURE = 3;
+-
+-    /**
+-     * @hide
+-     */
+-    public static final int VIRTUAL_UNPLUG_STATUS_SUCCESS = 0;
+-
+-    /**
+-     * @hide
+-     */
+-    public static final int VIRTUAL_UNPLUG_STATUS_FAIL = 1;
+-
+-    /**
+-     * @hide
+-     */
+-    public static final String EXTRA_PROTOCOL_MODE =
+-            "android.bluetooth.BluetoothInputDevice.extra.PROTOCOL_MODE";
+-
+-    /**
+-     * @hide
+-     */
+-    public static final String EXTRA_REPORT_TYPE =
+-            "android.bluetooth.BluetoothInputDevice.extra.REPORT_TYPE";
+-
+-    /**
+-     * @hide
+-     */
+-    public static final String EXTRA_REPORT_ID =
+-            "android.bluetooth.BluetoothInputDevice.extra.REPORT_ID";
+-
+-    /**
+-     * @hide
+-     */
+-    public static final String EXTRA_REPORT_BUFFER_SIZE =
+-            "android.bluetooth.BluetoothInputDevice.extra.REPORT_BUFFER_SIZE";
+-
+-    /**
+-     * @hide
+-     */
+-    public static final String EXTRA_REPORT = "android.bluetooth.BluetoothInputDevice.extra.REPORT";
+-
+-    /**
+-     * @hide
+-     */
+-    public static final String EXTRA_STATUS = "android.bluetooth.BluetoothInputDevice.extra.STATUS";
+-
+-    /**
+-     * @hide
+-     */
+-    public static final String EXTRA_VIRTUAL_UNPLUG_STATUS =
+-            "android.bluetooth.BluetoothInputDevice.extra.VIRTUAL_UNPLUG_STATUS";
+-
+-    /**
+-     * @hide
+-     */
+-    public static final String EXTRA_IDLE_TIME =
+-            "android.bluetooth.BluetoothInputDevice.extra.IDLE_TIME";
+-
+-    private Context mContext;
+-    private ServiceListener mServiceListener;
+-    private BluetoothAdapter mAdapter;
+-    private volatile IBluetoothInputDevice mService;
+-
+-    private final IBluetoothStateChangeCallback mBluetoothStateChangeCallback =
+-            new IBluetoothStateChangeCallback.Stub() {
+-                public void onBluetoothStateChange(boolean up) {
+-                    if (DBG) Log.d(TAG, "onBluetoothStateChange: up=" + up);
+-                    if (!up) {
+-                        if (VDBG) Log.d(TAG, "Unbinding service...");
+-                        synchronized (mConnection) {
+-                            try {
+-                                mService = null;
+-                                mContext.unbindService(mConnection);
+-                            } catch (Exception re) {
+-                                Log.e(TAG, "", re);
+-                            }
+-                        }
+-                    } else {
+-                        synchronized (mConnection) {
+-                            try {
+-                                if (mService == null) {
+-                                    if (VDBG) Log.d(TAG, "Binding service...");
+-                                    doBind();
+-                                }
+-                            } catch (Exception re) {
+-                                Log.e(TAG, "", re);
+-                            }
+-                        }
+-                    }
+-                }
+-            };
+-
+-    /**
+-     * Create a BluetoothInputDevice proxy object for interacting with the local
+-     * Bluetooth Service which handles the InputDevice profile
+-     */
+-    /*package*/ BluetoothInputDevice(Context context, ServiceListener l) {
+-        mContext = context;
+-        mServiceListener = l;
+-        mAdapter = BluetoothAdapter.getDefaultAdapter();
+-
+-        IBluetoothManager mgr = mAdapter.getBluetoothManager();
+-        if (mgr != null) {
+-            try {
+-                mgr.registerStateChangeCallback(mBluetoothStateChangeCallback);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, "", e);
+-            }
+-        }
+-
+-        doBind();
+-    }
+-
+-    boolean doBind() {
+-        Intent intent = new Intent(IBluetoothInputDevice.class.getName());
+-        ComponentName comp = intent.resolveSystemService(mContext.getPackageManager(), 0);
+-        intent.setComponent(comp);
+-        if (comp == null || !mContext.bindServiceAsUser(intent, mConnection, 0,
+-                android.os.Process.myUserHandle())) {
+-            Log.e(TAG, "Could not bind to Bluetooth HID Service with " + intent);
+-            return false;
+-        }
+-        return true;
+-    }
+-
+-    /*package*/ void close() {
+-        if (VDBG) log("close()");
+-        IBluetoothManager mgr = mAdapter.getBluetoothManager();
+-        if (mgr != null) {
+-            try {
+-                mgr.unregisterStateChangeCallback(mBluetoothStateChangeCallback);
+-            } catch (Exception e) {
+-                Log.e(TAG, "", e);
+-            }
+-        }
+-
+-        synchronized (mConnection) {
+-            if (mService != null) {
+-                try {
+-                    mService = null;
+-                    mContext.unbindService(mConnection);
+-                } catch (Exception re) {
+-                    Log.e(TAG, "", re);
+-                }
+-            }
+-        }
+-        mServiceListener = null;
+-    }
+-
+-    /**
+-     * Initiate connection to a profile of the remote bluetooth device.
+-     *
+-     * <p> The system supports connection to multiple input devices.
+-     *
+-     * <p> This API returns false in scenarios like the profile on the
+-     * device is already connected or Bluetooth is not turned on.
+-     * When this API returns true, it is guaranteed that
+-     * connection state intent for the profile will be broadcasted with
+-     * the state. Users can get the connection state of the profile
+-     * from this intent.
+-     *
+-     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN}
+-     * permission.
+-     *
+-     * @param device Remote Bluetooth Device
+-     * @return false on immediate error, true otherwise
+-     * @hide
+-     */
+-    public boolean connect(BluetoothDevice device) {
+-        if (DBG) log("connect(" + device + ")");
+-        final IBluetoothInputDevice service = mService;
+-        if (service != null && isEnabled() && isValidDevice(device)) {
+-            try {
+-                return service.connect(device);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
+-                return false;
+-            }
+-        }
+-        if (service == null) Log.w(TAG, "Proxy not attached to service");
+-        return false;
+-    }
+-
+-    /**
+-     * Initiate disconnection from a profile
+-     *
+-     * <p> This API will return false in scenarios like the profile on the
+-     * Bluetooth device is not in connected state etc. When this API returns,
+-     * true, it is guaranteed that the connection state change
+-     * intent will be broadcasted with the state. Users can get the
+-     * disconnection state of the profile from this intent.
+-     *
+-     * <p> If the disconnection is initiated by a remote device, the state
+-     * will transition from {@link #STATE_CONNECTED} to
+-     * {@link #STATE_DISCONNECTED}. If the disconnect is initiated by the
+-     * host (local) device the state will transition from
+-     * {@link #STATE_CONNECTED} to state {@link #STATE_DISCONNECTING} to
+-     * state {@link #STATE_DISCONNECTED}. The transition to
+-     * {@link #STATE_DISCONNECTING} can be used to distinguish between the
+-     * two scenarios.
+-     *
+-     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN}
+-     * permission.
+-     *
+-     * @param device Remote Bluetooth Device
+-     * @return false on immediate error, true otherwise
+-     * @hide
+-     */
+-    public boolean disconnect(BluetoothDevice device) {
+-        if (DBG) log("disconnect(" + device + ")");
+-        final IBluetoothInputDevice service = mService;
+-        if (service != null && isEnabled() && isValidDevice(device)) {
+-            try {
+-                return service.disconnect(device);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
+-                return false;
+-            }
+-        }
+-        if (service == null) Log.w(TAG, "Proxy not attached to service");
+-        return false;
+-    }
+-
+-    /**
+-     * {@inheritDoc}
+-     */
+-    @Override
+-    public List<BluetoothDevice> getConnectedDevices() {
+-        if (VDBG) log("getConnectedDevices()");
+-        final IBluetoothInputDevice service = mService;
+-        if (service != null && isEnabled()) {
+-            try {
+-                return service.getConnectedDevices();
+-            } catch (RemoteException e) {
+-                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
+-                return new ArrayList<BluetoothDevice>();
+-            }
+-        }
+-        if (service == null) Log.w(TAG, "Proxy not attached to service");
+-        return new ArrayList<BluetoothDevice>();
+-    }
+-
+-    /**
+-     * {@inheritDoc}
+-     */
+-    @Override
+-    public List<BluetoothDevice> getDevicesMatchingConnectionStates(int[] states) {
+-        if (VDBG) log("getDevicesMatchingStates()");
+-        final IBluetoothInputDevice service = mService;
+-        if (service != null && isEnabled()) {
+-            try {
+-                return service.getDevicesMatchingConnectionStates(states);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
+-                return new ArrayList<BluetoothDevice>();
+-            }
+-        }
+-        if (service == null) Log.w(TAG, "Proxy not attached to service");
+-        return new ArrayList<BluetoothDevice>();
+-    }
+-
+-    /**
+-     * {@inheritDoc}
+-     */
+-    @Override
+-    public int getConnectionState(BluetoothDevice device) {
+-        if (VDBG) log("getState(" + device + ")");
+-        final IBluetoothInputDevice service = mService;
+-        if (service != null && isEnabled() && isValidDevice(device)) {
+-            try {
+-                return service.getConnectionState(device);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
+-                return BluetoothProfile.STATE_DISCONNECTED;
+-            }
+-        }
+-        if (service == null) Log.w(TAG, "Proxy not attached to service");
+-        return BluetoothProfile.STATE_DISCONNECTED;
+-    }
+-
+-    /**
+-     * Set priority of the profile
+-     *
+-     * <p> The device should already be paired.
+-     * Priority can be one of {@link #PRIORITY_ON} or
+-     * {@link #PRIORITY_OFF},
+-     *
+-     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN}
+-     * permission.
+-     *
+-     * @param device Paired bluetooth device
+-     * @param priority
+-     * @return true if priority is set, false on error
+-     * @hide
+-     */
+-    public boolean setPriority(BluetoothDevice device, int priority) {
+-        if (DBG) log("setPriority(" + device + ", " + priority + ")");
+-        final IBluetoothInputDevice service = mService;
+-        if (service != null && isEnabled() && isValidDevice(device)) {
+-            if (priority != BluetoothProfile.PRIORITY_OFF
+-                    && priority != BluetoothProfile.PRIORITY_ON) {
+-                return false;
+-            }
+-            try {
+-                return service.setPriority(device, priority);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
+-                return false;
+-            }
+-        }
+-        if (service == null) Log.w(TAG, "Proxy not attached to service");
+-        return false;
+-    }
+-
+-    /**
+-     * Get the priority of the profile.
+-     *
+-     * <p> The priority can be any of:
+-     * {@link #PRIORITY_AUTO_CONNECT}, {@link #PRIORITY_OFF},
+-     * {@link #PRIORITY_ON}, {@link #PRIORITY_UNDEFINED}
+-     *
+-     * <p>Requires {@link android.Manifest.permission#BLUETOOTH} permission.
+-     *
+-     * @param device Bluetooth device
+-     * @return priority of the device
+-     * @hide
+-     */
+-    public int getPriority(BluetoothDevice device) {
+-        if (VDBG) log("getPriority(" + device + ")");
+-        final IBluetoothInputDevice service = mService;
+-        if (service != null && isEnabled() && isValidDevice(device)) {
+-            try {
+-                return service.getPriority(device);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
+-                return BluetoothProfile.PRIORITY_OFF;
+-            }
+-        }
+-        if (service == null) Log.w(TAG, "Proxy not attached to service");
+-        return BluetoothProfile.PRIORITY_OFF;
+-    }
+-
+-    private final ServiceConnection mConnection = new ServiceConnection() {
+-        public void onServiceConnected(ComponentName className, IBinder service) {
+-            if (DBG) Log.d(TAG, "Proxy object connected");
+-            mService = IBluetoothInputDevice.Stub.asInterface(Binder.allowBlocking(service));
+-
+-            if (mServiceListener != null) {
+-                mServiceListener.onServiceConnected(BluetoothProfile.INPUT_DEVICE,
+-                        BluetoothInputDevice.this);
+-            }
+-        }
+-
+-        public void onServiceDisconnected(ComponentName className) {
+-            if (DBG) Log.d(TAG, "Proxy object disconnected");
+-            mService = null;
+-            if (mServiceListener != null) {
+-                mServiceListener.onServiceDisconnected(BluetoothProfile.INPUT_DEVICE);
+-            }
+-        }
+-    };
+-
+-    private boolean isEnabled() {
+-        return mAdapter.getState() == BluetoothAdapter.STATE_ON;
+-    }
+-
+-    private static boolean isValidDevice(BluetoothDevice device) {
+-        return device != null && BluetoothAdapter.checkBluetoothAddress(device.getAddress());
+-    }
+-
+-    /**
+-     * Initiate virtual unplug for a HID input device.
+-     *
+-     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN} permission.
+-     *
+-     * @param device Remote Bluetooth Device
+-     * @return false on immediate error, true otherwise
+-     * @hide
+-     */
+-    public boolean virtualUnplug(BluetoothDevice device) {
+-        if (DBG) log("virtualUnplug(" + device + ")");
+-        final IBluetoothInputDevice service = mService;
+-        if (service != null && isEnabled() && isValidDevice(device)) {
+-            try {
+-                return service.virtualUnplug(device);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
+-                return false;
+-            }
+-        }
+-
+-        if (service == null) Log.w(TAG, "Proxy not attached to service");
+-        return false;
+-
+-    }
+-
+-    /**
+-     * Send Get_Protocol_Mode command to the connected HID input device.
+-     *
+-     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN} permission.
+-     *
+-     * @param device Remote Bluetooth Device
+-     * @return false on immediate error, true otherwise
+-     * @hide
+-     */
+-    public boolean getProtocolMode(BluetoothDevice device) {
+-        if (VDBG) log("getProtocolMode(" + device + ")");
+-        final IBluetoothInputDevice service = mService;
+-        if (service != null && isEnabled() && isValidDevice(device)) {
+-            try {
+-                return service.getProtocolMode(device);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
+-                return false;
+-            }
+-        }
+-        if (service == null) Log.w(TAG, "Proxy not attached to service");
+-        return false;
+-    }
+-
+-    /**
+-     * Send Set_Protocol_Mode command to the connected HID input device.
+-     *
+-     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN} permission.
+-     *
+-     * @param device Remote Bluetooth Device
+-     * @return false on immediate error, true otherwise
+-     * @hide
+-     */
+-    public boolean setProtocolMode(BluetoothDevice device, int protocolMode) {
+-        if (DBG) log("setProtocolMode(" + device + ")");
+-        final IBluetoothInputDevice service = mService;
+-        if (service != null && isEnabled() && isValidDevice(device)) {
+-            try {
+-                return service.setProtocolMode(device, protocolMode);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
+-                return false;
+-            }
+-        }
+-        if (service == null) Log.w(TAG, "Proxy not attached to service");
+-        return false;
+-    }
+-
+-    /**
+-     * Send Get_Report command to the connected HID input device.
+-     *
+-     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN} permission.
+-     *
+-     * @param device Remote Bluetooth Device
+-     * @param reportType Report type
+-     * @param reportId Report ID
+-     * @param bufferSize Report receiving buffer size
+-     * @return false on immediate error, true otherwise
+-     * @hide
+-     */
+-    public boolean getReport(BluetoothDevice device, byte reportType, byte reportId,
+-            int bufferSize) {
+-        if (VDBG) {
+-            log("getReport(" + device + "), reportType=" + reportType + " reportId=" + reportId
+-                    + "bufferSize=" + bufferSize);
+-        }
+-        final IBluetoothInputDevice service = mService;
+-        if (service != null && isEnabled() && isValidDevice(device)) {
+-            try {
+-                return service.getReport(device, reportType, reportId, bufferSize);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
+-                return false;
+-            }
+-        }
+-        if (service == null) Log.w(TAG, "Proxy not attached to service");
+-        return false;
+-    }
+-
+-    /**
+-     * Send Set_Report command to the connected HID input device.
+-     *
+-     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN} permission.
+-     *
+-     * @param device Remote Bluetooth Device
+-     * @param reportType Report type
+-     * @param report Report receiving buffer size
+-     * @return false on immediate error, true otherwise
+-     * @hide
+-     */
+-    public boolean setReport(BluetoothDevice device, byte reportType, String report) {
+-        if (VDBG) log("setReport(" + device + "), reportType=" + reportType + " report=" + report);
+-        final IBluetoothInputDevice service = mService;
+-        if (service != null && isEnabled() && isValidDevice(device)) {
+-            try {
+-                return service.setReport(device, reportType, report);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
+-                return false;
+-            }
+-        }
+-        if (service == null) Log.w(TAG, "Proxy not attached to service");
+-        return false;
+-    }
+-
+-    /**
+-     * Send Send_Data command to the connected HID input device.
+-     *
+-     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN} permission.
+-     *
+-     * @param device Remote Bluetooth Device
+-     * @param report Report to send
+-     * @return false on immediate error, true otherwise
+-     * @hide
+-     */
+-    public boolean sendData(BluetoothDevice device, String report) {
+-        if (DBG) log("sendData(" + device + "), report=" + report);
+-        final IBluetoothInputDevice service = mService;
+-        if (service != null && isEnabled() && isValidDevice(device)) {
+-            try {
+-                return service.sendData(device, report);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
+-                return false;
+-            }
+-        }
+-        if (service == null) Log.w(TAG, "Proxy not attached to service");
+-        return false;
+-    }
+-
+-    /**
+-     * Send Get_Idle_Time command to the connected HID input device.
+-     *
+-     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN} permission.
+-     *
+-     * @param device Remote Bluetooth Device
+-     * @return false on immediate error, true otherwise
+-     * @hide
+-     */
+-    public boolean getIdleTime(BluetoothDevice device) {
+-        if (DBG) log("getIdletime(" + device + ")");
+-        final IBluetoothInputDevice service = mService;
+-        if (service != null && isEnabled() && isValidDevice(device)) {
+-            try {
+-                return service.getIdleTime(device);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
+-                return false;
+-            }
+-        }
+-        if (service == null) Log.w(TAG, "Proxy not attached to service");
+-        return false;
+-    }
+-
+-    /**
+-     * Send Set_Idle_Time command to the connected HID input device.
+-     *
+-     * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN} permission.
+-     *
+-     * @param device Remote Bluetooth Device
+-     * @param idleTime Idle time to be set on HID Device
+-     * @return false on immediate error, true otherwise
+-     * @hide
+-     */
+-    public boolean setIdleTime(BluetoothDevice device, byte idleTime) {
+-        if (DBG) log("setIdletime(" + device + "), idleTime=" + idleTime);
+-        final IBluetoothInputDevice service = mService;
+-        if (service != null && isEnabled() && isValidDevice(device)) {
+-            try {
+-                return service.setIdleTime(device, idleTime);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, "Stack:" + Log.getStackTraceString(new Throwable()));
+-                return false;
+-            }
+-        }
+-        if (service == null) Log.w(TAG, "Proxy not attached to service");
+-        return false;
+-    }
+-
+-    private static void log(String msg) {
+-        Log.d(TAG, msg);
+-    }
+-}
+diff --git a/core/java/android/bluetooth/BluetoothInputHost.java b/core/java/android/bluetooth/BluetoothInputHost.java
+deleted file mode 100644
+index e18d9d1..0000000
+--- a/core/java/android/bluetooth/BluetoothInputHost.java
++++ /dev/null
+@@ -1,569 +0,0 @@
+-/*
+- * Copyright (C) 2016 The Android Open Source Project
+- *
+- * Licensed under the Apache License, Version 2.0 (the "License");
+- * you may not use this file except in compliance with the License.
+- * You may obtain a copy of the License at
+- *
+- *      http://www.apache.org/licenses/LICENSE-2.0
+- *
+- * Unless required by applicable law or agreed to in writing, software
+- * distributed under the License is distributed on an "AS IS" BASIS,
+- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- * See the License for the specific language governing permissions and
+- * limitations under the License.
+- */
+-
+-package android.bluetooth;
+-
+-import android.annotation.SdkConstant;
+-import android.annotation.SdkConstant.SdkConstantType;
+-import android.content.ComponentName;
+-import android.content.Context;
+-import android.content.Intent;
+-import android.content.ServiceConnection;
+-import android.os.IBinder;
+-import android.os.RemoteException;
+-import android.util.Log;
+-
+-import java.util.ArrayList;
+-import java.util.Arrays;
+-import java.util.List;
+-
+-/**
+- * @hide
+- */
+-public final class BluetoothInputHost implements BluetoothProfile {
+-
+-    private static final String TAG = BluetoothInputHost.class.getSimpleName();
+-
+-    /**
+-     * Intent used to broadcast the change in connection state of the Input
+-     * Host profile.
+-     *
+-     * <p>This intent will have 3 extras:
+-     * <ul>
+-     * <li> {@link #EXTRA_STATE} - The current state of the profile. </li>
+-     * <li> {@link #EXTRA_PREVIOUS_STATE}- The previous state of the profile.</li>
+-     * <li> {@link BluetoothDevice#EXTRA_DEVICE} - The remote device. </li>
+-     * </ul>
+-     *
+-     * <p>{@link #EXTRA_STATE} or {@link #EXTRA_PREVIOUS_STATE} can be any of
+-     * {@link #STATE_DISCONNECTED}, {@link #STATE_CONNECTING},
+-     * {@link #STATE_CONNECTED}, {@link #STATE_DISCONNECTING}.
+-     *
+-     * <p>Requires {@link android.Manifest.permission#BLUETOOTH} permission to
+-     * receive.
+-     */
+-    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
+-    public static final String ACTION_CONNECTION_STATE_CHANGED =
+-            "android.bluetooth.inputhost.profile.action.CONNECTION_STATE_CHANGED";
+-
+-    /**
+-     * Constants representing device subclass.
+-     *
+-     * @see #registerApp(String, String, String, byte, byte[], BluetoothHidDeviceCallback)
+-     */
+-    public static final byte SUBCLASS1_NONE = (byte) 0x00;
+-    public static final byte SUBCLASS1_KEYBOARD = (byte) 0x40;
+-    public static final byte SUBCLASS1_MOUSE = (byte) 0x80;
+-    public static final byte SUBCLASS1_COMBO = (byte) 0xC0;
+-
+-    public static final byte SUBCLASS2_UNCATEGORIZED = (byte) 0x00;
+-    public static final byte SUBCLASS2_JOYSTICK = (byte) 0x01;
+-    public static final byte SUBCLASS2_GAMEPAD = (byte) 0x02;
+-    public static final byte SUBCLASS2_REMOTE_CONTROL = (byte) 0x03;
+-    public static final byte SUBCLASS2_SENSING_DEVICE = (byte) 0x04;
+-    public static final byte SUBCLASS2_DIGITIZER_TABLET = (byte) 0x05;
+-    public static final byte SUBCLASS2_CARD_READER = (byte) 0x06;
+-
+-    /**
+-     * Constants representing report types.
+-     *
+-     * @see BluetoothHidDeviceCallback#onGetReport(byte, byte, int)
+-     * @see BluetoothHidDeviceCallback#onSetReport(byte, byte, byte[])
+-     * @see BluetoothHidDeviceCallback#onIntrData(byte, byte[])
+-     */
+-    public static final byte REPORT_TYPE_INPUT = (byte) 1;
+-    public static final byte REPORT_TYPE_OUTPUT = (byte) 2;
+-    public static final byte REPORT_TYPE_FEATURE = (byte) 3;
+-
+-    /**
+-     * Constants representing error response for Set Report.
+-     *
+-     * @see BluetoothHidDeviceCallback#onSetReport(byte, byte, byte[])
+-     */
+-    public static final byte ERROR_RSP_SUCCESS = (byte) 0;
+-    public static final byte ERROR_RSP_NOT_READY = (byte) 1;
+-    public static final byte ERROR_RSP_INVALID_RPT_ID = (byte) 2;
+-    public static final byte ERROR_RSP_UNSUPPORTED_REQ = (byte) 3;
+-    public static final byte ERROR_RSP_INVALID_PARAM = (byte) 4;
+-    public static final byte ERROR_RSP_UNKNOWN = (byte) 14;
+-
+-    /**
+-     * Constants representing protocol mode used set by host. Default is always
+-     * {@link #PROTOCOL_REPORT_MODE} unless notified otherwise.
+-     *
+-     * @see BluetoothHidDeviceCallback#onSetProtocol(byte)
+-     */
+-    public static final byte PROTOCOL_BOOT_MODE = (byte) 0;
+-    public static final byte PROTOCOL_REPORT_MODE = (byte) 1;
+-
+-    private Context mContext;
+-
+-    private ServiceListener mServiceListener;
+-
+-    private volatile IBluetoothInputHost mService;
+-
+-    private BluetoothAdapter mAdapter;
+-
+-    private static class BluetoothHidDeviceCallbackWrapper extends
+-            IBluetoothHidDeviceCallback.Stub {
+-
+-        private BluetoothHidDeviceCallback mCallback;
+-
+-        public BluetoothHidDeviceCallbackWrapper(BluetoothHidDeviceCallback callback) {
+-            mCallback = callback;
+-        }
+-
+-        @Override
+-        public void onAppStatusChanged(BluetoothDevice pluggedDevice,
+-                BluetoothHidDeviceAppConfiguration config, boolean registered) {
+-            mCallback.onAppStatusChanged(pluggedDevice, config, registered);
+-        }
+-
+-        @Override
+-        public void onConnectionStateChanged(BluetoothDevice device, int state) {
+-            mCallback.onConnectionStateChanged(device, state);
+-        }
+-
+-        @Override
+-        public void onGetReport(BluetoothDevice device, byte type, byte id, int bufferSize) {
+-            mCallback.onGetReport(device, type, id, bufferSize);
+-        }
+-
+-        @Override
+-        public void onSetReport(BluetoothDevice device, byte type, byte id, byte[] data) {
+-            mCallback.onSetReport(device, type, id, data);
+-        }
+-
+-        @Override
+-        public void onSetProtocol(BluetoothDevice device, byte protocol) {
+-            mCallback.onSetProtocol(device, protocol);
+-        }
+-
+-        @Override
+-        public void onIntrData(BluetoothDevice device, byte reportId, byte[] data) {
+-            mCallback.onIntrData(device, reportId, data);
+-        }
+-
+-        @Override
+-        public void onVirtualCableUnplug(BluetoothDevice device) {
+-            mCallback.onVirtualCableUnplug(device);
+-        }
+-    }
+-
+-    private final IBluetoothStateChangeCallback mBluetoothStateChangeCallback =
+-            new IBluetoothStateChangeCallback.Stub() {
+-
+-                public void onBluetoothStateChange(boolean up) {
+-                    Log.d(TAG, "onBluetoothStateChange: up=" + up);
+-                    synchronized (mConnection) {
+-                        if (!up) {
+-                            Log.d(TAG, "Unbinding service...");
+-                            if (mService != null) {
+-                                mService = null;
+-                                try {
+-                                    mContext.unbindService(mConnection);
+-                                } catch (IllegalArgumentException e) {
+-                                    Log.e(TAG, "onBluetoothStateChange: could not unbind service:",
+-                                            e);
+-                                }
+-                            }
+-                        } else {
+-                            try {
+-                                if (mService == null) {
+-                                    Log.d(TAG, "Binding HID Device service...");
+-                                    doBind();
+-                                }
+-                            } catch (IllegalStateException e) {
+-                                Log.e(TAG,
+-                                        "onBluetoothStateChange: could not bind to HID Dev "
+-                                                + "service: ",
+-                                        e);
+-                            } catch (SecurityException e) {
+-                                Log.e(TAG,
+-                                        "onBluetoothStateChange: could not bind to HID Dev "
+-                                                + "service: ",
+-                                        e);
+-                            }
+-                        }
+-                    }
+-                }
+-            };
+-
+-    private final ServiceConnection mConnection = new ServiceConnection() {
+-        public void onServiceConnected(ComponentName className, IBinder service) {
+-            Log.d(TAG, "onServiceConnected()");
+-            mService = IBluetoothInputHost.Stub.asInterface(service);
+-            if (mServiceListener != null) {
+-                mServiceListener.onServiceConnected(BluetoothProfile.INPUT_HOST,
+-                        BluetoothInputHost.this);
+-            }
+-        }
+-        public void onServiceDisconnected(ComponentName className) {
+-            Log.d(TAG, "onServiceDisconnected()");
+-            mService = null;
+-            if (mServiceListener != null) {
+-                mServiceListener.onServiceDisconnected(BluetoothProfile.INPUT_HOST);
+-            }
+-        }
+-    };
+-
+-    BluetoothInputHost(Context context, ServiceListener listener) {
+-        Log.v(TAG, "BluetoothInputHost");
+-
+-        mContext = context;
+-        mServiceListener = listener;
+-        mAdapter = BluetoothAdapter.getDefaultAdapter();
+-
+-        IBluetoothManager mgr = mAdapter.getBluetoothManager();
+-        if (mgr != null) {
+-            try {
+-                mgr.registerStateChangeCallback(mBluetoothStateChangeCallback);
+-            } catch (RemoteException e) {
+-                e.printStackTrace();
+-            }
+-        }
+-
+-        doBind();
+-    }
+-
+-    boolean doBind() {
+-        Intent intent = new Intent(IBluetoothInputHost.class.getName());
+-        ComponentName comp = intent.resolveSystemService(mContext.getPackageManager(), 0);
+-        intent.setComponent(comp);
+-        if (comp == null || !mContext.bindServiceAsUser(intent, mConnection, 0,
+-                android.os.Process.myUserHandle())) {
+-            Log.e(TAG, "Could not bind to Bluetooth HID Device Service with " + intent);
+-            return false;
+-        }
+-        Log.d(TAG, "Bound to HID Device Service");
+-        return true;
+-    }
+-
+-    void close() {
+-        Log.v(TAG, "close()");
+-
+-        IBluetoothManager mgr = mAdapter.getBluetoothManager();
+-        if (mgr != null) {
+-            try {
+-                mgr.unregisterStateChangeCallback(mBluetoothStateChangeCallback);
+-            } catch (RemoteException e) {
+-                e.printStackTrace();
+-            }
+-        }
+-
+-        synchronized (mConnection) {
+-            if (mService != null) {
+-                mService = null;
+-                try {
+-                    mContext.unbindService(mConnection);
+-                } catch (IllegalArgumentException e) {
+-                    Log.e(TAG, "close: could not unbind HID Dev service: ", e);
+-                }
+-            }
+-        }
+-
+-        mServiceListener = null;
+-    }
+-
+-    /**
+-     * {@inheritDoc}
+-     */
+-    @Override
+-    public List<BluetoothDevice> getConnectedDevices() {
+-        Log.v(TAG, "getConnectedDevices()");
+-
+-        final IBluetoothInputHost service = mService;
+-        if (service != null) {
+-            try {
+-                return service.getConnectedDevices();
+-            } catch (RemoteException e) {
+-                Log.e(TAG, e.toString());
+-            }
+-        } else {
+-            Log.w(TAG, "Proxy not attached to service");
+-        }
+-
+-        return new ArrayList<BluetoothDevice>();
+-    }
+-
+-    /**
+-     * {@inheritDoc}
+-     */
+-    @Override
+-    public List<BluetoothDevice> getDevicesMatchingConnectionStates(int[] states) {
+-        Log.v(TAG, "getDevicesMatchingConnectionStates(): states=" + Arrays.toString(states));
+-
+-        final IBluetoothInputHost service = mService;
+-        if (service != null) {
+-            try {
+-                return service.getDevicesMatchingConnectionStates(states);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, e.toString());
+-            }
+-        } else {
+-            Log.w(TAG, "Proxy not attached to service");
+-        }
+-
+-        return new ArrayList<BluetoothDevice>();
+-    }
+-
+-    /**
+-     * {@inheritDoc}
+-     */
+-    @Override
+-    public int getConnectionState(BluetoothDevice device) {
+-        Log.v(TAG, "getConnectionState(): device=" + device);
+-
+-        final IBluetoothInputHost service = mService;
+-        if (service != null) {
+-            try {
+-                return service.getConnectionState(device);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, e.toString());
+-            }
+-        } else {
+-            Log.w(TAG, "Proxy not attached to service");
+-        }
+-
+-        return STATE_DISCONNECTED;
+-    }
+-
+-    /**
+-     * Registers application to be used for HID device. Connections to HID
+-     * Device are only possible when application is registered. Only one
+-     * application can be registered at time. When no longer used, application
+-     * should be unregistered using
+-     * {@link #unregisterApp(BluetoothHidDeviceAppConfiguration)}.
+-     *
+-     * @param sdp {@link BluetoothHidDeviceAppSdpSettings} object of HID Device SDP record.
+-     * @param inQos {@link BluetoothHidDeviceAppQosSettings} object of Incoming QoS Settings.
+-     * @param outQos {@link BluetoothHidDeviceAppQosSettings} object of Outgoing QoS Settings.
+-     * @param callback {@link BluetoothHidDeviceCallback} object to which callback messages will be
+-     * sent.
+-     * @return
+-     */
+-    public boolean registerApp(BluetoothHidDeviceAppSdpSettings sdp,
+-            BluetoothHidDeviceAppQosSettings inQos, BluetoothHidDeviceAppQosSettings outQos,
+-            BluetoothHidDeviceCallback callback) {
+-        Log.v(TAG, "registerApp(): sdp=" + sdp + " inQos=" + inQos + " outQos=" + outQos
+-                + " callback=" + callback);
+-
+-        boolean result = false;
+-
+-        if (sdp == null || callback == null) {
+-            return false;
+-        }
+-
+-        final IBluetoothInputHost service = mService;
+-        if (service != null) {
+-            try {
+-                BluetoothHidDeviceAppConfiguration config =
+-                        new BluetoothHidDeviceAppConfiguration();
+-                BluetoothHidDeviceCallbackWrapper cbw =
+-                        new BluetoothHidDeviceCallbackWrapper(callback);
+-                result = service.registerApp(config, sdp, inQos, outQos, cbw);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, e.toString());
+-            }
+-        } else {
+-            Log.w(TAG, "Proxy not attached to service");
+-        }
+-
+-        return result;
+-    }
+-
+-    /**
+-     * Unregisters application. Active connection will be disconnected and no
+-     * new connections will be allowed until registered again using
+-     * {@link #registerApp(String, String, String, byte, byte[], BluetoothHidDeviceCallback)}
+-     *
+-     * @param config {@link BluetoothHidDeviceAppConfiguration} object as obtained from {@link
+-     * BluetoothHidDeviceCallback#onAppStatusChanged(BluetoothDevice,
+-     * BluetoothHidDeviceAppConfiguration,
+-     * boolean)}
+-     * @return
+-     */
+-    public boolean unregisterApp(BluetoothHidDeviceAppConfiguration config) {
+-        Log.v(TAG, "unregisterApp()");
+-
+-        boolean result = false;
+-
+-        final IBluetoothInputHost service = mService;
+-        if (service != null) {
+-            try {
+-                result = service.unregisterApp(config);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, e.toString());
+-            }
+-        } else {
+-            Log.w(TAG, "Proxy not attached to service");
+-        }
+-
+-        return result;
+-    }
+-
+-    /**
+-     * Sends report to remote host using interrupt channel.
+-     *
+-     * @param id Report Id, as defined in descriptor. Can be 0 in case Report Id are not defined in
+-     * descriptor.
+-     * @param data Report data, not including Report Id.
+-     * @return
+-     */
+-    public boolean sendReport(BluetoothDevice device, int id, byte[] data) {
+-        boolean result = false;
+-
+-        final IBluetoothInputHost service = mService;
+-        if (service != null) {
+-            try {
+-                result = service.sendReport(device, id, data);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, e.toString());
+-            }
+-        } else {
+-            Log.w(TAG, "Proxy not attached to service");
+-        }
+-
+-        return result;
+-    }
+-
+-    /**
+-     * Sends report to remote host as reply for GET_REPORT request from
+-     * {@link BluetoothHidDeviceCallback#onGetReport(BluetoothDevice, byte, byte, int)}.
+-     *
+-     * @param type Report Type, as in request.
+-     * @param id Report Id, as in request.
+-     * @param data Report data, not including Report Id.
+-     * @return
+-     */
+-    public boolean replyReport(BluetoothDevice device, byte type, byte id, byte[] data) {
+-        Log.v(TAG, "replyReport(): device=" + device + " type=" + type + " id=" + id);
+-
+-        boolean result = false;
+-
+-        final IBluetoothInputHost service = mService;
+-        if (service != null) {
+-            try {
+-                result = service.replyReport(device, type, id, data);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, e.toString());
+-            }
+-        } else {
+-            Log.w(TAG, "Proxy not attached to service");
+-        }
+-
+-        return result;
+-    }
+-
+-    /**
+-     * Sends error handshake message as reply for invalid SET_REPORT request
+-     * from {@link BluetoothHidDeviceCallback#onSetReport(BluetoothDevice, byte, byte, byte[])}.
+-     *
+-     * @param error Error to be sent for SET_REPORT via HANDSHAKE.
+-     * @return
+-     */
+-    public boolean reportError(BluetoothDevice device, byte error) {
+-        Log.v(TAG, "reportError(): device=" + device + " error=" + error);
+-
+-        boolean result = false;
+-
+-        final IBluetoothInputHost service = mService;
+-        if (service != null) {
+-            try {
+-                result = service.reportError(device, error);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, e.toString());
+-            }
+-        } else {
+-            Log.w(TAG, "Proxy not attached to service");
+-        }
+-
+-        return result;
+-    }
+-
+-    /**
+-     * Sends Virtual Cable Unplug to currently connected host.
+-     *
+-     * @return
+-     */
+-    public boolean unplug(BluetoothDevice device) {
+-        Log.v(TAG, "unplug(): device=" + device);
+-
+-        boolean result = false;
+-
+-        final IBluetoothInputHost service = mService;
+-        if (service != null) {
+-            try {
+-                result = service.unplug(device);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, e.toString());
+-            }
+-        } else {
+-            Log.w(TAG, "Proxy not attached to service");
+-        }
+-
+-        return result;
+-    }
+-
+-    /**
+-     * Initiates connection to host which currently has Virtual Cable
+-     * established with device.
+-     *
+-     * @return
+-     */
+-    public boolean connect(BluetoothDevice device) {
+-        Log.v(TAG, "connect(): device=" + device);
+-
+-        boolean result = false;
+-
+-        final IBluetoothInputHost service = mService;
+-        if (service != null) {
+-            try {
+-                result = service.connect(device);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, e.toString());
+-            }
+-        } else {
+-            Log.w(TAG, "Proxy not attached to service");
+-        }
+-
+-        return result;
+-    }
+-
+-    /**
+-     * Disconnects from currently connected host.
+-     *
+-     * @return
+-     */
+-    public boolean disconnect(BluetoothDevice device) {
+-        Log.v(TAG, "disconnect(): device=" + device);
+-
+-        boolean result = false;
+-
+-        final IBluetoothInputHost service = mService;
+-        if (service != null) {
+-            try {
+-                result = service.disconnect(device);
+-            } catch (RemoteException e) {
+-                Log.e(TAG, e.toString());
+-            }
+-        } else {
+-            Log.w(TAG, "Proxy not attached to service");
+-        }
+-
+-        return result;
+-    }
+-}
+diff --git a/core/java/android/bluetooth/BluetoothProfile.java b/core/java/android/bluetooth/BluetoothProfile.java
+index bc8fa84..46a230b 100644
+--- a/core/java/android/bluetooth/BluetoothProfile.java
++++ b/core/java/android/bluetooth/BluetoothProfile.java
+@@ -73,11 +73,11 @@ public interface BluetoothProfile {
+     public static final int HEALTH = 3;
+ 
+     /**
+-     * Input Device Profile
++     * HID Host
+      *
+      * @hide
+      */
+-    public static final int INPUT_DEVICE = 4;
++    public static final int HID_HOST = 4;
+ 
+     /**
+      * PAN Profile
+@@ -152,11 +152,11 @@ public interface BluetoothProfile {
+     public static final int MAP_CLIENT = 18;
+ 
+     /**
+-     * Input Host
++     * HID Device
+      *
+      * @hide
+      */
+-    public static final int INPUT_HOST = 19;
++    public static final int HID_DEVICE = 19;
+ 
+     /**
+      * Max profile ID. This value should be updated whenever a new profile is added to match
+diff --git a/core/java/android/provider/Settings.java b/core/java/android/provider/Settings.java
+index 74bb618..00c08c2 100755
+--- a/core/java/android/provider/Settings.java
++++ b/core/java/android/provider/Settings.java
+@@ -9347,7 +9347,7 @@ public final class Settings {
+          * Get the key that retrieves a bluetooth Input Device's priority.
+          * @hide
+          */
+-        public static final String getBluetoothInputDevicePriorityKey(String address) {
++        public static final String getBluetoothHidHostPriorityKey(String address) {
+             return BLUETOOTH_INPUT_DEVICE_PRIORITY_PREFIX + address.toUpperCase(Locale.ROOT);
+         }
+ 
+diff --git a/core/res/AndroidManifest.xml b/core/res/AndroidManifest.xml
+index 29f67a8..fc61a15 100644
+--- a/core/res/AndroidManifest.xml
++++ b/core/res/AndroidManifest.xml
+@@ -190,7 +190,7 @@
+     <protected-broadcast
+         android:name="android.bluetooth.input.profile.action.VIRTUAL_UNPLUG_STATUS" />
+     <protected-broadcast
+-        android:name="android.bluetooth.inputhost.profile.action.CONNECTION_STATE_CHANGED" />
++        android:name="android.bluetooth.hiddevice.profile.action.CONNECTION_STATE_CHANGED" />
+     <protected-broadcast
+         android:name="android.bluetooth.map.profile.action.CONNECTION_STATE_CHANGED" />
+     <protected-broadcast android:name="android.bluetooth.mapmce.profile.action.CONNECTION_STATE_CHANGED" />
+diff --git a/core/tests/bluetoothtests/src/android/bluetooth/BluetoothStressTest.java b/core/tests/bluetoothtests/src/android/bluetooth/BluetoothStressTest.java
+index 31ce95e..4b32cea 100644
+--- a/core/tests/bluetoothtests/src/android/bluetooth/BluetoothStressTest.java
++++ b/core/tests/bluetoothtests/src/android/bluetooth/BluetoothStressTest.java
+@@ -256,13 +256,13 @@ public class BluetoothStressTest extends InstrumentationTestCase {
+         mTestUtils.unpair(mAdapter, device);
+         mTestUtils.pair(mAdapter, device, BluetoothTestRunner.sDevicePairPasskey,
+                 BluetoothTestRunner.sDevicePairPin);
+-        mTestUtils.disconnectProfile(mAdapter, device, BluetoothProfile.INPUT_DEVICE, null);
++        mTestUtils.disconnectProfile(mAdapter, device, BluetoothProfile.HID_HOST, null);
+ 
+         for (int i = 0; i < iterations; i++) {
+             mTestUtils.writeOutput("connectInput iteration " + (i + 1) + " of " + iterations);
+-            mTestUtils.connectProfile(mAdapter, device, BluetoothProfile.INPUT_DEVICE,
++            mTestUtils.connectProfile(mAdapter, device, BluetoothProfile.HID_HOST,
+                     String.format("connectInput(device=%s)", device));
+-            mTestUtils.disconnectProfile(mAdapter, device, BluetoothProfile.INPUT_DEVICE,
++            mTestUtils.disconnectProfile(mAdapter, device, BluetoothProfile.HID_HOST,
+                     String.format("disconnectInput(device=%s)", device));
+         }
+ 
+diff --git a/core/tests/bluetoothtests/src/android/bluetooth/BluetoothTestUtils.java b/core/tests/bluetoothtests/src/android/bluetooth/BluetoothTestUtils.java
+index ee15978..ada0366 100644
+--- a/core/tests/bluetoothtests/src/android/bluetooth/BluetoothTestUtils.java
++++ b/core/tests/bluetoothtests/src/android/bluetooth/BluetoothTestUtils.java
+@@ -227,8 +227,8 @@ public class BluetoothTestUtils extends Assert {
+                 case BluetoothProfile.HEADSET:
+                     mConnectionAction = BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED;
+                     break;
+-                case BluetoothProfile.INPUT_DEVICE:
+-                    mConnectionAction = BluetoothInputDevice.ACTION_CONNECTION_STATE_CHANGED;
++                case BluetoothProfile.HID_HOST:
++                    mConnectionAction = BluetoothHidHost.ACTION_CONNECTION_STATE_CHANGED;
+                     break;
+                 case BluetoothProfile.PAN:
+                     mConnectionAction = BluetoothPan.ACTION_CONNECTION_STATE_CHANGED;
+@@ -322,8 +322,8 @@ public class BluetoothTestUtils extends Assert {
+                     case BluetoothProfile.HEADSET:
+                         mHeadset = (BluetoothHeadset) proxy;
+                         break;
+-                    case BluetoothProfile.INPUT_DEVICE:
+-                        mInput = (BluetoothInputDevice) proxy;
++                    case BluetoothProfile.HID_HOST:
++                        mInput = (BluetoothHidHost) proxy;
+                         break;
+                     case BluetoothProfile.PAN:
+                         mPan = (BluetoothPan) proxy;
+@@ -342,7 +342,7 @@ public class BluetoothTestUtils extends Assert {
+                     case BluetoothProfile.HEADSET:
+                         mHeadset = null;
+                         break;
+-                    case BluetoothProfile.INPUT_DEVICE:
++                    case BluetoothProfile.HID_HOST:
+                         mInput = null;
+                         break;
+                     case BluetoothProfile.PAN:
+@@ -362,7 +362,7 @@ public class BluetoothTestUtils extends Assert {
+     private Context mContext;
+     private BluetoothA2dp mA2dp = null;
+     private BluetoothHeadset mHeadset = null;
+-    private BluetoothInputDevice mInput = null;
++    private BluetoothHidHost mInput = null;
+     private BluetoothPan mPan = null;
+ 
+     /**
+@@ -894,7 +894,7 @@ public class BluetoothTestUtils extends Assert {
+      * @param adapter The BT adapter.
+      * @param device The remote device.
+      * @param profile The profile to connect. One of {@link BluetoothProfile#A2DP},
+-     * {@link BluetoothProfile#HEADSET}, or {@link BluetoothProfile#INPUT_DEVICE}.
++     * {@link BluetoothProfile#HEADSET}, or {@link BluetoothProfile#HID_HOST}.
+      * @param methodName The method name to printed in the logs.  If null, will be
+      * "connectProfile(profile=&lt;profile&gt;, device=&lt;device&gt;)"
+      */
+@@ -935,8 +935,8 @@ public class BluetoothTestUtils extends Assert {
+                     assertTrue(((BluetoothA2dp)proxy).connect(device));
+                 } else if (profile == BluetoothProfile.HEADSET) {
+                     assertTrue(((BluetoothHeadset)proxy).connect(device));
+-                } else if (profile == BluetoothProfile.INPUT_DEVICE) {
+-                    assertTrue(((BluetoothInputDevice)proxy).connect(device));
++                } else if (profile == BluetoothProfile.HID_HOST) {
++                    assertTrue(((BluetoothHidHost)proxy).connect(device));
+                 }
+                 break;
+             default:
+@@ -975,7 +975,7 @@ public class BluetoothTestUtils extends Assert {
+      * @param adapter The BT adapter.
+      * @param device The remote device.
+      * @param profile The profile to disconnect. One of {@link BluetoothProfile#A2DP},
+-     * {@link BluetoothProfile#HEADSET}, or {@link BluetoothProfile#INPUT_DEVICE}.
++     * {@link BluetoothProfile#HEADSET}, or {@link BluetoothProfile#HID_HOST}.
+      * @param methodName The method name to printed in the logs.  If null, will be
+      * "connectProfile(profile=&lt;profile&gt;, device=&lt;device&gt;)"
+      */
+@@ -1010,8 +1010,8 @@ public class BluetoothTestUtils extends Assert {
+                     assertTrue(((BluetoothA2dp)proxy).disconnect(device));
+                 } else if (profile == BluetoothProfile.HEADSET) {
+                     assertTrue(((BluetoothHeadset)proxy).disconnect(device));
+-                } else if (profile == BluetoothProfile.INPUT_DEVICE) {
+-                    assertTrue(((BluetoothInputDevice)proxy).disconnect(device));
++                } else if (profile == BluetoothProfile.HID_HOST) {
++                    assertTrue(((BluetoothHidHost)proxy).disconnect(device));
+                 }
+                 break;
+             case BluetoothProfile.STATE_DISCONNECTED:
+@@ -1237,7 +1237,7 @@ public class BluetoothTestUtils extends Assert {
+         long s = System.currentTimeMillis();
+         while (System.currentTimeMillis() - s < CONNECT_DISCONNECT_PROFILE_TIMEOUT) {
+             state = mPan.getConnectionState(device);
+-            if (state == BluetoothInputDevice.STATE_DISCONNECTED
++            if (state == BluetoothHidHost.STATE_DISCONNECTED
+                     && (receiver.getFiredFlags() & mask) == mask) {
+                 long finish = receiver.getCompletedTime();
+                 if (start != -1 && finish != -1) {
+@@ -1255,7 +1255,7 @@ public class BluetoothTestUtils extends Assert {
+         int firedFlags = receiver.getFiredFlags();
+         removeReceiver(receiver);
+         fail(String.format("%s timeout: state=%d (expected %d), flags=0x%x (expected 0x%s)",
+-                methodName, state, BluetoothInputDevice.STATE_DISCONNECTED, firedFlags, mask));
++                methodName, state, BluetoothHidHost.STATE_DISCONNECTED, firedFlags, mask));
+     }
+ 
+     /**
+@@ -1404,7 +1404,7 @@ public class BluetoothTestUtils extends Assert {
+         String[] actions = {
+                 BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED,
+                 BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED,
+-                BluetoothInputDevice.ACTION_CONNECTION_STATE_CHANGED};
++                BluetoothHidHost.ACTION_CONNECTION_STATE_CHANGED};
+         ConnectProfileReceiver receiver = new ConnectProfileReceiver(device, profile,
+                 expectedFlags);
+         addReceiver(receiver, actions);
+@@ -1443,7 +1443,7 @@ public class BluetoothTestUtils extends Assert {
+                     return mHeadset;
+                 }
+                 break;
+-            case BluetoothProfile.INPUT_DEVICE:
++            case BluetoothProfile.HID_HOST:
+                 if (mInput != null) {
+                     return mInput;
+                 }
+@@ -1469,7 +1469,7 @@ public class BluetoothTestUtils extends Assert {
+                     sleep(POLL_TIME);
+                 }
+                 return mHeadset;
+-            case BluetoothProfile.INPUT_DEVICE:
++            case BluetoothProfile.HID_HOST:
+                 while (mInput == null && System.currentTimeMillis() - s < CONNECT_PROXY_TIMEOUT) {
+                     sleep(POLL_TIME);
+                 }
+diff --git a/packages/SettingsLib/src/com/android/settingslib/bluetooth/HidProfile.java b/packages/SettingsLib/src/com/android/settingslib/bluetooth/HidProfile.java
+index a9e8db5..0cc2706 100755
+--- a/packages/SettingsLib/src/com/android/settingslib/bluetooth/HidProfile.java
++++ b/packages/SettingsLib/src/com/android/settingslib/bluetooth/HidProfile.java
+@@ -19,7 +19,7 @@ package com.android.settingslib.bluetooth;
+ import android.bluetooth.BluetoothAdapter;
+ import android.bluetooth.BluetoothClass;
+ import android.bluetooth.BluetoothDevice;
+-import android.bluetooth.BluetoothInputDevice;
++import android.bluetooth.BluetoothHidHost;
+ import android.bluetooth.BluetoothProfile;
+ import android.content.Context;
+ import android.util.Log;
+@@ -35,7 +35,7 @@ public final class HidProfile implements LocalBluetoothProfile {
+     private static final String TAG = "HidProfile";
+     private static boolean V = true;
+ 
+-    private BluetoothInputDevice mService;
++    private BluetoothHidHost mService;
+     private boolean mIsProfileReady;
+ 
+     private final LocalBluetoothAdapter mLocalAdapter;
+@@ -53,7 +53,7 @@ public final class HidProfile implements LocalBluetoothProfile {
+ 
+         public void onServiceConnected(int profile, BluetoothProfile proxy) {
+             if (V) Log.d(TAG,"Bluetooth service connected");
+-            mService = (BluetoothInputDevice) proxy;
++            mService = (BluetoothHidHost) proxy;
+             // We just bound to the service, so refresh the UI for any connected HID devices.
+             List<BluetoothDevice> deviceList = mService.getConnectedDevices();
+             while (!deviceList.isEmpty()) {
+@@ -87,7 +87,7 @@ public final class HidProfile implements LocalBluetoothProfile {
+         mDeviceManager = deviceManager;
+         mProfileManager = profileManager;
+         adapter.getProfileProxy(context, new InputDeviceServiceListener(),
+-                BluetoothProfile.INPUT_DEVICE);
++                BluetoothProfile.HID_HOST);
+     }
+ 
+     public boolean isConnectable() {
+@@ -190,7 +190,7 @@ public final class HidProfile implements LocalBluetoothProfile {
+         if (V) Log.d(TAG, "finalize()");
+         if (mService != null) {
+             try {
+-                BluetoothAdapter.getDefaultAdapter().closeProfileProxy(BluetoothProfile.INPUT_DEVICE,
++                BluetoothAdapter.getDefaultAdapter().closeProfileProxy(BluetoothProfile.HID_HOST,
+                                                                        mService);
+                 mService = null;
+             }catch (Throwable t) {
+diff --git a/packages/SettingsLib/src/com/android/settingslib/bluetooth/LocalBluetoothProfileManager.java b/packages/SettingsLib/src/com/android/settingslib/bluetooth/LocalBluetoothProfileManager.java
+index 0750dc7..9cda669 100755
+--- a/packages/SettingsLib/src/com/android/settingslib/bluetooth/LocalBluetoothProfileManager.java
++++ b/packages/SettingsLib/src/com/android/settingslib/bluetooth/LocalBluetoothProfileManager.java
+@@ -21,9 +21,9 @@ import android.bluetooth.BluetoothA2dpSink;
+ import android.bluetooth.BluetoothDevice;
+ import android.bluetooth.BluetoothHeadset;
+ import android.bluetooth.BluetoothHeadsetClient;
++import android.bluetooth.BluetoothHidHost;
+ import android.bluetooth.BluetoothMap;
+ import android.bluetooth.BluetoothMapClient;
+-import android.bluetooth.BluetoothInputDevice;
+ import android.bluetooth.BluetoothPan;
+ import android.bluetooth.BluetoothPbapClient;
+ import android.bluetooth.BluetoothProfile;
+@@ -123,7 +123,7 @@ public class LocalBluetoothProfileManager {
+         // Always add HID and PAN profiles
+         mHidProfile = new HidProfile(context, mLocalAdapter, mDeviceManager, this);
+         addProfile(mHidProfile, HidProfile.NAME,
+-                BluetoothInputDevice.ACTION_CONNECTION_STATE_CHANGED);
++                BluetoothHidHost.ACTION_CONNECTION_STATE_CHANGED);
+ 
+         mPanProfile = new PanProfile(context);
+         addPanProfile(mPanProfile, PanProfile.NAME,
+-- 
+2.7.4
+

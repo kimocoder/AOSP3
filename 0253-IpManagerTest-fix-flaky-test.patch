@@ -1,0 +1,33 @@
+From 25c7f49ff319ff60ce49665b5f3cf4f494b49717 Mon Sep 17 00:00:00 2001
+From: Hugo Benichi <hugobenichi@google.com>
+Date: Thu, 7 Sep 2017 14:18:33 +0900
+Subject: [PATCH 0253/1018] IpManagerTest: fix flaky test
+
+Reset the callback mock for every onLinkPropertiesChange expected when
+pushing address updates on the BaseNetworkObserver.
+
+Bug: 32561414
+Bug: 62918393
+Test: runtest frameworks-net, IpManagerTest passes 200 times in a row
+Change-Id: I4719b4dc86044438243887634191c2d21686b80f
+---
+ tests/net/java/android/net/ip/IpManagerTest.java | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/tests/net/java/android/net/ip/IpManagerTest.java b/tests/net/java/android/net/ip/IpManagerTest.java
+index 541f91ad..22d88fb 100644
+--- a/tests/net/java/android/net/ip/IpManagerTest.java
++++ b/tests/net/java/android/net/ip/IpManagerTest.java
+@@ -180,7 +180,8 @@ public class IpManagerTest {
+         // Add N - 1 addresses
+         for (int i = 0; i < lastAddr; i++) {
+             mObserver.addressUpdated(iface, new LinkAddress(addresses[i]));
+-            verify(mCb, timeout(100).times(1)).onLinkPropertiesChange(any());
++            verify(mCb, timeout(100)).onLinkPropertiesChange(any());
++            reset(mCb);
+         }
+ 
+         // Add Nth address
+-- 
+2.7.4
+

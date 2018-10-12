@@ -1,0 +1,401 @@
+From 3fa819c2f383d742edc8f03672678012bc5492e3 Mon Sep 17 00:00:00 2001
+From: Tyler Gunn <tgunn@google.com>
+Date: Fri, 4 Aug 2017 09:27:26 -0700
+Subject: [PATCH 0137/1018] Track conference start in system elapsed time.
+
+This is important so that Telecom can track the duration of the call,
+which is tracked using wall clock time.
+
+Test: Manual, unit test
+Bug: 64068300
+Change-Id: If642d282cd8134060acf6ffe8d81215c394d800c
+---
+ api/current.txt                                    |  1 +
+ api/system-current.txt                             |  1 +
+ api/test-current.txt                               |  1 +
+ telecomm/java/android/telecom/Conference.java      | 37 +++++++++++++++++++++-
+ telecomm/java/android/telecom/Connection.java      | 37 +++++++++++++++++++---
+ .../java/android/telecom/ConnectionService.java    |  3 ++
+ .../java/android/telecom/ParcelableConference.java | 15 +++++++--
+ .../java/android/telecom/ParcelableConnection.java | 14 +++++++-
+ 8 files changed, 100 insertions(+), 9 deletions(-)
+
+diff --git a/api/current.txt b/api/current.txt
+index 745210f..fef740b 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -38833,6 +38833,7 @@ package android.telecom {
+     method public final void setActive();
+     method public final void setConferenceableConnections(java.util.List<android.telecom.Connection>);
+     method public final void setConnectionCapabilities(int);
++    method public final void setConnectionElapsedTime(long);
+     method public final void setConnectionProperties(int);
+     method public final void setConnectionTime(long);
+     method public final void setDialing();
+diff --git a/api/system-current.txt b/api/system-current.txt
+index 50a3f03..76f18be 100644
+--- a/api/system-current.txt
++++ b/api/system-current.txt
+@@ -42075,6 +42075,7 @@ package android.telecom {
+     method public final void setConferenceableConnections(java.util.List<android.telecom.Connection>);
+     method public final deprecated void setConnectTimeMillis(long);
+     method public final void setConnectionCapabilities(int);
++    method public final void setConnectionElapsedTime(long);
+     method public final void setConnectionProperties(int);
+     method public final void setConnectionTime(long);
+     method public final void setDialing();
+diff --git a/api/test-current.txt b/api/test-current.txt
+index 7c7a9ec..57a52bc 100644
+--- a/api/test-current.txt
++++ b/api/test-current.txt
+@@ -39039,6 +39039,7 @@ package android.telecom {
+     method public final void setActive();
+     method public final void setConferenceableConnections(java.util.List<android.telecom.Connection>);
+     method public final void setConnectionCapabilities(int);
++    method public final void setConnectionElapsedTime(long);
+     method public final void setConnectionProperties(int);
+     method public final void setConnectionTime(long);
+     method public final void setDialing();
+diff --git a/telecomm/java/android/telecom/Conference.java b/telecomm/java/android/telecom/Conference.java
+index 177759e..e79d841 100644
+--- a/telecomm/java/android/telecom/Conference.java
++++ b/telecomm/java/android/telecom/Conference.java
+@@ -20,6 +20,7 @@ import android.annotation.NonNull;
+ import android.annotation.Nullable;
+ import android.annotation.SystemApi;
+ import android.os.Bundle;
++import android.os.SystemClock;
+ import android.telecom.Connection.VideoProvider;
+ import android.util.ArraySet;
+ 
+@@ -81,6 +82,7 @@ public abstract class Conference extends Conferenceable {
+     private int mConnectionProperties;
+     private String mDisconnectMessage;
+     private long mConnectTimeMillis = CONNECT_TIME_NOT_SPECIFIED;
++    private long mConnectElapsedTimeMillis = CONNECT_TIME_NOT_SPECIFIED;
+     private StatusHints mStatusHints;
+     private Bundle mExtras;
+     private Set<String> mPreviousExtraKeys;
+@@ -586,7 +588,11 @@ public abstract class Conference extends Conferenceable {
+     }
+ 
+     /**
+-     * Sets the connection start time of the {@code Conference}.
++     * Sets the connection start time of the {@code Conference}.  Should be specified in wall-clock
++     * time returned by {@link System#currentTimeMillis()}.
++     * <p>
++     * When setting the connection time, you should always set the connection elapsed time via
++     * {@link #setConnectionElapsedTime(long)}.
+      *
+      * @param connectionTimeMillis The connection time, in milliseconds.
+      */
+@@ -595,6 +601,20 @@ public abstract class Conference extends Conferenceable {
+     }
+ 
+     /**
++     * Sets the elapsed time since system boot when the {@link Conference} was connected.
++     * This is used to determine the duration of the {@link Conference}.
++     * <p>
++     * When setting the connection elapsed time, you should always set the connection time via
++     * {@link #setConnectionTime(long)}.
++     *
++     * @param connectionElapsedTime The connection time, as measured by
++     * {@link SystemClock#elapsedRealtime()}.
++     */
++    public final void setConnectionElapsedTime(long connectionElapsedTime) {
++        mConnectElapsedTimeMillis = connectionElapsedTime;
++    }
++
++    /**
+      * @hide
+      * @deprecated Use {@link #getConnectionTime}.
+      */
+@@ -616,6 +636,21 @@ public abstract class Conference extends Conferenceable {
+     }
+ 
+     /**
++     * Retrieves the connection start time of the {@link Conference}, if specified.  A value of
++     * {@link #CONNECT_TIME_NOT_SPECIFIED} indicates that Telecom should determine the start time
++     * of the conference.
++     *
++     * This is based on the value of {@link SystemClock#elapsedRealtime()} to ensure that it is not
++     * impacted by wall clock changes (user initiated, network initiated, time zone change, etc).
++     *
++     * @return The elapsed time at which the {@link Conference} was connected.
++     * @hide
++     */
++    public final long getConnectElapsedTime() {
++        return mConnectElapsedTimeMillis;
++    }
++
++    /**
+      * Inform this Conference that the state of its audio output has been changed externally.
+      *
+      * @param state The new audio state.
+diff --git a/telecomm/java/android/telecom/Connection.java b/telecomm/java/android/telecom/Connection.java
+index 7d2f5c8..63772a1 100644
+--- a/telecomm/java/android/telecom/Connection.java
++++ b/telecomm/java/android/telecom/Connection.java
+@@ -20,7 +20,6 @@ import com.android.internal.os.SomeArgs;
+ import com.android.internal.telecom.IVideoCallback;
+ import com.android.internal.telecom.IVideoProvider;
+ 
+-import android.annotation.IntDef;
+ import android.annotation.NonNull;
+ import android.annotation.Nullable;
+ import android.annotation.SystemApi;
+@@ -37,14 +36,13 @@ import android.os.Looper;
+ import android.os.Message;
+ import android.os.ParcelFileDescriptor;
+ import android.os.RemoteException;
++import android.os.SystemClock;
+ import android.util.ArraySet;
+ import android.view.Surface;
+ 
+ import java.io.IOException;
+ import java.io.InputStreamReader;
+ import java.io.OutputStreamWriter;
+-import java.lang.annotation.Retention;
+-import java.lang.annotation.RetentionPolicy;
+ import java.util.ArrayList;
+ import java.util.Arrays;
+ import java.util.Collections;
+@@ -1678,6 +1676,7 @@ public abstract class Connection extends Conferenceable {
+     private VideoProvider mVideoProvider;
+     private boolean mAudioModeIsVoip;
+     private long mConnectTimeMillis = Conference.CONNECT_TIME_NOT_SPECIFIED;
++    private long mConnectElapsedTimeMillis = Conference.CONNECT_TIME_NOT_SPECIFIED;
+     private StatusHints mStatusHints;
+     private int mVideoState;
+     private DisconnectCause mDisconnectCause;
+@@ -1822,6 +1821,22 @@ public abstract class Connection extends Conferenceable {
+     }
+ 
+     /**
++     * Retrieves the connection start time of the {@link Connection}, if specified.  A value of
++     * {@link Conference#CONNECT_TIME_NOT_SPECIFIED} indicates that Telecom should determine the
++     * start time of the conference.
++     *
++     * Based on the value of {@link SystemClock#elapsedRealtime()}, which ensures that wall-clock
++     * changes do not impact the call duration.
++     *
++     * @return The time at which the {@link Connection} was connected.
++     *
++     * @hide
++     */
++    public final long getConnectElapsedTimeMillis() {
++        return mConnectElapsedTimeMillis;
++    }
++
++    /**
+      * @return The status hints for this connection.
+      */
+     public final StatusHints getStatusHints() {
+@@ -2232,7 +2247,8 @@ public abstract class Connection extends Conferenceable {
+      * Sets the time at which a call became active on this Connection. This is set only
+      * when a conference call becomes active on this connection.
+      *
+-     * @param connectionTimeMillis The connection time, in milliseconds.
++     * @param connectTimeMillis The connection time, in milliseconds.  Should be set using a value
++     *                          obtained from {@link System#currentTimeMillis()}.
+      *
+      * @hide
+      */
+@@ -2241,6 +2257,19 @@ public abstract class Connection extends Conferenceable {
+     }
+ 
+     /**
++     * Sets the time at which a call became active on this Connection. This is set only
++     * when a conference call becomes active on this connection.
++     *
++     * @param connectElapsedTimeMillis The connection time, in milliseconds.  Stored in the format
++     *                              {@link SystemClock#elapsedRealtime()}.
++     *
++     * @hide
++     */
++    public final void setConnectElapsedTimeMillis(long connectElapsedTimeMillis) {
++        mConnectElapsedTimeMillis = connectElapsedTimeMillis;
++    }
++
++    /**
+      * Sets the label and icon status to display in the in-call UI.
+      *
+      * @param statusHints The status label and icon to set.
+diff --git a/telecomm/java/android/telecom/ConnectionService.java b/telecomm/java/android/telecom/ConnectionService.java
+index 6f742e9..6202d59 100644
+--- a/telecomm/java/android/telecom/ConnectionService.java
++++ b/telecomm/java/android/telecom/ConnectionService.java
+@@ -1387,6 +1387,7 @@ public abstract class ConnectionService extends Service {
+                         connection.isRingbackRequested(),
+                         connection.getAudioModeIsVoip(),
+                         connection.getConnectTimeMillis(),
++                        connection.getConnectElapsedTimeMillis(),
+                         connection.getStatusHints(),
+                         connection.getDisconnectCause(),
+                         createIdList(connection.getConferenceables()),
+@@ -1798,6 +1799,7 @@ public abstract class ConnectionService extends Service {
+                             null : conference.getVideoProvider().getInterface(),
+                     conference.getVideoState(),
+                     conference.getConnectTimeMillis(),
++                    conference.getConnectElapsedTime(),
+                     conference.getStatusHints(),
+                     conference.getExtras());
+ 
+@@ -1863,6 +1865,7 @@ public abstract class ConnectionService extends Service {
+                     connection.isRingbackRequested(),
+                     connection.getAudioModeIsVoip(),
+                     connection.getConnectTimeMillis(),
++                    connection.getConnectElapsedTimeMillis(),
+                     connection.getStatusHints(),
+                     connection.getDisconnectCause(),
+                     emptyList,
+diff --git a/telecomm/java/android/telecom/ParcelableConference.java b/telecomm/java/android/telecom/ParcelableConference.java
+index f5689d8..a6221d4 100644
+--- a/telecomm/java/android/telecom/ParcelableConference.java
++++ b/telecomm/java/android/telecom/ParcelableConference.java
+@@ -41,6 +41,7 @@ public final class ParcelableConference implements Parcelable {
+     private final int mVideoState;
+     private StatusHints mStatusHints;
+     private Bundle mExtras;
++    private long mConnectElapsedTimeMillis = Conference.CONNECT_TIME_NOT_SPECIFIED;
+ 
+     public ParcelableConference(
+             PhoneAccountHandle phoneAccount,
+@@ -51,6 +52,7 @@ public final class ParcelableConference implements Parcelable {
+             IVideoProvider videoProvider,
+             int videoState,
+             long connectTimeMillis,
++            long connectElapsedTimeMillis,
+             StatusHints statusHints,
+             Bundle extras) {
+         mPhoneAccount = phoneAccount;
+@@ -58,12 +60,12 @@ public final class ParcelableConference implements Parcelable {
+         mConnectionCapabilities = connectionCapabilities;
+         mConnectionProperties = connectionProperties;
+         mConnectionIds = connectionIds;
+-        mConnectTimeMillis = Conference.CONNECT_TIME_NOT_SPECIFIED;
+         mVideoProvider = videoProvider;
+         mVideoState = videoState;
+         mConnectTimeMillis = connectTimeMillis;
+         mStatusHints = statusHints;
+         mExtras = extras;
++        mConnectElapsedTimeMillis = connectElapsedTimeMillis;
+     }
+ 
+     @Override
+@@ -111,6 +113,11 @@ public final class ParcelableConference implements Parcelable {
+     public long getConnectTimeMillis() {
+         return mConnectTimeMillis;
+     }
++
++    public long getConnectElapsedTimeMillis() {
++        return mConnectElapsedTimeMillis;
++    }
++
+     public IVideoProvider getVideoProvider() {
+         return mVideoProvider;
+     }
+@@ -144,10 +151,11 @@ public final class ParcelableConference implements Parcelable {
+             StatusHints statusHints = source.readParcelable(classLoader);
+             Bundle extras = source.readBundle(classLoader);
+             int properties = source.readInt();
++            long connectElapsedTimeMillis = source.readLong();
+ 
+             return new ParcelableConference(phoneAccount, state, capabilities, properties,
+-                    connectionIds, videoCallProvider, videoState, connectTimeMillis, statusHints,
+-                    extras);
++                    connectionIds, videoCallProvider, videoState, connectTimeMillis,
++                    connectElapsedTimeMillis, statusHints, extras);
+         }
+ 
+         @Override
+@@ -176,5 +184,6 @@ public final class ParcelableConference implements Parcelable {
+         destination.writeParcelable(mStatusHints, 0);
+         destination.writeBundle(mExtras);
+         destination.writeInt(mConnectionProperties);
++        destination.writeLong(mConnectElapsedTimeMillis);
+     }
+ }
+diff --git a/telecomm/java/android/telecom/ParcelableConnection.java b/telecomm/java/android/telecom/ParcelableConnection.java
+index 434abf5..61d5a12 100644
+--- a/telecomm/java/android/telecom/ParcelableConnection.java
++++ b/telecomm/java/android/telecom/ParcelableConnection.java
+@@ -47,6 +47,7 @@ public final class ParcelableConnection implements Parcelable {
+     private final boolean mRingbackRequested;
+     private final boolean mIsVoipAudioMode;
+     private final long mConnectTimeMillis;
++    private final long mConnectElapsedTimeMillis;
+     private final StatusHints mStatusHints;
+     private final DisconnectCause mDisconnectCause;
+     private final List<String> mConferenceableConnectionIds;
+@@ -69,6 +70,7 @@ public final class ParcelableConnection implements Parcelable {
+             boolean ringbackRequested,
+             boolean isVoipAudioMode,
+             long connectTimeMillis,
++            long connectElapsedTimeMillis,
+             StatusHints statusHints,
+             DisconnectCause disconnectCause,
+             List<String> conferenceableConnectionIds,
+@@ -77,7 +79,8 @@ public final class ParcelableConnection implements Parcelable {
+         this(phoneAccount, state, capabilities, properties, supportedAudioRoutes, address,
+                 addressPresentation, callerDisplayName, callerDisplayNamePresentation,
+                 videoProvider, videoState, ringbackRequested, isVoipAudioMode, connectTimeMillis,
+-                statusHints, disconnectCause, conferenceableConnectionIds, extras);
++                connectElapsedTimeMillis, statusHints, disconnectCause, conferenceableConnectionIds,
++                extras);
+         mParentCallId = parentCallId;
+     }
+ 
+@@ -97,6 +100,7 @@ public final class ParcelableConnection implements Parcelable {
+             boolean ringbackRequested,
+             boolean isVoipAudioMode,
+             long connectTimeMillis,
++            long connectElapsedTimeMillis,
+             StatusHints statusHints,
+             DisconnectCause disconnectCause,
+             List<String> conferenceableConnectionIds,
+@@ -115,6 +119,7 @@ public final class ParcelableConnection implements Parcelable {
+         mRingbackRequested = ringbackRequested;
+         mIsVoipAudioMode = isVoipAudioMode;
+         mConnectTimeMillis = connectTimeMillis;
++        mConnectElapsedTimeMillis = connectElapsedTimeMillis;
+         mStatusHints = statusHints;
+         mDisconnectCause = disconnectCause;
+         mConferenceableConnectionIds = conferenceableConnectionIds;
+@@ -190,6 +195,10 @@ public final class ParcelableConnection implements Parcelable {
+         return mConnectTimeMillis;
+     }
+ 
++    public long getConnectElapsedTimeMillis() {
++        return mConnectElapsedTimeMillis;
++    }
++
+     public final StatusHints getStatusHints() {
+         return mStatusHints;
+     }
+@@ -255,6 +264,7 @@ public final class ParcelableConnection implements Parcelable {
+             int properties = source.readInt();
+             int supportedAudioRoutes = source.readInt();
+             String parentCallId = source.readString();
++            long connectElapsedTimeMillis = source.readLong();
+ 
+             return new ParcelableConnection(
+                     phoneAccount,
+@@ -271,6 +281,7 @@ public final class ParcelableConnection implements Parcelable {
+                     ringbackRequested,
+                     audioModeIsVoip,
+                     connectTimeMillis,
++                    connectElapsedTimeMillis,
+                     statusHints,
+                     disconnectCause,
+                     conferenceableConnectionIds,
+@@ -313,5 +324,6 @@ public final class ParcelableConnection implements Parcelable {
+         destination.writeInt(mConnectionProperties);
+         destination.writeInt(mSupportedAudioRoutes);
+         destination.writeString(mParentCallId);
++        destination.writeLong(mConnectElapsedTimeMillis);
+     }
+ }
+-- 
+2.7.4
+

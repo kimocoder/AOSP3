@@ -1,0 +1,45 @@
+From e40d8409bded6fc0d0a6b6e1c1127f3b50842f75 Mon Sep 17 00:00:00 2001
+From: Jeff Sharkey <jsharkey@android.com>
+Date: Fri, 27 Oct 2017 12:13:37 -0600
+Subject: [PATCH 0468/1018] Define OWNERS for permission grant changes.
+
+Permission grant changes need explicit approval from product and
+SWE leadership to ensure that CTS/CDD requirements are met.
+
+Change-Id: I0a84712b5c5b4e11e72bf5921b72ef6a47e7fdc1
+---
+ data/etc/OWNERS                                            | 7 +++++++
+ services/core/java/com/android/server/pm/permission/OWNERS | 7 +++++++
+ 2 files changed, 14 insertions(+)
+ create mode 100644 data/etc/OWNERS
+ create mode 100644 services/core/java/com/android/server/pm/permission/OWNERS
+
+diff --git a/data/etc/OWNERS b/data/etc/OWNERS
+new file mode 100644
+index 0000000..f7a3e1a
+--- /dev/null
++++ b/data/etc/OWNERS
+@@ -0,0 +1,7 @@
++per-file privapp-permissions-platform.xml = bpoiesz@google.com
++per-file privapp-permissions-platform.xml = fkupolov@google.com
++per-file privapp-permissions-platform.xml = hackbod@android.com
++per-file privapp-permissions-platform.xml = jsharkey@android.com
++per-file privapp-permissions-platform.xml = svetoslavganov@google.com
++per-file privapp-permissions-platform.xml = toddke@google.com
++per-file privapp-permissions-platform.xml = yamasani@google.com
+diff --git a/services/core/java/com/android/server/pm/permission/OWNERS b/services/core/java/com/android/server/pm/permission/OWNERS
+new file mode 100644
+index 0000000..6c8c9b2
+--- /dev/null
++++ b/services/core/java/com/android/server/pm/permission/OWNERS
+@@ -0,0 +1,7 @@
++per-file DefaultPermissionGrantPolicy.java = bpoiesz@google.com
++per-file DefaultPermissionGrantPolicy.java = fkupolov@google.com
++per-file DefaultPermissionGrantPolicy.java = hackbod@android.com
++per-file DefaultPermissionGrantPolicy.java = jsharkey@android.com
++per-file DefaultPermissionGrantPolicy.java = svetoslavganov@google.com
++per-file DefaultPermissionGrantPolicy.java = toddke@google.com
++per-file DefaultPermissionGrantPolicy.java = yamasani@google.com
+-- 
+2.7.4
+

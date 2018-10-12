@@ -1,0 +1,54 @@
+From 5252b97d6c8417e92a8918862be83e8afff1ca35 Mon Sep 17 00:00:00 2001
+From: Jack He <siyuanh@google.com>
+Date: Mon, 11 Dec 2017 13:11:20 -0800
+Subject: [PATCH 0687/1018] Bluetooth: Add convenience method to convert
+ connection state to string
+
+* Add method to convert the following state values to string
+  - BluetoothHeadset.STATE_DISCONNECTED
+  - BluetoothHeadset.STATE_CONNECTING
+  - BluetoothHeadset.STATE_CONNECTED
+  - BluetoothHeadset.STATE_DISCONNECTING
+
+Test: make
+Change-Id: Iaa5b6e35d3214ded8edbe29d626e0869651417d1
+---
+ core/java/android/bluetooth/BluetoothProfile.java | 24 +++++++++++++++++++++++
+ 1 file changed, 24 insertions(+)
+
+diff --git a/core/java/android/bluetooth/BluetoothProfile.java b/core/java/android/bluetooth/BluetoothProfile.java
+index 46a230b..ebbc710 100644
+--- a/core/java/android/bluetooth/BluetoothProfile.java
++++ b/core/java/android/bluetooth/BluetoothProfile.java
+@@ -254,4 +254,28 @@ public interface BluetoothProfile {
+          */
+         public void onServiceDisconnected(int profile);
+     }
++
++    /**
++     * Convert an integer value of connection state into human readable string
++     *
++     * @param connectionState - One of {@link #STATE_DISCONNECTED}, {@link #STATE_CONNECTING},
++     * {@link #STATE_CONNECTED}, or {@link #STATE_DISCONNECTED}
++     * @return a string representation of the connection state, STATE_UNKNOWN if the state
++     * is not defined
++     * @hide
++     */
++    static String getConnectionStateName(int connectionState) {
++        switch (connectionState) {
++            case STATE_DISCONNECTED:
++                return "STATE_DISCONNECTED";
++            case STATE_CONNECTING:
++                return "STATE_CONNECTING";
++            case STATE_CONNECTED:
++                return "STATE_CONNECTED";
++            case STATE_DISCONNECTING:
++                return "STATE_DISCONNECTING";
++            default:
++                return "STATE_UNKNOWN";
++        }
++    }
+ }
+-- 
+2.7.4
+

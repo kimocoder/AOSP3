@@ -1,0 +1,97 @@
+From b72821747cd8cfa9bcaff7f11247ebfce3255fbf Mon Sep 17 00:00:00 2001
+From: Nathan Harold <nharold@google.com>
+Date: Mon, 11 Sep 2017 19:50:19 -0700
+Subject: [PATCH 0249/1018] Re-Enable Starting of the IpSecService
+
+This reverts commit 41004ff4113dc9175c993638a47af602af6d8a98.
+
+Bug: 64800246
+Test: compilation
+Change-Id: I4f5e3cd23001b9d94b3f6dc9fcfe731a90650e6e
+---
+ core/java/android/net/IpSecAlgorithm.java          |  2 ++
+ core/java/android/net/IpSecManager.java            |  2 ++
+ services/java/com/android/server/SystemServer.java | 18 ++++++++++++++++++
+ 3 files changed, 22 insertions(+)
+
+diff --git a/core/java/android/net/IpSecAlgorithm.java b/core/java/android/net/IpSecAlgorithm.java
+index 5ae3400..7e956bf 100644
+--- a/core/java/android/net/IpSecAlgorithm.java
++++ b/core/java/android/net/IpSecAlgorithm.java
+@@ -19,7 +19,9 @@ import android.annotation.StringDef;
+ import android.os.Build;
+ import android.os.Parcel;
+ import android.os.Parcelable;
++
+ import com.android.internal.util.HexDump;
++
+ import java.lang.annotation.Retention;
+ import java.lang.annotation.RetentionPolicy;
+ 
+diff --git a/core/java/android/net/IpSecManager.java b/core/java/android/net/IpSecManager.java
+index 2f791e1..00cacbc 100644
+--- a/core/java/android/net/IpSecManager.java
++++ b/core/java/android/net/IpSecManager.java
+@@ -25,7 +25,9 @@ import android.os.ParcelFileDescriptor;
+ import android.os.RemoteException;
+ import android.util.AndroidException;
+ import android.util.Log;
++
+ import dalvik.system.CloseGuard;
++
+ import java.io.FileDescriptor;
+ import java.io.IOException;
+ import java.net.DatagramSocket;
+diff --git a/services/java/com/android/server/SystemServer.java b/services/java/com/android/server/SystemServer.java
+index f92f83a..2e7e1ec 100644
+--- a/services/java/com/android/server/SystemServer.java
++++ b/services/java/com/android/server/SystemServer.java
+@@ -660,6 +660,7 @@ public final class SystemServer {
+         VibratorService vibrator = null;
+         IStorageManager storageManager = null;
+         NetworkManagementService networkManagement = null;
++        IpSecService ipSecService = null;
+         NetworkStatsService networkStats = null;
+         NetworkPolicyManagerService networkPolicy = null;
+         ConnectivityService connectivity = null;
+@@ -1010,6 +1011,15 @@ public final class SystemServer {
+                     reportWtf("starting NetworkManagement Service", e);
+                 }
+                 traceEnd();
++
++                traceBeginAndSlog("StartIpSecService");
++                try {
++                    ipSecService = IpSecService.create(context);
++                    ServiceManager.addService(Context.IPSEC_SERVICE, ipSecService);
++                } catch (Throwable e) {
++                    reportWtf("starting IpSec Service", e);
++                }
++                traceEnd();
+             }
+ 
+             if (!disableNonCoreServices && !disableTextServices) {
+@@ -1617,6 +1627,7 @@ public final class SystemServer {
+         final TelephonyRegistry telephonyRegistryF = telephonyRegistry;
+         final MediaRouterService mediaRouterF = mediaRouter;
+         final MmsServiceBroker mmsServiceF = mmsService;
++        final IpSecService ipSecServiceF = ipSecService;
+         final WindowManagerService windowManagerF = wm;
+ 
+         // We now tell the activity manager it is okay to run third party
+@@ -1681,6 +1692,13 @@ public final class SystemServer {
+                         .networkScoreAndNetworkManagementServiceReady();
+             }
+             traceEnd();
++            traceBeginAndSlog("MakeIpSecServiceReady");
++            try {
++                if (ipSecServiceF != null) ipSecServiceF.systemReady();
++            } catch (Throwable e) {
++                reportWtf("making IpSec Service ready", e);
++            }
++            traceEnd();
+             traceBeginAndSlog("MakeNetworkStatsServiceReady");
+             try {
+                 if (networkStatsF != null) networkStatsF.systemReady();
+-- 
+2.7.4
+

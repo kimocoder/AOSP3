@@ -1,0 +1,46 @@
+From 65e2ca280897dd9902b8aeba7edd6cbe44e3aef3 Mon Sep 17 00:00:00 2001
+From: Steven Moreland <smoreland@google.com>
+Date: Thu, 10 Aug 2017 15:55:12 -0700
+Subject: [PATCH 0101/1018] ScopedUtfChars: use proper nativehelper headers
+
+libnativehelper exports headers under nativehelper. These were
+available before incorrectly as global headers in order to give
+access to jni.h.
+
+Test: modules using ScopedUtfChars find headers
+Bug: 63762847
+Change-Id: I5e9f2b56f569b83ece0d854f7066655e1d64cc65
+---
+ cmds/hid/jni/com_android_commands_hid_Device.cpp | 2 +-
+ media/jni/android_media_MediaRecorder.cpp        | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/cmds/hid/jni/com_android_commands_hid_Device.cpp b/cmds/hid/jni/com_android_commands_hid_Device.cpp
+index 9d44212..5cc4fc4 100644
+--- a/cmds/hid/jni/com_android_commands_hid_Device.cpp
++++ b/cmds/hid/jni/com_android_commands_hid_Device.cpp
+@@ -29,7 +29,7 @@
+ #include <jni.h>
+ #include <nativehelper/JNIHelp.h>
+ #include <nativehelper/ScopedPrimitiveArray.h>
+-#include <ScopedUtfChars.h>
++#include <nativehelper/ScopedUtfChars.h>
+ #include <android/looper.h>
+ #include <android/log.h>
+ 
+diff --git a/media/jni/android_media_MediaRecorder.cpp b/media/jni/android_media_MediaRecorder.cpp
+index 2c1e834..ceab478 100644
+--- a/media/jni/android_media_MediaRecorder.cpp
++++ b/media/jni/android_media_MediaRecorder.cpp
+@@ -32,7 +32,7 @@
+ #include <media/stagefright/PersistentSurface.h>
+ #include <utils/threads.h>
+ 
+-#include <ScopedUtfChars.h>
++#include <nativehelper/ScopedUtfChars.h>
+ 
+ #include "jni.h"
+ #include "JNIHelp.h"
+-- 
+2.7.4
+

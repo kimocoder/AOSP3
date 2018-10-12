@@ -1,0 +1,211 @@
+From 2b23207bcf71e0e7c96fc50539deb3436950bdd7 Mon Sep 17 00:00:00 2001
+From: Jordan Liu <jminjie@google.com>
+Date: Mon, 9 Oct 2017 11:38:50 -0700
+Subject: [PATCH 0343/1018] Add MM#6 string overlay
+
+Change-Id: I004e46cd9a6b911b935b72d8aa584055eded53dd
+Fixes: 66983094
+Test: manual
+---
+ core/res/res/values-mcc001-mnc01/strings.xml  | 22 ++++++++++++++++++++++
+ core/res/res/values-mcc310-mnc030/strings.xml |  1 +
+ core/res/res/values-mcc310-mnc150/strings.xml | 22 ++++++++++++++++++++++
+ core/res/res/values-mcc310-mnc170/strings.xml |  1 +
+ core/res/res/values-mcc310-mnc280/strings.xml |  1 +
+ core/res/res/values-mcc310-mnc410/strings.xml |  1 +
+ core/res/res/values-mcc310-mnc560/strings.xml |  1 +
+ core/res/res/values-mcc310-mnc950/strings.xml |  1 +
+ core/res/res/values-mcc311-mnc180/strings.xml |  1 +
+ core/res/res/values-mcc312-mnc670/strings.xml | 22 ++++++++++++++++++++++
+ core/res/res/values-mcc313-mnc100/strings.xml | 22 ++++++++++++++++++++++
+ 11 files changed, 95 insertions(+)
+ create mode 100644 core/res/res/values-mcc001-mnc01/strings.xml
+ create mode 100644 core/res/res/values-mcc310-mnc150/strings.xml
+ create mode 100644 core/res/res/values-mcc312-mnc670/strings.xml
+ create mode 100644 core/res/res/values-mcc313-mnc100/strings.xml
+
+diff --git a/core/res/res/values-mcc001-mnc01/strings.xml b/core/res/res/values-mcc001-mnc01/strings.xml
+new file mode 100644
+index 0000000..96af975
+--- /dev/null
++++ b/core/res/res/values-mcc001-mnc01/strings.xml
+@@ -0,0 +1,22 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++/* //device/apps/common/assets/res/any/strings.xml
++**
++** Copyright 2006, The Android Open Source Project
++**
++** Licensed under the Apache License, Version 2.0 (the "License");
++** you may not use this file except in compliance with the License.
++** You may obtain a copy of the License at
++**
++**     http://www.apache.org/licenses/LICENSE-2.0
++**
++** Unless required by applicable law or agreed to in writing, software
++** distributed under the License is distributed on an "AS IS" BASIS,
++** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++** See the License for the specific language governing permissions and
++** limitations under the License.
++*/
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="mmcc_illegal_me">Phone not allowed MM#6</string>
++</resources>
+diff --git a/core/res/res/values-mcc310-mnc030/strings.xml b/core/res/res/values-mcc310-mnc030/strings.xml
+index a3fea29..6a404d5 100644
+--- a/core/res/res/values-mcc310-mnc030/strings.xml
++++ b/core/res/res/values-mcc310-mnc030/strings.xml
+@@ -20,4 +20,5 @@
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+     <string name="mmcc_imsi_unknown_in_hlr">SIM not provisioned MM#2</string>
+     <string name="mmcc_illegal_ms">SIM not allowed MM#3</string>
++    <string name="mmcc_illegal_me">Phone not allowed MM#6</string>
+ </resources>
+diff --git a/core/res/res/values-mcc310-mnc150/strings.xml b/core/res/res/values-mcc310-mnc150/strings.xml
+new file mode 100644
+index 0000000..96af975
+--- /dev/null
++++ b/core/res/res/values-mcc310-mnc150/strings.xml
+@@ -0,0 +1,22 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++/* //device/apps/common/assets/res/any/strings.xml
++**
++** Copyright 2006, The Android Open Source Project
++**
++** Licensed under the Apache License, Version 2.0 (the "License");
++** you may not use this file except in compliance with the License.
++** You may obtain a copy of the License at
++**
++**     http://www.apache.org/licenses/LICENSE-2.0
++**
++** Unless required by applicable law or agreed to in writing, software
++** distributed under the License is distributed on an "AS IS" BASIS,
++** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++** See the License for the specific language governing permissions and
++** limitations under the License.
++*/
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="mmcc_illegal_me">Phone not allowed MM#6</string>
++</resources>
+diff --git a/core/res/res/values-mcc310-mnc170/strings.xml b/core/res/res/values-mcc310-mnc170/strings.xml
+index a3fea29..6a404d5 100644
+--- a/core/res/res/values-mcc310-mnc170/strings.xml
++++ b/core/res/res/values-mcc310-mnc170/strings.xml
+@@ -20,4 +20,5 @@
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+     <string name="mmcc_imsi_unknown_in_hlr">SIM not provisioned MM#2</string>
+     <string name="mmcc_illegal_ms">SIM not allowed MM#3</string>
++    <string name="mmcc_illegal_me">Phone not allowed MM#6</string>
+ </resources>
+diff --git a/core/res/res/values-mcc310-mnc280/strings.xml b/core/res/res/values-mcc310-mnc280/strings.xml
+index a3fea29..6a404d5 100644
+--- a/core/res/res/values-mcc310-mnc280/strings.xml
++++ b/core/res/res/values-mcc310-mnc280/strings.xml
+@@ -20,4 +20,5 @@
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+     <string name="mmcc_imsi_unknown_in_hlr">SIM not provisioned MM#2</string>
+     <string name="mmcc_illegal_ms">SIM not allowed MM#3</string>
++    <string name="mmcc_illegal_me">Phone not allowed MM#6</string>
+ </resources>
+diff --git a/core/res/res/values-mcc310-mnc410/strings.xml b/core/res/res/values-mcc310-mnc410/strings.xml
+index a3fea29..6a404d5 100644
+--- a/core/res/res/values-mcc310-mnc410/strings.xml
++++ b/core/res/res/values-mcc310-mnc410/strings.xml
+@@ -20,4 +20,5 @@
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+     <string name="mmcc_imsi_unknown_in_hlr">SIM not provisioned MM#2</string>
+     <string name="mmcc_illegal_ms">SIM not allowed MM#3</string>
++    <string name="mmcc_illegal_me">Phone not allowed MM#6</string>
+ </resources>
+diff --git a/core/res/res/values-mcc310-mnc560/strings.xml b/core/res/res/values-mcc310-mnc560/strings.xml
+index a3fea29..6a404d5 100644
+--- a/core/res/res/values-mcc310-mnc560/strings.xml
++++ b/core/res/res/values-mcc310-mnc560/strings.xml
+@@ -20,4 +20,5 @@
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+     <string name="mmcc_imsi_unknown_in_hlr">SIM not provisioned MM#2</string>
+     <string name="mmcc_illegal_ms">SIM not allowed MM#3</string>
++    <string name="mmcc_illegal_me">Phone not allowed MM#6</string>
+ </resources>
+diff --git a/core/res/res/values-mcc310-mnc950/strings.xml b/core/res/res/values-mcc310-mnc950/strings.xml
+index a3fea29..6a404d5 100644
+--- a/core/res/res/values-mcc310-mnc950/strings.xml
++++ b/core/res/res/values-mcc310-mnc950/strings.xml
+@@ -20,4 +20,5 @@
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+     <string name="mmcc_imsi_unknown_in_hlr">SIM not provisioned MM#2</string>
+     <string name="mmcc_illegal_ms">SIM not allowed MM#3</string>
++    <string name="mmcc_illegal_me">Phone not allowed MM#6</string>
+ </resources>
+diff --git a/core/res/res/values-mcc311-mnc180/strings.xml b/core/res/res/values-mcc311-mnc180/strings.xml
+index a3fea29..6a404d5 100644
+--- a/core/res/res/values-mcc311-mnc180/strings.xml
++++ b/core/res/res/values-mcc311-mnc180/strings.xml
+@@ -20,4 +20,5 @@
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+     <string name="mmcc_imsi_unknown_in_hlr">SIM not provisioned MM#2</string>
+     <string name="mmcc_illegal_ms">SIM not allowed MM#3</string>
++    <string name="mmcc_illegal_me">Phone not allowed MM#6</string>
+ </resources>
+diff --git a/core/res/res/values-mcc312-mnc670/strings.xml b/core/res/res/values-mcc312-mnc670/strings.xml
+new file mode 100644
+index 0000000..96af975
+--- /dev/null
++++ b/core/res/res/values-mcc312-mnc670/strings.xml
+@@ -0,0 +1,22 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++/* //device/apps/common/assets/res/any/strings.xml
++**
++** Copyright 2006, The Android Open Source Project
++**
++** Licensed under the Apache License, Version 2.0 (the "License");
++** you may not use this file except in compliance with the License.
++** You may obtain a copy of the License at
++**
++**     http://www.apache.org/licenses/LICENSE-2.0
++**
++** Unless required by applicable law or agreed to in writing, software
++** distributed under the License is distributed on an "AS IS" BASIS,
++** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++** See the License for the specific language governing permissions and
++** limitations under the License.
++*/
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="mmcc_illegal_me">Phone not allowed MM#6</string>
++</resources>
+diff --git a/core/res/res/values-mcc313-mnc100/strings.xml b/core/res/res/values-mcc313-mnc100/strings.xml
+new file mode 100644
+index 0000000..96af975
+--- /dev/null
++++ b/core/res/res/values-mcc313-mnc100/strings.xml
+@@ -0,0 +1,22 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++/* //device/apps/common/assets/res/any/strings.xml
++**
++** Copyright 2006, The Android Open Source Project
++**
++** Licensed under the Apache License, Version 2.0 (the "License");
++** you may not use this file except in compliance with the License.
++** You may obtain a copy of the License at
++**
++**     http://www.apache.org/licenses/LICENSE-2.0
++**
++** Unless required by applicable law or agreed to in writing, software
++** distributed under the License is distributed on an "AS IS" BASIS,
++** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++** See the License for the specific language governing permissions and
++** limitations under the License.
++*/
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="mmcc_illegal_me">Phone not allowed MM#6</string>
++</resources>
+-- 
+2.7.4
+

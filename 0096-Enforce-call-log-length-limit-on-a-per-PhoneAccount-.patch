@@ -1,0 +1,62 @@
+From c971bf1760b5858a0b5e4fbaf6e4269a577f2d11 Mon Sep 17 00:00:00 2001
+From: Tyler Gunn <tgunn@google.com>
+Date: Thu, 1 Jun 2017 14:12:54 -0700
+Subject: [PATCH 0096/1018] Enforce call log length limit on a per PhoneAccount
+ basis.
+
+Performing the auto delete based on the PhoneAccount of the new entry.
+This ensures no one CS can cause the removal of entries by another.
+
+Test: Manual
+Bug: 38196259
+Merged-In: I382cb62a1b2b7e482c49ece05f90fc982b797add
+Change-Id: I382cb62a1b2b7e482c49ece05f90fc982b797add
+---
+ core/java/android/provider/CallLog.java | 30 +++++++++++++++++++++++++++---
+ 1 file changed, 27 insertions(+), 3 deletions(-)
+
+diff --git a/core/java/android/provider/CallLog.java b/core/java/android/provider/CallLog.java
+index c7c6ceb..3ed335c 100644
+--- a/core/java/android/provider/CallLog.java
++++ b/core/java/android/provider/CallLog.java
+@@ -849,10 +849,34 @@ public class CallLog {
+             }
+ 
+             try {
++                // When cleaning up the call log, try to delete older call long entries on a per
++                // PhoneAccount basis first.  There can be multiple ConnectionServices causing
++                // the addition of entries in the call log.  With the introduction of Self-Managed
++                // ConnectionServices, we want to ensure that a misbehaving self-managed CS cannot
++                // spam the call log with its own entries, causing entries from Telephony to be
++                // removed.
+                 final Uri result = resolver.insert(uri, values);
+-                resolver.delete(uri, "_id IN " +
+-                        "(SELECT _id FROM calls ORDER BY " + DEFAULT_SORT_ORDER
+-                        + " LIMIT -1 OFFSET 500)", null);
++                if (values.containsKey(PHONE_ACCOUNT_ID)
++                        && !TextUtils.isEmpty(values.getAsString(PHONE_ACCOUNT_ID))
++                        && values.containsKey(PHONE_ACCOUNT_COMPONENT_NAME)
++                        && !TextUtils.isEmpty(values.getAsString(PHONE_ACCOUNT_COMPONENT_NAME))) {
++                    // Only purge entries for the same phone account.
++                    resolver.delete(uri, "_id IN " +
++                            "(SELECT _id FROM calls"
++                            + " WHERE " + PHONE_ACCOUNT_COMPONENT_NAME + " = ?"
++                            + " AND " + PHONE_ACCOUNT_ID + " = ?"
++                            + " ORDER BY " + DEFAULT_SORT_ORDER
++                            + " LIMIT -1 OFFSET 500)", new String[] {
++                            values.getAsString(PHONE_ACCOUNT_COMPONENT_NAME),
++                            values.getAsString(PHONE_ACCOUNT_ID)
++                    });
++                } else {
++                    // No valid phone account specified, so default to the old behavior.
++                    resolver.delete(uri, "_id IN " +
++                            "(SELECT _id FROM calls ORDER BY " + DEFAULT_SORT_ORDER
++                            + " LIMIT -1 OFFSET 500)", null);
++                }
++
+                 return result;
+             } catch (IllegalArgumentException e) {
+                 Log.w(LOG_TAG, "Failed to insert calllog", e);
+-- 
+2.7.4
+

@@ -1,0 +1,35 @@
+From 65a885c3acb0f397fd53866150b3b10ec3e6932b Mon Sep 17 00:00:00 2001
+From: gaoshang <gaoshang@xiaomi.com>
+Date: Thu, 14 Dec 2017 17:52:23 +0800
+Subject: [PATCH 0714/1018] input cmds: fix keyevent not support sources
+ parameter
+
+reused args.length repalce length.
+
+https://issuetracker.google.com/issues/70654695
+Test: input cmds
+
+Change-Id: Ifd8600d66d1647ae677add6b9d95b1d6831d6edb
+Signed-off-by: gaoshang <gaoshang@xiaomi.com>
+---
+ cmds/input/src/com/android/commands/input/Input.java | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/cmds/input/src/com/android/commands/input/Input.java b/cmds/input/src/com/android/commands/input/Input.java
+index 9ee11f8..d3ec320 100644
+--- a/cmds/input/src/com/android/commands/input/Input.java
++++ b/cmds/input/src/com/android/commands/input/Input.java
+@@ -88,8 +88,8 @@ public class Input {
+                     final boolean longpress = "--longpress".equals(args[index + 1]);
+                     final int start = longpress ? index + 2 : index + 1;
+                     inputSource = getSource(inputSource, InputDevice.SOURCE_KEYBOARD);
+-                    if (length > start) {
+-                        for (int i = start; i < length; i++) {
++                    if (args.length > start) {
++                        for (int i = start; i < args.length; i++) {
+                             int keyCode = KeyEvent.keyCodeFromString(args[i]);
+                             if (keyCode == KeyEvent.KEYCODE_UNKNOWN) {
+                                 keyCode = KeyEvent.keyCodeFromString("KEYCODE_" + args[i]);
+-- 
+2.7.4
+

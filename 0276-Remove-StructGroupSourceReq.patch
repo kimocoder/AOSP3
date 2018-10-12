@@ -1,0 +1,46 @@
+From c63adf76e7bf8092d7e4fdaea5552f8119660b89 Mon Sep 17 00:00:00 2001
+From: Victor Chang <vichang@google.com>
+Date: Fri, 11 Aug 2017 17:17:16 +0100
+Subject: [PATCH 0276/1018] Remove StructGroupSourceReq
+
+- Remove the class as part of removing setsockoptGroupSourceReq from
+Os.java
+- CtsLibcoreTestCases and CtsLibcoreOjTestCases pass on aosp/master
+
+Bug: 32071916
+Test: cts-tradefed run cts-dev --module CtsLibcoreTestCases
+Test: cts-tradefed run cts-dev --module CtsLibcoreOjTestCases
+Merged-In: I132190f47cea9f56ec56a824763f7e2b2cfde893
+Change-Id: I132190f47cea9f56ec56a824763f7e2b2cfde893
+---
+ compiled-classes-phone | 1 -
+ preloaded-classes      | 1 -
+ 2 files changed, 2 deletions(-)
+
+diff --git a/compiled-classes-phone b/compiled-classes-phone
+index cf4b28b..71fc5c1 100644
+--- a/compiled-classes-phone
++++ b/compiled-classes-phone
+@@ -3824,7 +3824,6 @@ android.system.PacketSocketAddress
+ android.system.StructAddrinfo
+ android.system.StructFlock
+ android.system.StructGroupReq
+-android.system.StructGroupSourceReq
+ android.system.StructIcmpHdr
+ android.system.StructIfaddrs
+ android.system.StructLinger
+diff --git a/preloaded-classes b/preloaded-classes
+index 9612231..c1896aa 100644
+--- a/preloaded-classes
++++ b/preloaded-classes
+@@ -2103,7 +2103,6 @@ android.system.PacketSocketAddress
+ android.system.StructAddrinfo
+ android.system.StructFlock
+ android.system.StructGroupReq
+-android.system.StructGroupSourceReq
+ android.system.StructIfaddrs
+ android.system.StructLinger
+ android.system.StructPasswd
+-- 
+2.7.4
+

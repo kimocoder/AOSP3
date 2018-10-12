@@ -1,0 +1,31 @@
+From 321977a19118affd0524ceb2c63cc3ba024e02d5 Mon Sep 17 00:00:00 2001
+From: Holly Jiuyu Sun <jiuyu@google.com>
+Date: Thu, 18 Jan 2018 15:16:31 -0800
+Subject: [PATCH 0945/1018] Fill in methods in EuiccCardController.
+
+Add RESULT_UNKNOWN in EuiccCardManager.
+
+Bug: 38206971
+Test: test on phone
+Change-Id: I972ba0ab5ff6bb8e6ef50c8684a19bb9cd48a721
+---
+ telephony/java/android/telephony/euicc/EuiccCardManager.java | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/telephony/java/android/telephony/euicc/EuiccCardManager.java b/telephony/java/android/telephony/euicc/EuiccCardManager.java
+index 88bae33..a1a6a5a 100644
+--- a/telephony/java/android/telephony/euicc/EuiccCardManager.java
++++ b/telephony/java/android/telephony/euicc/EuiccCardManager.java
+@@ -110,6 +110,9 @@ public class EuiccCardManager {
+     /** Result code of execution with no error. */
+     public static final int RESULT_OK = 0;
+ 
++    /** Result code of an unknown error. */
++    public static final int RESULT_UNKNOWN_ERROR = -1;
++
+     /**
+      * Callback to receive the result of an eUICC card API.
+      *
+-- 
+2.7.4
+

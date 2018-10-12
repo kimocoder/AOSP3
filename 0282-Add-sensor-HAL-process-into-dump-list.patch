@@ -1,0 +1,34 @@
+From ee5164ef5bdc86df6cf03c020fb09c3e2ca5beeb Mon Sep 17 00:00:00 2001
+From: Peng Xu <pengxu@google.com>
+Date: Tue, 11 Jul 2017 21:12:11 -0700
+Subject: [PATCH 0282/1018] Add sensor HAL process into dump list
+
+Test: use "adb shell am hang --allow-restart" to trigger an ANR,
+      trace of /vendor/bin/hw/android.hardware.sensors@1.0-service
+      shows up in /data/anr/traces.txt
+Bug: 63096400
+Change-Id: If2996eeb215c5339602babd84595107aa4402aed
+Merged-In: If2996eeb215c5339602babd84595107aa4402aed
+---
+ services/core/java/com/android/server/Watchdog.java | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/services/core/java/com/android/server/Watchdog.java b/services/core/java/com/android/server/Watchdog.java
+index 93e29c1..6a81d32 100644
+--- a/services/core/java/com/android/server/Watchdog.java
++++ b/services/core/java/com/android/server/Watchdog.java
+@@ -91,8 +91,9 @@ public class Watchdog extends Thread {
+         "android.hardware.bluetooth@1.0::IBluetoothHci",
+         "android.hardware.camera.provider@2.4::ICameraProvider",
+         "android.hardware.graphics.composer@2.1::IComposer",
+-        "android.hardware.vr@1.0::IVr",
+-        "android.hardware.media.omx@1.0::IOmx"
++        "android.hardware.media.omx@1.0::IOmx",
++        "android.hardware.sensors@1.0::ISensors",
++        "android.hardware.vr@1.0::IVr"
+     );
+ 
+     static Watchdog sWatchdog;
+-- 
+2.7.4
+

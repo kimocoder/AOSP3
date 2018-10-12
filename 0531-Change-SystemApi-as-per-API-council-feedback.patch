@@ -1,0 +1,51 @@
+From a9dc4456f7b8d8be2c3112b8388c1998b781fe4d Mon Sep 17 00:00:00 2001
+From: Neil Fuller <nfuller@google.com>
+Date: Fri, 11 Aug 2017 13:22:36 +0100
+Subject: [PATCH 0531/1018] Change SystemApi as per API council feedback
+
+API council have requested a manifest constant be added
+to the SystemApi directly in preference to an indirect
+SystemApi constant here:
+android.provider.TimeZoneRulesDataContract.READER_PERMISSION.
+
+This is the first of three changes to (1) add the new constant,
+(2) switch over code using the constant, (3) remove the
+constant.
+
+Bug: 64568899
+Test: None, build only
+Change-Id: Ib9766591979886d1db3b1d7321536dabf5cf81a8
+(cherry picked from commit 8bb4140516c0e18d6c3cbb4215cedc306a2a6da9)
+---
+ api/system-current.txt       | 1 +
+ core/res/AndroidManifest.xml | 2 +-
+ 2 files changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/api/system-current.txt b/api/system-current.txt
+index da88eec..e72b71b 100644
+--- a/api/system-current.txt
++++ b/api/system-current.txt
+@@ -257,6 +257,7 @@ package android {
+     field public static final java.lang.String UPDATE_APP_OPS_STATS = "android.permission.UPDATE_APP_OPS_STATS";
+     field public static final java.lang.String UPDATE_DEVICE_STATS = "android.permission.UPDATE_DEVICE_STATS";
+     field public static final java.lang.String UPDATE_LOCK = "android.permission.UPDATE_LOCK";
++    field public static final java.lang.String UPDATE_TIME_ZONE_RULES = "android.permission.UPDATE_TIME_ZONE_RULES";
+     field public static final java.lang.String USER_ACTIVITY = "android.permission.USER_ACTIVITY";
+     field public static final java.lang.String USE_FINGERPRINT = "android.permission.USE_FINGERPRINT";
+     field public static final java.lang.String USE_SIP = "android.permission.USE_SIP";
+diff --git a/core/res/AndroidManifest.xml b/core/res/AndroidManifest.xml
+index e1318c3..3477611 100644
+--- a/core/res/AndroidManifest.xml
++++ b/core/res/AndroidManifest.xml
+@@ -2236,7 +2236,7 @@
+          <p>An application requesting this permission is responsible for
+          verifying the source and integrity of the update before passing
+          it off to the installer components.
+-         @hide -->
++         @SystemApi @hide -->
+     <permission android:name="android.permission.UPDATE_TIME_ZONE_RULES"
+         android:protectionLevel="signature|privileged" />
+ 
+-- 
+2.7.4
+

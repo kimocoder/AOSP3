@@ -1,0 +1,107 @@
+From f784b29c9dce6361dd2f1f45c92df30d4a6d3c7c Mon Sep 17 00:00:00 2001
+From: Brad Ebinger <breadley@google.com>
+Date: Fri, 22 Dec 2017 13:45:27 -0800
+Subject: [PATCH 0756/1018] Remove hashing for PII in Telecom Logging
+
+Replaces the MD5 hash for logging PII in
+Telecom with "***" instead.
+
+Test: Manual
+Bug: 67823981
+Change-Id: Ieb089fe806663062a551ce7b9071e8b8f5fa9af7
+---
+ telecomm/java/android/telecom/Log.java            | 53 +----------------------
+ telecomm/java/android/telecom/TelecomManager.java |  1 -
+ 2 files changed, 2 insertions(+), 52 deletions(-)
+
+diff --git a/telecomm/java/android/telecom/Log.java b/telecomm/java/android/telecom/Log.java
+index 3361b5b..83ca470 100644
+--- a/telecomm/java/android/telecom/Log.java
++++ b/telecomm/java/android/telecom/Log.java
+@@ -340,24 +340,6 @@ public class Log {
+         return sSessionManager;
+     }
+ 
+-    private static MessageDigest sMessageDigest;
+-
+-    public static void initMd5Sum() {
+-        new AsyncTask<Void, Void, Void>() {
+-            @Override
+-            public Void doInBackground(Void... args) {
+-                MessageDigest md;
+-                try {
+-                    md = MessageDigest.getInstance("SHA-1");
+-                } catch (NoSuchAlgorithmException e) {
+-                    md = null;
+-                }
+-                sMessageDigest = md;
+-                return null;
+-            }
+-        }.execute();
+-    }
+-
+     public static void setTag(String tag) {
+         TAG = tag;
+         DEBUG = isLoggable(android.util.Log.DEBUG);
+@@ -425,44 +407,13 @@ public class Log {
+     /**
+      * Redact personally identifiable information for production users.
+      * If we are running in verbose mode, return the original string,
+-     * and return "****" if we are running on the user build, otherwise
+-     * return a SHA-1 hash of the input string.
++     * and return "***" otherwise.
+      */
+     public static String pii(Object pii) {
+         if (pii == null || VERBOSE) {
+             return String.valueOf(pii);
+         }
+-        return "[" + secureHash(String.valueOf(pii).getBytes()) + "]";
+-    }
+-
+-    private static String secureHash(byte[] input) {
+-        // Refrain from logging user personal information in user build.
+-        if (USER_BUILD) {
+-            return "****";
+-        }
+-
+-        if (sMessageDigest != null) {
+-            sMessageDigest.reset();
+-            sMessageDigest.update(input);
+-            byte[] result = sMessageDigest.digest();
+-            return encodeHex(result);
+-        } else {
+-            return "Uninitialized SHA1";
+-        }
+-    }
+-
+-    private static String encodeHex(byte[] bytes) {
+-        StringBuffer hex = new StringBuffer(bytes.length * 2);
+-
+-        for (int i = 0; i < bytes.length; i++) {
+-            int byteIntValue = bytes[i] & 0xff;
+-            if (byteIntValue < 0x10) {
+-                hex.append("0");
+-            }
+-            hex.append(Integer.toString(byteIntValue, 16));
+-        }
+-
+-        return hex.toString();
++        return "***";
+     }
+ 
+     private static String getPrefixFromObject(Object obj) {
+diff --git a/telecomm/java/android/telecom/TelecomManager.java b/telecomm/java/android/telecom/TelecomManager.java
+index e124750..a9bbd24 100644
+--- a/telecomm/java/android/telecom/TelecomManager.java
++++ b/telecomm/java/android/telecom/TelecomManager.java
+@@ -645,7 +645,6 @@ public class TelecomManager {
+             mContext = context;
+         }
+         mTelecomServiceOverride = telecomServiceImpl;
+-        android.telecom.Log.initMd5Sum();
+     }
+ 
+     /**
+-- 
+2.7.4
+

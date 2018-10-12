@@ -1,0 +1,104 @@
+From 71c29cfad971aba24475d16698e5243316006b66 Mon Sep 17 00:00:00 2001
+From: Tyler Gunn <tgunn@google.com>
+Date: Fri, 9 Jun 2017 13:16:06 -0700
+Subject: [PATCH 0087/1018] Add callSessionMayHandover API to ImsCallSession.
+
+This matches the new AIDL definition in the API.
+
+Test: Manual
+Bug: 62489988
+Change-Id: I97ad5b5359f19d533b5b8644fd37008c0c69bf9c
+---
+ .../ims/stub/ImsCallSessionListenerImplBase.java   | 17 +++++++++
+ .../com/android/ims/internal/ImsCallSession.java   | 40 ++++++++++++++++++++++
+ 2 files changed, 57 insertions(+)
+
+diff --git a/telephony/java/android/telephony/ims/stub/ImsCallSessionListenerImplBase.java b/telephony/java/android/telephony/ims/stub/ImsCallSessionListenerImplBase.java
+index 12228a1..6c18935 100644
+--- a/telephony/java/android/telephony/ims/stub/ImsCallSessionListenerImplBase.java
++++ b/telephony/java/android/telephony/ims/stub/ImsCallSessionListenerImplBase.java
+@@ -196,6 +196,23 @@ public class ImsCallSessionListenerImplBase extends IImsCallSessionListener.Stub
+     }
+ 
+     /**
++     * Notifies of a case where a {@link com.android.ims.internal.ImsCallSession} may potentially
++     * handover from one radio technology to another.
++     * @param session
++     * @param srcAccessTech The source radio access technology; one of the access technology
++     *                      constants defined in {@link android.telephony.ServiceState}.  For
++     *                      example {@link android.telephony.ServiceState#RIL_RADIO_TECHNOLOGY_LTE}.
++     * @param targetAccessTech The target radio access technology; one of the access technology
++     *                      constants defined in {@link android.telephony.ServiceState}.  For
++     *                      example {@link android.telephony.ServiceState#RIL_RADIO_TECHNOLOGY_LTE}.
++     */
++    @Override
++    public void callSessionMayHandover(IImsCallSession session, int srcAccessTech,
++            int targetAccessTech) {
++        // no-op
++    }
++
++    /**
+      * Notifies of handover information for this call
+      */
+     @Override
+diff --git a/telephony/java/com/android/ims/internal/ImsCallSession.java b/telephony/java/com/android/ims/internal/ImsCallSession.java
+index f20f7c8..1736b80 100644
+--- a/telephony/java/com/android/ims/internal/ImsCallSession.java
++++ b/telephony/java/com/android/ims/internal/ImsCallSession.java
+@@ -345,6 +345,24 @@ public class ImsCallSession {
+         }
+ 
+         /**
++         * Called when an {@link ImsCallSession} may handover from one radio technology to another.
++         * For example, the session may handover from WIFI to LTE if conditions are right.
++         * <p>
++         * If handover is attempted,
++         * {@link #callSessionHandover(ImsCallSession, int, int, ImsReasonInfo)} or
++         * {@link #callSessionHandoverFailed(ImsCallSession, int, int, ImsReasonInfo)} will be
++         * called to indicate the success or failure of the handover.
++         *
++         * @param session IMS session object
++         * @param srcAccessTech original access technology
++         * @param targetAccessTech new access technology
++         */
++        public void callSessionMayHandover(ImsCallSession session, int srcAccessTech,
++                int targetAccessTech) {
++            // no-op
++        }
++
++        /**
+          * Called when session access technology changes
+          *
+          * @param session IMS session object
+@@ -1281,6 +1299,28 @@ public class ImsCallSession {
+         }
+ 
+         /**
++         * Notifies of a case where a {@link com.android.ims.internal.ImsCallSession} may
++         * potentially handover from one radio technology to another.
++         * @param session
++         * @param srcAccessTech The source radio access technology; one of the access technology
++         *                      constants defined in {@link android.telephony.ServiceState}.  For
++         *                      example
++         *                      {@link android.telephony.ServiceState#RIL_RADIO_TECHNOLOGY_LTE}.
++         * @param targetAccessTech The target radio access technology; one of the access technology
++         *                      constants defined in {@link android.telephony.ServiceState}.  For
++         *                      example
++         *                      {@link android.telephony.ServiceState#RIL_RADIO_TECHNOLOGY_LTE}.
++         */
++        @Override
++        public void callSessionMayHandover(IImsCallSession session,
++                int srcAccessTech, int targetAccessTech) {
++            if (mListener != null) {
++                mListener.callSessionMayHandover(ImsCallSession.this, srcAccessTech,
++                        targetAccessTech);
++            }
++        }
++
++        /**
+          * Notifies of handover information for this call
+          */
+         @Override
+-- 
+2.7.4
+

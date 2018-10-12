@@ -1,0 +1,109 @@
+From f6e372b1fbc0055c4cba3486a73ad805a54ed01a Mon Sep 17 00:00:00 2001
+From: Benergy Meenan Ravuri <bravuri@codeaurora.org>
+Date: Mon, 17 Oct 2016 12:48:29 +0530
+Subject: [PATCH 0629/1018] IMS: Add new APIs for call barring operations
+
+Add below APIs to perform call barring operations for a
+specified service class.
+
+queryCallBarringForServiceClass
+updateCallBarringForServiceClass
+
+Test: Manual
+Bug: 37559543
+Change-Id: I438d3527f0e4b2c09de3f7e44e6b80df82b915ae
+---
+ .../java/android/telephony/ims/stub/ImsUtImplBase.java | 18 ++++++++++++++++++
+ telephony/java/com/android/ims/ImsUtInterface.java     | 12 ++++++++++++
+ telephony/java/com/android/ims/internal/IImsUt.aidl    | 11 +++++++++++
+ 3 files changed, 41 insertions(+)
+
+diff --git a/telephony/java/android/telephony/ims/stub/ImsUtImplBase.java b/telephony/java/android/telephony/ims/stub/ImsUtImplBase.java
+index dc74094..054a8b2 100644
+--- a/telephony/java/android/telephony/ims/stub/ImsUtImplBase.java
++++ b/telephony/java/android/telephony/ims/stub/ImsUtImplBase.java
+@@ -53,6 +53,15 @@ public class ImsUtImplBase extends IImsUt.Stub {
+     }
+ 
+     /**
++     * Retrieves the configuration of the call barring for specified service class.
++     */
++    @Override
++    public int queryCallBarringForServiceClass(int cbType, int serviceClass)
++            throws RemoteException {
++        return -1;
++    }
++
++    /**
+      * Retrieves the configuration of the call forward.
+      */
+     @Override
+@@ -117,6 +126,15 @@ public class ImsUtImplBase extends IImsUt.Stub {
+     }
+ 
+     /**
++     * Updates the configuration of the call barring for specified service class.
++     */
++    @Override
++    public int updateCallBarringForServiceClass(int cbType, int action, String[] barrList,
++            int serviceClass) throws RemoteException {
++        return -1;
++    }
++
++    /**
+      * Updates the configuration of the call forward.
+      */
+     @Override
+diff --git a/telephony/java/com/android/ims/ImsUtInterface.java b/telephony/java/com/android/ims/ImsUtInterface.java
+index 5984e78..250371f 100644
+--- a/telephony/java/com/android/ims/ImsUtInterface.java
++++ b/telephony/java/com/android/ims/ImsUtInterface.java
+@@ -109,6 +109,12 @@ public interface ImsUtInterface {
+     public void queryCallBarring(int cbType, Message result);
+ 
+     /**
++     * Retrieves the configuration of the call barring for specified service class.
++     * The return value of ((AsyncResult)result.obj) is an array of {@link ImsSsInfo}.
++     */
++    public void queryCallBarring(int cbType, Message result, int serviceClass);
++
++    /**
+      * Retrieves the configuration of the call forward.
+      * The return value of ((AsyncResult)result.obj) is an array of {@link ImsCallForwardInfo}.
+      */
+@@ -147,6 +153,12 @@ public interface ImsUtInterface {
+             Message result, String[] barrList);
+ 
+     /**
++     * Modifies the configuration of the call barring for specified service class.
++     */
++    public void updateCallBarring(int cbType, int action, Message result,
++            String[] barrList, int serviceClass);
++
++    /**
+      * Modifies the configuration of the call forward.
+      */
+     public void updateCallForward(int action, int condition, String number,
+diff --git a/telephony/java/com/android/ims/internal/IImsUt.aidl b/telephony/java/com/android/ims/internal/IImsUt.aidl
+index 4ab5ee3..4f97cc5 100644
+--- a/telephony/java/com/android/ims/internal/IImsUt.aidl
++++ b/telephony/java/com/android/ims/internal/IImsUt.aidl
+@@ -111,4 +111,15 @@ interface IImsUt {
+      * Sets the listener.
+      */
+     void setListener(in IImsUtListener listener);
++
++    /**
++     * Retrieves the configuration of the call barring for specified service class.
++     */
++    int queryCallBarringForServiceClass(int cbType, int serviceClass);
++
++    /**
++     * Updates the configuration of the call barring for specified service class.
++     */
++    int updateCallBarringForServiceClass(int cbType, int action, in String[] barrList,
++            int serviceClass);
+ }
+-- 
+2.7.4
+

@@ -1,0 +1,28 @@
+From ae9324bd874ea31c0fa0bbf29fe3ac5be4e155c8 Mon Sep 17 00:00:00 2001
+From: Steven Moreland <smoreland@google.com>
+Date: Fri, 11 Aug 2017 10:52:35 -0700
+Subject: [PATCH 0104/1018] Reference ScopedUtfChar header correctly.
+
+Bug: 63762847
+Test: finds header in proper location
+Change-Id: I4963ab3133c405a90564112f0d9af602ace0eab5
+---
+ core/jni/android_hardware_display_DisplayViewport.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/core/jni/android_hardware_display_DisplayViewport.cpp b/core/jni/android_hardware_display_DisplayViewport.cpp
+index 1823a2c..2d2837c 100644
+--- a/core/jni/android_hardware_display_DisplayViewport.cpp
++++ b/core/jni/android_hardware_display_DisplayViewport.cpp
+@@ -24,7 +24,7 @@
+ #include <android_runtime/Log.h>
+ #include <utils/Log.h>
+ 
+-#include <ScopedUtfChars.h>
++#include <nativehelper/ScopedUtfChars.h>
+ 
+ namespace android {
+ 
+-- 
+2.7.4
+

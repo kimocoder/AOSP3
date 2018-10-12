@@ -1,0 +1,42 @@
+From 6b13ebc7f1c8589af509af8ecc7e767d4d4549bc Mon Sep 17 00:00:00 2001
+From: Colin Cross <ccross@android.com>
+Date: Tue, 20 Jun 2017 15:38:05 -0700
+Subject: [PATCH 0034/1018] Enable multi-dex for dx
+
+Add LOCAL_DX_FLAGS := --multi-dex where it is enabled for jack.
+Also stop enabling multi-dex when coverge is enabled, since
+multi-dex is now enalbed unconditionally.
+
+Test: builds
+Change-Id: I67fedcdd5bb5d7091468bddcb0c22bab720a51d2
+Merged-In: I67fedcdd5bb5d7091468bddcb0c22bab720a51d2
+(cherry picked from commit 17ffa24277380c69bf365fa595e7d4e6e51825eb)
+---
+ services/tests/notification/Android.mk | 6 +-----
+ 1 file changed, 1 insertion(+), 5 deletions(-)
+
+diff --git a/services/tests/notification/Android.mk b/services/tests/notification/Android.mk
+index 940db79..0ffe6e4 100644
+--- a/services/tests/notification/Android.mk
++++ b/services/tests/notification/Android.mk
+@@ -29,6 +29,7 @@ LOCAL_STATIC_JAVA_LIBRARIES := \
+ LOCAL_JAVA_LIBRARIES := android.test.runner
+ 
+ LOCAL_JACK_FLAGS := --multi-dex native
++LOCAL_DX_FLAGS := --multi-dex
+ 
+ LOCAL_PACKAGE_NAME := FrameworksNotificationTests
+ LOCAL_COMPATIBILITY_SUITE := device-tests
+@@ -52,9 +53,4 @@ LOCAL_JNI_SHARED_LIBRARIES := \
+ 
+ LOCAL_ADDITIONAL_DEPENDENCIES := $(LOCAL_PATH)/Android.mk
+ 
+-# Code coverage puts us over the dex limit, so enable multi-dex for coverage-enabled builds
+-ifeq (true,$(EMMA_INSTRUMENT))
+-LOCAL_JACK_FLAGS := --multi-dex native
+-endif # EMMA_INSTRUMENT_STATIC
+-
+ include $(BUILD_PACKAGE)
+-- 
+2.7.4
+

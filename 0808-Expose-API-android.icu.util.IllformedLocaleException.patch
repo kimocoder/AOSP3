@@ -1,0 +1,42 @@
+From d74d722fb21132887974e1cf52bc6584555422a5 Mon Sep 17 00:00:00 2001
+From: Victor Chang <vichang@google.com>
+Date: Fri, 5 Jan 2018 17:14:35 +0000
+Subject: [PATCH 0808/1018] Expose API
+ android.icu.util.IllformedLocaleException
+
+android.icu.util.IllformedLocaleException is referenced in javadoc, but
+is not exposed as a public API
+
+Test: Existing tests cover this API. cts-tradefed run cts-dev
+-m CtsIcuTestCases -t android.icu.dev.test.util.ULocaleTest
+Test: m
+Bug:71629543
+
+Merged-In: I2571ecc9e561294033ff13460bdd363a0ffc6c9b
+(cherry picked from commit e6e9308d6ed37dd031f1589ac87f757e29cfc468)
+Change-Id: I80d2619e945e415e6ad8c5966a73f44e8dc5b6de
+---
+ api/current.txt | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/api/current.txt b/api/current.txt
+index d9d2dfe..02ef981 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -19873,6 +19873,13 @@ package android.icu.util {
+     ctor public ICUUncheckedIOException(java.lang.String, java.lang.Throwable);
+   }
+ 
++  public class IllformedLocaleException extends java.lang.RuntimeException {
++    ctor public IllformedLocaleException();
++    ctor public IllformedLocaleException(java.lang.String);
++    ctor public IllformedLocaleException(java.lang.String, int);
++    method public int getErrorIndex();
++  }
++
+   public class IndianCalendar extends android.icu.util.Calendar {
+     ctor public IndianCalendar();
+     ctor public IndianCalendar(android.icu.util.TimeZone);
+-- 
+2.7.4
+

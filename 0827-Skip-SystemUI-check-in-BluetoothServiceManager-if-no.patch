@@ -1,0 +1,49 @@
+From f3f95a9229d53279060db08032273c0568eeff99 Mon Sep 17 00:00:00 2001
+From: Arthur Hsu <arthurhsu@google.com>
+Date: Thu, 11 Jan 2018 16:46:22 -0800
+Subject: [PATCH 0827/1018] Skip SystemUI check in BluetoothServiceManager if
+ noHome.
+
+When device is configured with config_noHomeScreen, there will be no
+SystemUI. Checking SystemUI UID is meaningless.
+
+Bug: 62413935 69965109
+Test: On sailfish, logcat shows expected SystemUI UID by default
+Change-Id: Iaccc0f10cb82da454077056824c3f6eea6a37c4e
+---
+ .../java/com/android/server/BluetoothManagerService.java     | 12 +++++++++---
+ 1 file changed, 9 insertions(+), 3 deletions(-)
+
+diff --git a/services/core/java/com/android/server/BluetoothManagerService.java b/services/core/java/com/android/server/BluetoothManagerService.java
+index d9713a5..337406d 100644
+--- a/services/core/java/com/android/server/BluetoothManagerService.java
++++ b/services/core/java/com/android/server/BluetoothManagerService.java
+@@ -60,6 +60,7 @@ import android.provider.Settings;
+ import android.provider.Settings.SettingNotFoundException;
+ import android.util.Slog;
+ 
++import com.android.internal.R;
+ import com.android.internal.util.DumpUtils;
+ import com.android.server.pm.UserRestrictionsUtils;
+ 
+@@ -415,9 +416,14 @@ class BluetoothManagerService extends IBluetoothManager.Stub {
+ 
+         int systemUiUid = -1;
+         try {
+-            systemUiUid = mContext.getPackageManager()
+-                    .getPackageUidAsUser("com.android.systemui", PackageManager.MATCH_SYSTEM_ONLY,
+-                            UserHandle.USER_SYSTEM);
++            // Check if device is configured with no home screen, which implies no SystemUI.
++            boolean noHome = mContext.getResources().getBoolean(R.bool.config_noHomeScreen);
++            if (!noHome) {
++                systemUiUid = mContext.getPackageManager()
++                        .getPackageUidAsUser("com.android.systemui", PackageManager.MATCH_SYSTEM_ONLY,
++                                UserHandle.USER_SYSTEM);
++            }
++            Slog.d(TAG, "Detected SystemUiUid: " + Integer.toString(systemUiUid));
+         } catch (PackageManager.NameNotFoundException e) {
+             // Some platforms, such as wearables do not have a system ui.
+             Slog.w(TAG, "Unable to resolve SystemUI's UID.", e);
+-- 
+2.7.4
+

@@ -1,0 +1,39 @@
+From 8272fe83e08e62da398c9d18bd0eefa3c5167f10 Mon Sep 17 00:00:00 2001
+From: Andreas Gampe <agampe@google.com>
+Date: Wed, 24 Jan 2018 13:25:22 -0800
+Subject: [PATCH 0937/1018] BitmapDrawable: Suppress errorprone warning
+
+Suppress a warning for constructor-chaining not using all parameters.
+
+Bug: 72451126
+Test: m javac-check RUN_ERROR_PRONE=true
+Change-Id: Ie47dec119ec578b79d866d9c5041bb7b68eac146
+---
+ graphics/java/android/graphics/drawable/BitmapDrawable.java | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/graphics/java/android/graphics/drawable/BitmapDrawable.java b/graphics/java/android/graphics/drawable/BitmapDrawable.java
+index e3740e3..7ad062a 100644
+--- a/graphics/java/android/graphics/drawable/BitmapDrawable.java
++++ b/graphics/java/android/graphics/drawable/BitmapDrawable.java
+@@ -163,7 +163,7 @@ public class BitmapDrawable extends Drawable {
+     /**
+      * Create a drawable by opening a given file path and decoding the bitmap.
+      */
+-    @SuppressWarnings("unused")
++    @SuppressWarnings({ "unused", "ChainingConstructorIgnoresParameter" })
+     public BitmapDrawable(Resources res, String filepath) {
+         this(new BitmapState(BitmapFactory.decodeFile(filepath)), null);
+         mBitmapState.mTargetDensity = mTargetDensity;
+@@ -188,7 +188,7 @@ public class BitmapDrawable extends Drawable {
+     /**
+      * Create a drawable by decoding a bitmap from the given input stream.
+      */
+-    @SuppressWarnings("unused")
++    @SuppressWarnings({ "unused", "ChainingConstructorIgnoresParameter" })
+     public BitmapDrawable(Resources res, java.io.InputStream is) {
+         this(new BitmapState(BitmapFactory.decodeStream(is)), null);
+         mBitmapState.mTargetDensity = mTargetDensity;
+-- 
+2.7.4
+

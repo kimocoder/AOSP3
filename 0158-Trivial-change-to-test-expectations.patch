@@ -1,0 +1,30 @@
+From f612b609db322946a4f10b0d312b35edd0382dd9 Mon Sep 17 00:00:00 2001
+From: Lorenzo Colitti <lorenzo@google.com>
+Date: Thu, 24 Aug 2017 12:40:07 +0900
+Subject: [PATCH 0158/1018] Trivial change to test expectations.
+
+(cherry picked from commit 0fee732ca579bbc4320ade35f238bdfa1aa500f5)
+
+Bug: 32163131
+Test: runtest frameworks-net
+Change-Id: Iec8af5191b4da495e47ef97d70a03a5d2e75cfe2
+---
+ .../android/server/connectivity/tethering/OffloadControllerTest.java    | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tests/net/java/com/android/server/connectivity/tethering/OffloadControllerTest.java b/tests/net/java/com/android/server/connectivity/tethering/OffloadControllerTest.java
+index 679c369..d773951 100644
+--- a/tests/net/java/com/android/server/connectivity/tethering/OffloadControllerTest.java
++++ b/tests/net/java/com/android/server/connectivity/tethering/OffloadControllerTest.java
+@@ -448,7 +448,7 @@ public class OffloadControllerTest {
+         NetworkStats perUidStats = provider.getTetherStats(STATS_PER_UID);
+         waitForIdle();
+         // There is no current upstream, so no stats are fetched.
+-        inOrder.verify(mHardware, never()).getForwardedStats(eq(ethernetIface));
++        inOrder.verify(mHardware, never()).getForwardedStats(any());
+         inOrder.verify(mHardware, times(1)).setUpstreamParameters(
+                 eq(null), eq(null), eq(null), eq(null));
+         inOrder.verifyNoMoreInteractions();
+-- 
+2.7.4
+

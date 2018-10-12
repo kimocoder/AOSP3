@@ -1,0 +1,43 @@
+From c2b9f772d07fa6e89bf7cd91593fa3a5943eeb4b Mon Sep 17 00:00:00 2001
+From: Wenting Xiong <wenting.xa.xiong@sonymobile.com>
+Date: Thu, 13 Oct 2016 17:38:16 +0800
+Subject: [PATCH 0340/1018] Display "No service" on status bar when SIM unready
+
+Introduce carrier config to forcibly display "No Service" instead of
+"Emergency calls only" when SIM is unready.
+
+Test: manual - checked displaying "No service" on status bar
+Bug: 29191964
+Change-Id: I65c24d3382c8c667eaab76a88e4a64853ca71e0d
+---
+ core/res/res/values/config.xml  | 4 ++++
+ core/res/res/values/symbols.xml | 2 ++
+ 2 files changed, 6 insertions(+)
+
+diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
+index 617afcd..40fb6e8 100644
+--- a/core/res/res/values/config.xml
++++ b/core/res/res/values/config.xml
+@@ -3004,4 +3004,8 @@
+ 
+     <!-- Allow SystemUI to show the shutdown dialog -->
+     <bool name="config_showSysuiShutdown">true</bool>
++
++    <!-- Decide whether to display 'No service' on status bar instead of 'Emergency calls only'
++         when SIM is unready. -->
++    <bool name="config_display_no_service_when_sim_unready">false</bool>
+ </resources>
+diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
+index a6993ea..d562498 100644
+--- a/core/res/res/values/symbols.xml
++++ b/core/res/res/values/symbols.xml
+@@ -3065,4 +3065,6 @@
+   <java-symbol type="layout" name="shutdown_dialog" />
+   <java-symbol type="dimen" name="chooser_service_spacing" />
+   <java-symbol type="bool" name="config_showSysuiShutdown" />
++
++  <java-symbol type="bool" name="config_display_no_service_when_sim_unready" />
+ </resources>
+-- 
+2.7.4
+

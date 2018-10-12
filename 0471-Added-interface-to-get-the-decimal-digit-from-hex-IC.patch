@@ -1,0 +1,36 @@
+From cf94c67dc0e8aff3cdb069d382a64c4e1ea36ec9 Mon Sep 17 00:00:00 2001
+From: Yujing Gu <guy@codeaurora.org>
+Date: Thu, 26 Oct 2017 16:06:09 +0800
+Subject: [PATCH 0471/1018] Added interface to get the decimal digit from hex
+ ICCID.
+
+The interface used to get the decimal digit from hex ICCID to
+compare with the old decimal ICCID after the version upgrade.
+
+Change-Id: Ib4690bd942cce79da544f44aaa56af21efb085aa
+Test: SubscriptionInfoUpdaterTest#testHexIccId
+Fixes: 62245439
+---
+ telephony/java/com/android/internal/telephony/uicc/IccUtils.java | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/telephony/java/com/android/internal/telephony/uicc/IccUtils.java b/telephony/java/com/android/internal/telephony/uicc/IccUtils.java
+index 62d570c..99a82ad 100644
+--- a/telephony/java/com/android/internal/telephony/uicc/IccUtils.java
++++ b/telephony/java/com/android/internal/telephony/uicc/IccUtils.java
+@@ -567,4 +567,12 @@ public class IccUtils {
+         } while (valueIndex < endIndex);
+         return result;
+     }
++
++    public static String getDecimalSubstring(String iccId) {
++        int position;
++        for (position = 0; position < iccId.length(); position ++) {
++            if (!Character.isDigit(iccId.charAt(position))) break;
++        }
++        return iccId.substring( 0, position );
++    }
+ }
+-- 
+2.7.4
+

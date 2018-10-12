@@ -1,0 +1,30 @@
+From 392b0f13394ba4f665c79fac3e52733cd60d0c59 Mon Sep 17 00:00:00 2001
+From: yinxu <yinxu@google.com>
+Date: Wed, 8 Nov 2017 16:10:16 -0800
+Subject: [PATCH 0549/1018] Fix the comments of onError() callback
+
+Bug: 63718613
+Test: Basic telephony sanity
+Change-Id: Ibb4bf5fd907666d72c40bb0caf505e187937467b
+---
+ telephony/java/android/telephony/TelephonyScanManager.java | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/telephony/java/android/telephony/TelephonyScanManager.java b/telephony/java/android/telephony/TelephonyScanManager.java
+index 92a21b6..7bcdcdc 100644
+--- a/telephony/java/android/telephony/TelephonyScanManager.java
++++ b/telephony/java/android/telephony/TelephonyScanManager.java
+@@ -73,8 +73,8 @@ public final class TelephonyScanManager {
+         /**
+          * Informs the user that there is some error about the scan.
+          *
+-         * This callback will be called whenever there is any error about the scan, but the scan
+-         * won't stop unless the onComplete() callback is called.
++         * This callback will be called whenever there is any error about the scan, and the scan
++         * will be terminated. onComplete() will NOT be called.
+          */
+         public void onError(int error) {}
+     }
+-- 
+2.7.4
+

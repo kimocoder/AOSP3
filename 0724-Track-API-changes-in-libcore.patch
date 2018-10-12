@@ -1,0 +1,49 @@
+From d19c0de0df74f1c39f4a0cf5619ef7e093d33855 Mon Sep 17 00:00:00 2001
+From: Neil Fuller <nfuller@google.com>
+Date: Thu, 30 Nov 2017 15:54:50 +0000
+Subject: [PATCH 0724/1018] Track API changes in libcore
+
+Bug: 35910877
+Test: Build
+(cherry picked from commit 12a747e656be08e208d44f6313d242436d5973ca)
+Merged-In: Ia2e966e55d7a6d4d190e77af3af6a568e2ab5dee
+Change-Id: Ia2e966e55d7a6d4d190e77af3af6a568e2ab5dee
+---
+ api/current.txt | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/api/current.txt b/api/current.txt
+index 82c51a3..f3643f9 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -54409,7 +54409,6 @@ package java.lang {
+     method public java.lang.Object[] getSigners();
+     method public java.lang.String getSimpleName();
+     method public java.lang.Class<? super T> getSuperclass();
+-    method public java.lang.String getTypeName();
+     method public synchronized java.lang.reflect.TypeVariable<java.lang.Class<T>>[] getTypeParameters();
+     method public boolean isAnnotation();
+     method public boolean isAnonymousClass();
+@@ -56070,6 +56069,11 @@ package java.lang.reflect {
+     ctor public MalformedParameterizedTypeException();
+   }
+ 
++  public class MalformedParametersException extends java.lang.RuntimeException {
++    ctor public MalformedParametersException();
++    ctor public MalformedParametersException(java.lang.String);
++  }
++
+   public abstract interface Member {
+     method public abstract java.lang.Class<?> getDeclaringClass();
+     method public abstract int getModifiers();
+@@ -56167,6 +56171,7 @@ package java.lang.reflect {
+   }
+ 
+   public abstract interface Type {
++    method public default java.lang.String getTypeName();
+   }
+ 
+   public abstract interface TypeVariable<D extends java.lang.reflect.GenericDeclaration> implements java.lang.reflect.Type {
+-- 
+2.7.4
+

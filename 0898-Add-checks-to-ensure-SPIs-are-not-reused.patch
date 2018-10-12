@@ -1,0 +1,109 @@
+From e6b42773e8c079d0d41814d3455803d627dd1e3a Mon Sep 17 00:00:00 2001
+From: Benedict Wong <benedictwong@google.com>
+Date: Wed, 13 Dec 2017 18:26:40 -0800
+Subject: [PATCH 0898/1018] Add checks to ensure SPIs are not reused
+
+This change adds an additional check in CheckIpsecConfig to prevent
+users from using the same SPI twice. This allows for a more granular
+error message.
+
+Bug: 70642141
+Test: Tests added in IpSecServiceParameterizedTest
+Change-Id: I9621fb05c6b162bd8ae8db4ac1e64feaa9d0ac73
+---
+ .../core/java/com/android/server/IpSecService.java | 21 +++++++++---------
+ .../server/IpSecServiceParameterizedTest.java      | 25 ++++++++++++++++++++++
+ 2 files changed, 36 insertions(+), 10 deletions(-)
+
+diff --git a/services/core/java/com/android/server/IpSecService.java b/services/core/java/com/android/server/IpSecService.java
+index ef6bc43..24d493e 100644
+--- a/services/core/java/com/android/server/IpSecService.java
++++ b/services/core/java/com/android/server/IpSecService.java
+@@ -571,6 +571,8 @@ public class IpSecService extends IIpSecService.Stub {
+             mConfig = config;
+             mSpi = spi;
+             mSocket = socket;
++
++            spi.setOwnedByTransform();
+         }
+ 
+         public IpSecConfig getConfig() {
+@@ -651,16 +653,6 @@ public class IpSecService extends IIpSecService.Stub {
+         /** always guarded by IpSecService#this */
+         @Override
+         public void freeUnderlyingResources() {
+-            if (mOwnedByTransform) {
+-                Log.d(TAG, "Cannot release Spi " + mSpi + ": Currently locked by a Transform");
+-                // Because SPIs are "handed off" to transform, objects, they should never be
+-                // freed from the SpiRecord once used in a transform. (They refer to the same SA,
+-                // thus ownership and responsibility for freeing these resources passes to the
+-                // Transform object). Thus, we should let the user free them without penalty once
+-                // they are applied in a Transform object.
+-                return;
+-            }
+-
+             try {
+                 mSrvConfig
+                         .getNetdInstance()
+@@ -694,6 +686,10 @@ public class IpSecService extends IIpSecService.Stub {
+             mOwnedByTransform = true;
+         }
+ 
++        public boolean getOwnedByTransform() {
++            return mOwnedByTransform;
++        }
++
+         @Override
+         public void invalidate() throws RemoteException {
+             getUserRecord().removeSpiRecord(mResourceId);
+@@ -1107,6 +1103,11 @@ public class IpSecService extends IIpSecService.Stub {
+         // Retrieve SPI record; will throw IllegalArgumentException if not found
+         SpiRecord s = userRecord.mSpiRecords.getResourceOrThrow(config.getSpiResourceId());
+ 
++        // Check to ensure that SPI has not already been used.
++        if (s.getOwnedByTransform()) {
++            throw new IllegalStateException("SPI already in use; cannot be used in new Transforms");
++        }
++
+         // If no remote address is supplied, then use one from the SPI.
+         if (TextUtils.isEmpty(config.getDestinationAddress())) {
+             config.setDestinationAddress(s.getDestinationAddress());
+diff --git a/tests/net/java/com/android/server/IpSecServiceParameterizedTest.java b/tests/net/java/com/android/server/IpSecServiceParameterizedTest.java
+index d9d4eeb..1618e07 100644
+--- a/tests/net/java/com/android/server/IpSecServiceParameterizedTest.java
++++ b/tests/net/java/com/android/server/IpSecServiceParameterizedTest.java
+@@ -268,6 +268,31 @@ public class IpSecServiceParameterizedTest {
+                         anyInt());
+     }
+ 
++    public void testCreateTwoTransformsWithSameSpis() throws Exception {
++        IpSecConfig ipSecConfig = new IpSecConfig();
++        addDefaultSpisAndRemoteAddrToIpSecConfig(ipSecConfig);
++        addAuthAndCryptToIpSecConfig(ipSecConfig);
++
++        IpSecTransformResponse createTransformResp =
++                mIpSecService.createTransform(ipSecConfig, new Binder());
++        assertEquals(IpSecManager.Status.OK, createTransformResp.status);
++
++        // Attempting to create transform a second time with the same SPIs should throw an error...
++        try {
++                mIpSecService.createTransform(ipSecConfig, new Binder());
++                fail("IpSecService should have thrown an error for reuse of SPI");
++        } catch (IllegalStateException expected) {
++        }
++
++        // ... even if the transform is deleted
++        mIpSecService.deleteTransform(createTransformResp.resourceId);
++        try {
++                mIpSecService.createTransform(ipSecConfig, new Binder());
++                fail("IpSecService should have thrown an error for reuse of SPI");
++        } catch (IllegalStateException expected) {
++        }
++    }
++
+     @Test
+     public void testDeleteTransform() throws Exception {
+         IpSecConfig ipSecConfig = new IpSecConfig();
+-- 
+2.7.4
+

@@ -1,0 +1,116 @@
+From 66d61238802704659f170697ecfaacb116870950 Mon Sep 17 00:00:00 2001
+From: Pulkit Bhuwalka <pulkitb@google.com>
+Date: Wed, 16 Aug 2017 21:52:04 -0700
+Subject: [PATCH 0280/1018] Modify Bluetooth Class of Device from Android stack
+
+Bug: 36015415
+Test: Modified Class of Device using sample app and verified device icon
+change when discovering from a remote device.
+
+Change-Id: Ie25f10be5560f9c090ebe489d5f3bb00cbca81ef
+---
+ core/java/android/bluetooth/BluetoothAdapter.java | 23 ++++++++++++
+ core/java/android/bluetooth/BluetoothClass.java   | 46 +++++++++++++++++++++++
+ 2 files changed, 69 insertions(+)
+
+diff --git a/core/java/android/bluetooth/BluetoothAdapter.java b/core/java/android/bluetooth/BluetoothAdapter.java
+index 70591d4..84765f6 100644
+--- a/core/java/android/bluetooth/BluetoothAdapter.java
++++ b/core/java/android/bluetooth/BluetoothAdapter.java
+@@ -1134,6 +1134,29 @@ public final class BluetoothAdapter {
+     }
+ 
+     /**
++     * Sets the {@link BluetoothClass} Bluetooth Class of Device (CoD) of
++     * the local Bluetooth adapter.
++     *
++     * @param bluetoothClass {@link BluetoothClass} to set the local Bluetooth adapter to.
++     * @return true if successful, false if unsuccessful.
++     *
++     * @hide
++     */
++    @RequiresPermission(Manifest.permission.BLUETOOTH_PRIVILEGED)
++    public boolean setBluetoothClass(BluetoothClass bluetoothClass) {
++        if (getState() != STATE_ON) return false;
++        try {
++            mServiceLock.readLock().lock();
++            if (mService != null) return mService.setBluetoothClass(bluetoothClass);
++        } catch (RemoteException e) {
++            Log.e(TAG, "", e);
++        } finally {
++            mServiceLock.readLock().unlock();
++        }
++        return false;
++    }
++
++    /**
+      * Get the current Bluetooth scan mode of the local Bluetooth adapter.
+      * <p>The Bluetooth scan mode determines if the local adapter is
+      * connectable and/or discoverable from remote Bluetooth devices.
+diff --git a/core/java/android/bluetooth/BluetoothClass.java b/core/java/android/bluetooth/BluetoothClass.java
+index 57e4abb..f22ea6e 100755
+--- a/core/java/android/bluetooth/BluetoothClass.java
++++ b/core/java/android/bluetooth/BluetoothClass.java
+@@ -19,6 +19,10 @@ package android.bluetooth;
+ import android.os.Parcel;
+ import android.os.Parcelable;
+ 
++import java.nio.ByteBuffer;
++import java.nio.ByteOrder;
++import java.util.Arrays;
++
+ /**
+  * Represents a Bluetooth class, which describes general characteristics
+  * and capabilities of a device. For example, a Bluetooth class will
+@@ -275,6 +279,48 @@ public final class BluetoothClass implements Parcelable {
+         return (mClass & Device.BITMASK);
+     }
+ 
++    /**
++     * Return the Bluetooth Class of Device (CoD) value including the
++     * {@link BluetoothClass.Service}, {@link BluetoothClass.Device.Major} and
++     * minor device fields.
++     *
++     * <p>This value is an integer representation of Bluetooth CoD as in
++     * Bluetooth specification.
++     *
++     * @see <a href="Bluetooth CoD">https://www.bluetooth.com/specifications/assigned-numbers/baseband</a>
++     *
++     * @hide
++     */
++    public int getClassOfDevice() {
++        return mClass;
++    }
++
++    /**
++     * Return the Bluetooth Class of Device (CoD) value including the
++     * {@link BluetoothClass.Service}, {@link BluetoothClass.Device.Major} and
++     * minor device fields.
++     *
++     * <p>This value is a byte array representation of Bluetooth CoD as in
++     * Bluetooth specification.
++     *
++     * <p>Bluetooth COD information is 3 bytes, but stored as an int. Hence the
++     * MSB is useless and needs to be thrown away. The lower 3 bytes are
++     * converted into a byte array MSB to LSB. Hence, using BIG_ENDIAN.
++     *
++     * @see <a href="Bluetooth CoD">https://www.bluetooth.com/specifications/assigned-numbers/baseband</a>
++     *
++     * @hide
++     */
++    public byte[] getClassOfDeviceBytes() {
++        byte[] bytes = ByteBuffer.allocate(4)
++                .order(ByteOrder.BIG_ENDIAN)
++                .putInt(mClass)
++                .array();
++
++        // Discard the top byte
++        return Arrays.copyOfRange(bytes, 1, bytes.length);
++    }
++
+     /** @hide */
+     public static final int PROFILE_HEADSET = 0;
+     /** @hide */
+-- 
+2.7.4
+

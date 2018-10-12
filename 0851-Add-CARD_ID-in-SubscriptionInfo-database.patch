@@ -1,0 +1,143 @@
+From 921daf9e1836104b0db8b90145be22f3f563908f Mon Sep 17 00:00:00 2001
+From: yinxu <yinxu@google.com>
+Date: Fri, 5 Jan 2018 11:15:24 -0800
+Subject: [PATCH 0851/1018] Add CARD_ID in SubscriptionInfo database
+
+Test: Basic telephony sanity
+Bug: 64131518
+
+Change-Id: I1c3c903ad2fc15fd49f4ece9ada4cbfa792a28ce
+---
+ .../java/android/telephony/SubscriptionInfo.java   | 42 ++++++++++++++++++----
+ .../android/telephony/SubscriptionManager.java     |  8 +++++
+ 2 files changed, 44 insertions(+), 6 deletions(-)
+
+diff --git a/telephony/java/android/telephony/SubscriptionInfo.java b/telephony/java/android/telephony/SubscriptionInfo.java
+index 4e1c15f..38408fe 100644
+--- a/telephony/java/android/telephony/SubscriptionInfo.java
++++ b/telephony/java/android/telephony/SubscriptionInfo.java
+@@ -126,14 +126,31 @@ public class SubscriptionInfo implements Parcelable {
+     private UiccAccessRule[] mAccessRules;
+ 
+     /**
++     * The ID of the SIM card. It is the ICCID of the active profile for a UICC card and the EID
++     * for an eUICC card.
++     */
++    private String mCardId;
++
++    /**
++     * @hide
++     */
++    public SubscriptionInfo(int id, String iccId, int simSlotIndex, CharSequence displayName,
++        CharSequence carrierName, int nameSource, int iconTint, String number, int roaming,
++        Bitmap icon, int mcc, int mnc, String countryIso) {
++        this(id, iccId, simSlotIndex, displayName, carrierName, nameSource, iconTint, number,
++            roaming, icon, mcc, mnc, countryIso, false /* isEmbedded */,
++            null /* accessRules */, null /* accessRules */);
++    }
++
++    /**
+      * @hide
+      */
+     public SubscriptionInfo(int id, String iccId, int simSlotIndex, CharSequence displayName,
+             CharSequence carrierName, int nameSource, int iconTint, String number, int roaming,
+-            Bitmap icon, int mcc, int mnc, String countryIso) {
++            Bitmap icon, int mcc, int mnc, String countryIso,  boolean isEmbedded,
++            @Nullable UiccAccessRule[] accessRules) {
+         this(id, iccId, simSlotIndex, displayName, carrierName, nameSource, iconTint, number,
+-                roaming, icon, mcc, mnc, countryIso, false /* isEmbedded */,
+-                null /* accessRules */);
++                roaming, icon, mcc, mnc, countryIso, isEmbedded, accessRules, null /* cardId */);
+     }
+ 
+     /**
+@@ -142,7 +159,7 @@ public class SubscriptionInfo implements Parcelable {
+     public SubscriptionInfo(int id, String iccId, int simSlotIndex, CharSequence displayName,
+             CharSequence carrierName, int nameSource, int iconTint, String number, int roaming,
+             Bitmap icon, int mcc, int mnc, String countryIso, boolean isEmbedded,
+-            @Nullable UiccAccessRule[] accessRules) {
++            @Nullable UiccAccessRule[] accessRules, String cardId) {
+         this.mId = id;
+         this.mIccId = iccId;
+         this.mSimSlotIndex = simSlotIndex;
+@@ -158,6 +175,7 @@ public class SubscriptionInfo implements Parcelable {
+         this.mCountryIso = countryIso;
+         this.mIsEmbedded = isEmbedded;
+         this.mAccessRules = accessRules;
++        this.mCardId = cardId;
+     }
+ 
+     /**
+@@ -387,6 +405,14 @@ public class SubscriptionInfo implements Parcelable {
+         return mAccessRules;
+     }
+ 
++    /**
++     * @return the ID of the SIM card which contains the subscription.
++     * @hide
++     */
++    public String getCardId() {
++        return this.mCardId;
++    }
++
+     public static final Parcelable.Creator<SubscriptionInfo> CREATOR = new Parcelable.Creator<SubscriptionInfo>() {
+         @Override
+         public SubscriptionInfo createFromParcel(Parcel source) {
+@@ -405,10 +431,11 @@ public class SubscriptionInfo implements Parcelable {
+             Bitmap iconBitmap = Bitmap.CREATOR.createFromParcel(source);
+             boolean isEmbedded = source.readBoolean();
+             UiccAccessRule[] accessRules = source.createTypedArray(UiccAccessRule.CREATOR);
++            String cardId = source.readString();
+ 
+             return new SubscriptionInfo(id, iccId, simSlotIndex, displayName, carrierName,
+                     nameSource, iconTint, number, dataRoaming, iconBitmap, mcc, mnc, countryIso,
+-                    isEmbedded, accessRules);
++                    isEmbedded, accessRules, cardId);
+         }
+ 
+         @Override
+@@ -434,6 +461,7 @@ public class SubscriptionInfo implements Parcelable {
+         mIconBitmap.writeToParcel(dest, flags);
+         dest.writeBoolean(mIsEmbedded);
+         dest.writeTypedArray(mAccessRules, flags);
++        dest.writeString(mCardId);
+     }
+ 
+     @Override
+@@ -459,11 +487,13 @@ public class SubscriptionInfo implements Parcelable {
+     @Override
+     public String toString() {
+         String iccIdToPrint = givePrintableIccid(mIccId);
++        String cardIdToPrint = givePrintableIccid(mCardId);
+         return "{id=" + mId + ", iccId=" + iccIdToPrint + " simSlotIndex=" + mSimSlotIndex
+                 + " displayName=" + mDisplayName + " carrierName=" + mCarrierName
+                 + " nameSource=" + mNameSource + " iconTint=" + mIconTint
+                 + " dataRoaming=" + mDataRoaming + " iconBitmap=" + mIconBitmap + " mcc " + mMcc
+                 + " mnc " + mMnc + " isEmbedded " + mIsEmbedded
+-                + " accessRules " + Arrays.toString(mAccessRules) + "}";
++                + " accessRules " + Arrays.toString(mAccessRules)
++                + " cardId=" + cardIdToPrint + "}";
+     }
+ }
+diff --git a/telephony/java/android/telephony/SubscriptionManager.java b/telephony/java/android/telephony/SubscriptionManager.java
+index 64cc7c1..1fae04b 100644
+--- a/telephony/java/android/telephony/SubscriptionManager.java
++++ b/telephony/java/android/telephony/SubscriptionManager.java
+@@ -271,6 +271,14 @@ public class SubscriptionManager {
+     public static final String IS_EMBEDDED = "is_embedded";
+ 
+     /**
++     * TelephonyProvider column name for SIM card identifier. For UICC card it is the ICCID of the
++     * current enabled profile on the card, while for eUICC card it is the EID of the card.
++     * <P>Type: TEXT (String)</P>
++     * @hide
++     */
++     public static final String CARD_ID = "card_id";
++
++    /**
+      * TelephonyProvider column name for the encoded {@link UiccAccessRule}s from
+      * {@link UiccAccessRule#encodeRules}. Only present if {@link #IS_EMBEDDED} is 1.
+      * <p>TYPE: BLOB
+-- 
+2.7.4
+

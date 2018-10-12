@@ -1,0 +1,119 @@
+From 17a26c715f26378cd9487a721f7d4a2c24088dde Mon Sep 17 00:00:00 2001
+From: Selim Gurun <sgurun@google.com>
+Date: Tue, 9 Jan 2018 14:35:19 -0800
+Subject: [PATCH 0804/1018] Make Bluetooth constants used by gmscore a system
+ api
+
+These constants are used by GMSCore car module via reflection. Make
+them system API.
+
+Bug: 67052734
+Test: Manual - and using make update-api
+Change-Id: I0709c0e0eb9fcb9fb29d575e9b74927a70b2a924
+---
+ api/system-current.txt                            | 8 ++++++++
+ core/java/android/bluetooth/BluetoothDevice.java  | 3 +++
+ core/java/android/bluetooth/BluetoothHeadset.java | 4 ++--
+ core/java/android/bluetooth/BluetoothProfile.java | 3 +++
+ 4 files changed, 16 insertions(+), 2 deletions(-)
+
+diff --git a/api/system-current.txt b/api/system-current.txt
+index 6ee98a7..e2a7ae4 100644
+--- a/api/system-current.txt
++++ b/api/system-current.txt
+@@ -628,6 +628,9 @@ package android.bluetooth {
+     method public boolean isEncrypted();
+     method public boolean removeBond();
+     method public boolean setPhonebookAccessPermission(int);
++    field public static final int ACCESS_ALLOWED = 1; // 0x1
++    field public static final int ACCESS_REJECTED = 2; // 0x2
++    field public static final int ACCESS_UNKNOWN = 0; // 0x0
+   }
+ 
+   public final class BluetoothHeadset implements android.bluetooth.BluetoothProfile {
+@@ -636,6 +639,11 @@ package android.bluetooth {
+     method public boolean setPriority(android.bluetooth.BluetoothDevice, int);
+   }
+ 
++  public abstract interface BluetoothProfile {
++    field public static final int PRIORITY_OFF = 0; // 0x0
++    field public static final int PRIORITY_ON = 100; // 0x64
++  }
++
+ }
+ 
+ package android.bluetooth.le {
+diff --git a/core/java/android/bluetooth/BluetoothDevice.java b/core/java/android/bluetooth/BluetoothDevice.java
+index ad7a93c..9b736b7 100644
+--- a/core/java/android/bluetooth/BluetoothDevice.java
++++ b/core/java/android/bluetooth/BluetoothDevice.java
+@@ -618,6 +618,7 @@ public final class BluetoothDevice implements Parcelable {
+      *
+      * @hide
+      */
++    @SystemApi
+     public static final int ACCESS_UNKNOWN = 0;
+ 
+     /**
+@@ -626,6 +627,7 @@ public final class BluetoothDevice implements Parcelable {
+      *
+      * @hide
+      */
++    @SystemApi
+     public static final int ACCESS_ALLOWED = 1;
+ 
+     /**
+@@ -634,6 +636,7 @@ public final class BluetoothDevice implements Parcelable {
+      *
+      * @hide
+      */
++    @SystemApi
+     public static final int ACCESS_REJECTED = 2;
+ 
+     /**
+diff --git a/core/java/android/bluetooth/BluetoothHeadset.java b/core/java/android/bluetooth/BluetoothHeadset.java
+index 55a6b4c..a138242 100644
+--- a/core/java/android/bluetooth/BluetoothHeadset.java
++++ b/core/java/android/bluetooth/BluetoothHeadset.java
+@@ -556,8 +556,8 @@ public final class BluetoothHeadset implements BluetoothProfile {
+      * Set priority of the profile
+      *
+      * <p> The device should already be paired.
+-     * Priority can be one of {@link #PRIORITY_ON} or
+-     * {@link #PRIORITY_OFF},
++     * Priority can be one of {@link BluetoothProfile#PRIORITY_ON} or
++     * {@link BluetoothProfile#PRIORITY_OFF},
+      *
+      * <p>Requires {@link android.Manifest.permission#BLUETOOTH_ADMIN}
+      * permission.
+diff --git a/core/java/android/bluetooth/BluetoothProfile.java b/core/java/android/bluetooth/BluetoothProfile.java
+index 41cf809..0e2263f 100644
+--- a/core/java/android/bluetooth/BluetoothProfile.java
++++ b/core/java/android/bluetooth/BluetoothProfile.java
+@@ -19,6 +19,7 @@ package android.bluetooth;
+ 
+ import android.Manifest;
+ import android.annotation.RequiresPermission;
++import android.annotation.SystemApi;
+ 
+ import java.util.List;
+ 
+@@ -185,6 +186,7 @@ public interface BluetoothProfile {
+      *
+      * @hide
+      **/
++    @SystemApi
+     public static final int PRIORITY_ON = 100;
+ 
+     /**
+@@ -193,6 +195,7 @@ public interface BluetoothProfile {
+      *
+      * @hide
+      **/
++    @SystemApi
+     public static final int PRIORITY_OFF = 0;
+ 
+     /**
+-- 
+2.7.4
+

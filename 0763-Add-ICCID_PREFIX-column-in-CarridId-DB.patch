@@ -1,0 +1,35 @@
+From 642a8d2d106ef3ba6d0b6627c4f140a2b1f45ab3 Mon Sep 17 00:00:00 2001
+From: sqian <shuoq@google.com>
+Date: Thu, 30 Nov 2017 11:26:56 -0800
+Subject: [PATCH 0763/1018] Add ICCID_PREFIX column in CarridId DB
+
+Bug: 64131637
+Test: Treehugger runs providers/telephony/CarrierIdProviderTest.java
+
+Change-Id: I0d118ab181dfe17a7976a0b654989a3662594d4a
+Merged-In: I0d118ab181dfe17a7976a0b654989a3662594d4a
+(cherry picked from commit 4fe8280dc6736ab3c59f8e384323c26212215a90)
+---
+ telephony/java/android/telephony/Telephony.java | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/telephony/java/android/telephony/Telephony.java b/telephony/java/android/telephony/Telephony.java
+index d7b6142..942ea00 100644
+--- a/telephony/java/android/telephony/Telephony.java
++++ b/telephony/java/android/telephony/Telephony.java
+@@ -3342,6 +3342,12 @@ public final class Telephony {
+         public static final String APN = "apn";
+ 
+         /**
++         * Prefix of Integrated Circuit Card Identifier.
++         * <P>Type: TEXT </P>
++         */
++        public static final String ICCID_PREFIX = "iccid_prefix";
++
++        /**
+          * User facing carrier name.
+          * <P>Type: TEXT </P>
+          */
+-- 
+2.7.4
+

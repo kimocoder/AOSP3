@@ -1,0 +1,35 @@
+From 32a3fe14d62279801a5105aa5fd7b4648ede7bb0 Mon Sep 17 00:00:00 2001
+From: Amit Mahajan <amitmahajan@google.com>
+Date: Thu, 31 Aug 2017 13:49:28 -0700
+Subject: [PATCH 0239/1018] Remove config_tether_apndata for Telstra.
+
+Test: manual
+Bug: 63564491
+Change-Id: Iaca29bfd474b7df6489b1daeaeea182ebf8d81ae
+---
+ core/res/res/values-mcc505-mnc01/config.xml | 9 ---------
+ 1 file changed, 9 deletions(-)
+
+diff --git a/core/res/res/values-mcc505-mnc01/config.xml b/core/res/res/values-mcc505-mnc01/config.xml
+index ff06585..5a5b8f7 100644
+--- a/core/res/res/values-mcc505-mnc01/config.xml
++++ b/core/res/res/values-mcc505-mnc01/config.xml
+@@ -31,15 +31,6 @@
+       <item>9</item>
+     </integer-array>
+ 
+-    <!-- String containing the apn value for tethering.  May be overriden by secure settings
+-         TETHER_DUN_APN.  Value is a comma separated series of strings:
+-         "name,apn,proxy,port,username,password,server,mmsc,mmsproxy,mmsport,mcc,mnc,auth,type",
+-         Or string format of ApnSettingV3.
+-         note that empty fields can be ommitted: "name,apn,,,,,,,,,310,260,,DUN" -->
+-    <string-array translatable="false" name="config_tether_apndata">
+-      <item>Telstra Tethering,telstra.internet,,,,,,,,,505,01,,DUN</item>
+-    </string-array>
+-
+     <!--Thresholds for LTE dbm in status bar-->
+     <integer-array translatable="false" name="config_lteDbmThresholds">
+         <item>-140</item>    <!-- SIGNAL_STRENGTH_NONE_OR_UNKNOWN -->
+-- 
+2.7.4
+

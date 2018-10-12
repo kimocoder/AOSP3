@@ -1,0 +1,66 @@
+From f7fab104f92be481ec1723b08eef6b25e17af11e Mon Sep 17 00:00:00 2001
+From: Lorenzo Colitti <lorenzo@google.com>
+Date: Mon, 22 Jan 2018 12:53:18 +0900
+Subject: [PATCH 0905/1018] Unbreak frameworks-net tests broken by missing
+ libutilscallstack.
+
+Test: atest FrameworksNetTest shows fewer failures
+Change-Id: Ic6f2bc18e80d91226d8d49e047e3997ffc45e45a
+Merged-In: Ic6f2bc18e80d91226d8d49e047e3997ffc45e45a
+---
+ tests/net/Android.mk | 24 +++++++++++++-----------
+ 1 file changed, 13 insertions(+), 11 deletions(-)
+
+diff --git a/tests/net/Android.mk b/tests/net/Android.mk
+index 677585c..24524e3 100644
+--- a/tests/net/Android.mk
++++ b/tests/net/Android.mk
+@@ -29,32 +29,34 @@ LOCAL_COMPATIBILITY_SUITE := device-tests
+ LOCAL_CERTIFICATE := platform
+ 
+ # These are not normally accessible from apps so they must be explicitly included.
+-LOCAL_JNI_SHARED_LIBRARIES := libframeworksnettestsjni \
++LOCAL_JNI_SHARED_LIBRARIES := \
++    android.hidl.token@1.0 \
+     libbacktrace \
+     libbase \
+     libbinder \
+     libc++ \
++    libcrypto \
+     libcutils \
++    libframeworksnettestsjni \
++    libhidl-gen-utils \
++    libhidlbase \
++    libhidltransport \
++    libhwbinder \
+     liblog \
+     liblzma \
+     libnativehelper \
+     libnetdaidl \
++    libpackagelistparser \
++    libpcre2 \
++    libselinux \
+     libui \
+     libunwind \
+     libutils \
++    libvintf \
+     libvndksupport \
+-    libcrypto \
+-    libhidl-gen-utils \
+-    libhidlbase \
+-    libhidltransport \
+-    libpackagelistparser \
+-    libpcre2 \
+-    libselinux \
+     libtinyxml2 \
+-    libvintf \
+-    libhwbinder \
+     libunwindstack \
+-    android.hidl.token@1.0
++    libutilscallstack
+ 
+ LOCAL_ADDITIONAL_DEPENDENCIES := $(LOCAL_PATH)/Android.mk
+ 
+-- 
+2.7.4
+

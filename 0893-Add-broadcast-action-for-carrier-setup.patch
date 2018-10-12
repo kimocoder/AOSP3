@@ -1,0 +1,44 @@
+From a5dcdb4dc4ca384db23267e3253d6fcb3dff64f8 Mon Sep 17 00:00:00 2001
+From: Qingxi Li <qingxi@google.com>
+Date: Fri, 19 Jan 2018 12:24:05 -0800
+Subject: [PATCH 0893/1018] Add broadcast action for carrier setup
+
+This broadcast action is sent by eSIM Manager to let the carrier app
+know that the carrier setup is not completed.
+
+Bug: 62639823
+Test: TreeHugger
+Merged-In: I88ac90cf679d5ec98aa7c0cf7bd9c96010597a1c
+Change-Id: I88ac90cf679d5ec98aa7c0cf7bd9c96010597a1c
+---
+ telephony/java/android/telephony/euicc/EuiccManager.java | 14 ++++++++++++--
+ 1 file changed, 12 insertions(+), 2 deletions(-)
+
+diff --git a/telephony/java/android/telephony/euicc/EuiccManager.java b/telephony/java/android/telephony/euicc/EuiccManager.java
+index 3dfadf5..46183ec 100644
+--- a/telephony/java/android/telephony/euicc/EuiccManager.java
++++ b/telephony/java/android/telephony/euicc/EuiccManager.java
+@@ -71,8 +71,18 @@ public class EuiccManager {
+      * TODO(b/35851809): Make this a SystemApi.
+      */
+     @SdkConstant(SdkConstant.SdkConstantType.BROADCAST_INTENT_ACTION)
+-    public static final String ACTION_OTA_STATUS_CHANGED
+-            = "android.telephony.euicc.action.OTA_STATUS_CHANGED";
++    public static final String ACTION_OTA_STATUS_CHANGED =
++            "android.telephony.euicc.action.OTA_STATUS_CHANGED";
++
++    /**
++     * Broadcast Action: The action sent to carrier app so it knows the carrier setup is not
++     * completed.
++     *
++     * TODO(b/35851809): Make this a public API.
++     */
++    @SdkConstant(SdkConstant.SdkConstantType.BROADCAST_INTENT_ACTION)
++    public static final String ACTION_NOTIFY_CARRIER_SETUP =
++            "android.telephony.euicc.action.NOTIFY_CARRIER_SETUP";
+ 
+     /**
+      * Intent action to provision an embedded subscription.
+-- 
+2.7.4
+

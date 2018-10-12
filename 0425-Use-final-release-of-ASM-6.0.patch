@@ -1,0 +1,33 @@
+From 8aa184a395ba4d7084060c028567e49ae3b349e4 Mon Sep 17 00:00:00 2001
+From: Colin Cross <ccross@android.com>
+Date: Fri, 20 Oct 2017 12:57:56 -0700
+Subject: [PATCH 0425/1018] Use final release of ASM 6.0
+
+Test: m checkbuild
+Change-Id: I8b39c7887763a1a5efce2622421906f9b2e1994a
+---
+ tools/locked_region_code_injection/Android.mk | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/tools/locked_region_code_injection/Android.mk b/tools/locked_region_code_injection/Android.mk
+index bb5f4d6..3f65151 100644
+--- a/tools/locked_region_code_injection/Android.mk
++++ b/tools/locked_region_code_injection/Android.mk
+@@ -6,10 +6,10 @@ LOCAL_JAR_MANIFEST := manifest.txt
+ LOCAL_MODULE := lockedregioncodeinjection
+ LOCAL_SRC_FILES := $(call all-java-files-under,src)
+ LOCAL_STATIC_JAVA_LIBRARIES := \
+-    asm-6.0_BETA \
+-    asm-commons-6.0_BETA \
+-    asm-tree-6.0_BETA \
+-    asm-analysis-6.0_BETA \
++    asm-6.0 \
++    asm-commons-6.0 \
++    asm-tree-6.0 \
++    asm-analysis-6.0 \
+     guava-21.0 \
+ 
+ include $(BUILD_HOST_JAVA_LIBRARY)
+-- 
+2.7.4
+

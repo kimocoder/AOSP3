@@ -1,0 +1,34 @@
+From 3d5811d3ce10d86636b4e3045fc71f4d52025a3e Mon Sep 17 00:00:00 2001
+From: Andreas Gampe <agampe@google.com>
+Date: Thu, 21 Sep 2017 10:55:59 -0700
+Subject: [PATCH 0442/1018] Binder: Update to new ScopedLocalRef
+
+Follow-up to commit 625e0007ac07c5aefb4b3d486575ab916116c129 and
+commit fac8cb2405999d18aefd75387a5bbdb0c6160e7f.
+
+(cherry picked from commit 8571ec370da1b629aa8eb7267f139f1610627857)
+
+Bug: 64689630
+Test: m
+Merged-In: I119cf83a5a54c15973ed3701ee448a9590bb404d
+Change-Id: I119cf83a5a54c15973ed3701ee448a9590bb404d
+---
+ core/jni/android_util_Binder.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/core/jni/android_util_Binder.cpp b/core/jni/android_util_Binder.cpp
+index ee5d4ac..7908c9d 100644
+--- a/core/jni/android_util_Binder.cpp
++++ b/core/jni/android_util_Binder.cpp
+@@ -238,7 +238,7 @@ static void report_exception(JNIEnv* env, jthrowable excep, const char* msg)
+     env->ExceptionClear();
+ 
+     ScopedLocalRef<jstring> tagstr(env, env->NewStringUTF(LOG_TAG));
+-    ScopedLocalRef<jstring> msgstr;
++    ScopedLocalRef<jstring> msgstr(env);
+     if (tagstr != nullptr) {
+         msgstr.reset(env->NewStringUTF(msg));
+     }
+-- 
+2.7.4
+

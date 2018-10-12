@@ -1,0 +1,176 @@
+From f73d252c8f51936eec49313f4cc26f1da7727b6c Mon Sep 17 00:00:00 2001
+From: Nathan Harold <nharold@google.com>
+Date: Wed, 17 Jan 2018 01:00:20 -0800
+Subject: [PATCH 0856/1018] IpSec - API Tweak for removeTransportModeTransform
+
+Because IpSecTransforms are now unidirectional,
+and because the only mechanism for removing Transforms
+removes it from both directions, the API can no longer
+use the Transform parameter to meaningfully validate
+that the caller had applied a transform. Since that
+functionality was as-yet unimplemented and is now
+infeasible, the transform parameter is removed.
+
+Bug: 72079356
+Test: cts - IpSecManagerTest; runtest frameworks-net
+Change-Id: If19b0d34bdc6daf31a40d6d62bff326dcbca08c0
+---
+ api/current.txt                                    |  6 ++---
+ core/java/android/net/IIpSecService.aidl           |  2 +-
+ core/java/android/net/IpSecManager.java            | 30 +++++++++-------------
+ .../core/java/com/android/server/IpSecService.java |  4 +--
+ .../server/IpSecServiceParameterizedTest.java      |  2 +-
+ .../java/com/android/server/IpSecServiceTest.java  |  2 +-
+ 6 files changed, 20 insertions(+), 26 deletions(-)
+
+diff --git a/api/current.txt b/api/current.txt
+index 50e93b8..a2ccd4d 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -25788,9 +25788,9 @@ package android.net {
+     method public void applyTransportModeTransform(java.io.FileDescriptor, int, android.net.IpSecTransform) throws java.io.IOException;
+     method public android.net.IpSecManager.UdpEncapsulationSocket openUdpEncapsulationSocket(int) throws java.io.IOException, android.net.IpSecManager.ResourceUnavailableException;
+     method public android.net.IpSecManager.UdpEncapsulationSocket openUdpEncapsulationSocket() throws java.io.IOException, android.net.IpSecManager.ResourceUnavailableException;
+-    method public void removeTransportModeTransforms(java.net.Socket, android.net.IpSecTransform) throws java.io.IOException;
+-    method public void removeTransportModeTransforms(java.net.DatagramSocket, android.net.IpSecTransform) throws java.io.IOException;
+-    method public void removeTransportModeTransforms(java.io.FileDescriptor, android.net.IpSecTransform) throws java.io.IOException;
++    method public void removeTransportModeTransforms(java.net.Socket) throws java.io.IOException;
++    method public void removeTransportModeTransforms(java.net.DatagramSocket) throws java.io.IOException;
++    method public void removeTransportModeTransforms(java.io.FileDescriptor) throws java.io.IOException;
+     field public static final int DIRECTION_IN = 0; // 0x0
+     field public static final int DIRECTION_OUT = 1; // 0x1
+   }
+diff --git a/core/java/android/net/IIpSecService.aidl b/core/java/android/net/IIpSecService.aidl
+index 3fe531f..790c80b 100644
+--- a/core/java/android/net/IIpSecService.aidl
++++ b/core/java/android/net/IIpSecService.aidl
+@@ -45,5 +45,5 @@ interface IIpSecService
+ 
+     void applyTransportModeTransform(in ParcelFileDescriptor socket, int direction, int transformId);
+ 
+-    void removeTransportModeTransforms(in ParcelFileDescriptor socket, int transformId);
++    void removeTransportModeTransforms(in ParcelFileDescriptor socket);
+ }
+diff --git a/core/java/android/net/IpSecManager.java b/core/java/android/net/IpSecManager.java
+index 2202df3..2cda58c 100644
+--- a/core/java/android/net/IpSecManager.java
++++ b/core/java/android/net/IpSecManager.java
+@@ -405,62 +405,56 @@ public final class IpSecManager {
+     /**
+      * Remove an IPsec transform from a stream socket.
+      *
+-     * <p>Once removed, traffic on the socket will not be encrypted. This operation will succeed
+-     * regardless of the state of the transform. Removing a transform from a socket allows the
+-     * socket to be reused for communication in the clear.
++     * <p>Once removed, traffic on the socket will not be encrypted. Removing transforms from a
++     * socket allows the socket to be reused for communication in the clear.
+      *
+      * <p>If an {@code IpSecTransform} object applied to this socket was deallocated by calling
+      * {@link IpSecTransform#close()}, then communication on the socket will fail until this method
+      * is called.
+      *
+      * @param socket a socket that previously had a transform applied to it
+-     * @param transform the IPsec Transform that was previously applied to the given socket
+      * @throws IOException indicating that the transform could not be removed from the socket
+      */
+-    public void removeTransportModeTransforms(Socket socket, IpSecTransform transform)
++    public void removeTransportModeTransforms(Socket socket)
+             throws IOException {
+-        removeTransportModeTransforms(socket.getFileDescriptor$(), transform);
++        removeTransportModeTransforms(socket.getFileDescriptor$());
+     }
+ 
+     /**
+      * Remove an IPsec transform from a datagram socket.
+      *
+-     * <p>Once removed, traffic on the socket will not be encrypted. This operation will succeed
+-     * regardless of the state of the transform. Removing a transform from a socket allows the
+-     * socket to be reused for communication in the clear.
++     * <p>Once removed, traffic on the socket will not be encrypted. Removing transforms from a
++     * socket allows the socket to be reused for communication in the clear.
+      *
+      * <p>If an {@code IpSecTransform} object applied to this socket was deallocated by calling
+      * {@link IpSecTransform#close()}, then communication on the socket will fail until this method
+      * is called.
+      *
+      * @param socket a socket that previously had a transform applied to it
+-     * @param transform the IPsec Transform that was previously applied to the given socket
+      * @throws IOException indicating that the transform could not be removed from the socket
+      */
+-    public void removeTransportModeTransforms(DatagramSocket socket, IpSecTransform transform)
++    public void removeTransportModeTransforms(DatagramSocket socket)
+             throws IOException {
+-        removeTransportModeTransforms(socket.getFileDescriptor$(), transform);
++        removeTransportModeTransforms(socket.getFileDescriptor$());
+     }
+ 
+     /**
+      * Remove an IPsec transform from a socket.
+      *
+-     * <p>Once removed, traffic on the socket will not be encrypted. This operation will succeed
+-     * regardless of the state of the transform. Removing a transform from a socket allows the
+-     * socket to be reused for communication in the clear.
++     * <p>Once removed, traffic on the socket will not be encrypted. Removing transforms from a
++     * socket allows the socket to be reused for communication in the clear.
+      *
+      * <p>If an {@code IpSecTransform} object applied to this socket was deallocated by calling
+      * {@link IpSecTransform#close()}, then communication on the socket will fail until this method
+      * is called.
+      *
+      * @param socket a socket that previously had a transform applied to it
+-     * @param transform the IPsec Transform that was previously applied to the given socket
+      * @throws IOException indicating that the transform could not be removed from the socket
+      */
+-    public void removeTransportModeTransforms(FileDescriptor socket, IpSecTransform transform)
++    public void removeTransportModeTransforms(FileDescriptor socket)
+             throws IOException {
+         try (ParcelFileDescriptor pfd = ParcelFileDescriptor.dup(socket)) {
+-            mService.removeTransportModeTransforms(pfd, transform.getResourceId());
++            mService.removeTransportModeTransforms(pfd);
+         } catch (RemoteException e) {
+             throw e.rethrowFromSystemServer();
+         }
+diff --git a/services/core/java/com/android/server/IpSecService.java b/services/core/java/com/android/server/IpSecService.java
+index 9d228c3..46a35ec 100644
+--- a/services/core/java/com/android/server/IpSecService.java
++++ b/services/core/java/com/android/server/IpSecService.java
+@@ -1235,8 +1235,8 @@ public class IpSecService extends IIpSecService.Stub {
+      * reserved for future improved input validation.
+      */
+     @Override
+-    public synchronized void removeTransportModeTransforms(
+-            ParcelFileDescriptor socket, int resourceId) throws RemoteException {
++    public synchronized void removeTransportModeTransforms(ParcelFileDescriptor socket)
++            throws RemoteException {
+         try {
+             mSrvConfig
+                     .getNetdInstance()
+diff --git a/tests/net/java/com/android/server/IpSecServiceParameterizedTest.java b/tests/net/java/com/android/server/IpSecServiceParameterizedTest.java
+index 1ddab5b..4fbb228 100644
+--- a/tests/net/java/com/android/server/IpSecServiceParameterizedTest.java
++++ b/tests/net/java/com/android/server/IpSecServiceParameterizedTest.java
+@@ -353,7 +353,7 @@ public class IpSecServiceParameterizedTest {
+     @Test
+     public void testRemoveTransportModeTransform() throws Exception {
+         ParcelFileDescriptor pfd = ParcelFileDescriptor.fromSocket(new Socket());
+-        mIpSecService.removeTransportModeTransforms(pfd, 1);
++        mIpSecService.removeTransportModeTransforms(pfd);
+ 
+         verify(mMockNetd).ipSecRemoveTransportModeTransform(pfd.getFileDescriptor());
+     }
+diff --git a/tests/net/java/com/android/server/IpSecServiceTest.java b/tests/net/java/com/android/server/IpSecServiceTest.java
+index b2a27e8..3eba881 100644
+--- a/tests/net/java/com/android/server/IpSecServiceTest.java
++++ b/tests/net/java/com/android/server/IpSecServiceTest.java
+@@ -423,7 +423,7 @@ public class IpSecServiceTest {
+     @Test
+     public void testRemoveTransportModeTransform() throws Exception {
+         ParcelFileDescriptor pfd = ParcelFileDescriptor.fromSocket(new Socket());
+-        mIpSecService.removeTransportModeTransforms(pfd, 1);
++        mIpSecService.removeTransportModeTransforms(pfd);
+ 
+         verify(mMockNetd).ipSecRemoveTransportModeTransform(pfd.getFileDescriptor());
+     }
+-- 
+2.7.4
+

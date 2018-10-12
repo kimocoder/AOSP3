@@ -1,0 +1,27 @@
+From ae40f23c3ffa8a1ac9dc14132d02828409c37c1a Mon Sep 17 00:00:00 2001
+From: Shawn <wahi.shawn@gmail.com>
+Date: Wed, 11 Oct 2017 22:55:43 -0400
+Subject: [PATCH 0364/1018] DO NOT MERGE Update demo mode time to 8:00 for
+ Android 8.0
+
+Change-Id: I6162889c3859d007629226be2a47a6276807aec0
+---
+ packages/SystemUI/src/com/android/systemui/tuner/DemoModeFragment.java | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/tuner/DemoModeFragment.java b/packages/SystemUI/src/com/android/systemui/tuner/DemoModeFragment.java
+index 7c98e13..2082daf 100644
+--- a/packages/SystemUI/src/com/android/systemui/tuner/DemoModeFragment.java
++++ b/packages/SystemUI/src/com/android/systemui/tuner/DemoModeFragment.java
+@@ -154,7 +154,7 @@ public class DemoModeFragment extends PreferenceFragment implements OnPreference
+         getContext().sendBroadcast(intent);
+ 
+         intent.putExtra(DemoMode.EXTRA_COMMAND, DemoMode.COMMAND_CLOCK);
+-        intent.putExtra("hhmm", "0700");
++        intent.putExtra("hhmm", "0800");
+         getContext().sendBroadcast(intent);
+ 
+         intent.putExtra(DemoMode.EXTRA_COMMAND, DemoMode.COMMAND_NETWORK);
+-- 
+2.7.4
+

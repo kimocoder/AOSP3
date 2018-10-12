@@ -1,0 +1,47 @@
+From 9ee042efa8669765f8dff64aa69ade1f6630186e Mon Sep 17 00:00:00 2001
+From: Peng Xu <pengxu@google.com>
+Date: Wed, 5 Jul 2017 15:21:12 -0700
+Subject: [PATCH 0281/1018] Update Java doc of
+ SensorManager.createDirectChannel
+
+Java doc was left out when addressing API reviewer comments.
+This CL fix the discrepancy between the actual logic and java doc.
+
+Bug: 36550285
+Test: compiles
+Change-Id: I6406892ecdcc5d02f11966fa3fb0b81ed8d3b285
+Merged-In: I6406892ecdcc5d02f11966fa3fb0b81ed8d3b285
+---
+ core/java/android/hardware/SensorManager.java | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/core/java/android/hardware/SensorManager.java b/core/java/android/hardware/SensorManager.java
+index 4bc62b1..e1cd451 100644
+--- a/core/java/android/hardware/SensorManager.java
++++ b/core/java/android/hardware/SensorManager.java
+@@ -894,8 +894,9 @@ public abstract class SensorManager {
+      * to free up resource in sensor system associated with the direct channel.
+      *
+      * @param mem A {@link android.os.MemoryFile} shared memory object.
+-     * @return A {@link android.hardware.SensorDirectChannel} object if successful, null otherwise.
++     * @return A {@link android.hardware.SensorDirectChannel} object.
+      * @throws NullPointerException when mem is null.
++     * @throws UncheckedIOException if not able to create channel.
+      * @see SensorDirectChannel#close()
+      * @see #configureDirectChannel(SensorDirectChannel, Sensor, int)
+      */
+@@ -916,9 +917,9 @@ public abstract class SensorManager {
+      * to free up resource in sensor system associated with the direct channel.
+      *
+      * @param mem A {@link android.hardware.HardwareBuffer} shared memory object.
+-     * @return A {@link android.hardware.SensorDirectChannel} object if successful,
+-     *         null otherwise.
++     * @return A {@link android.hardware.SensorDirectChannel} object.
+      * @throws NullPointerException when mem is null.
++     * @throws UncheckedIOException if not able to create channel.
+      * @see SensorDirectChannel#close()
+      * @see #configureDirectChannel(SensorDirectChannel, Sensor, int)
+      */
+-- 
+2.7.4
+

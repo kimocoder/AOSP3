@@ -1,0 +1,52 @@
+From 5185d71470edb287e5b6288411ccfc8fa0a41da2 Mon Sep 17 00:00:00 2001
+From: weijuncheng <weijuncheng@xiaomi.com>
+Date: Fri, 26 Jan 2018 13:05:40 +0800
+Subject: [PATCH 0957/1018] Add DENSITY_440
+
+Add 440dpi as a supported screen density
+
+Bug: 72424600
+
+Test: run android.dpi.cts.ConfigurationTest#testScreenConfiguration and android.app.cts.ActivityManagerMemoryClassTest#testGetMemoryClass
+
+Change-Id: I0dbf998ae02515a97f0d5668eeedc7098da4cca4
+Signed-off-by: weijuncheng <weijuncheng@xiaomi.com>
+---
+ api/current.txt                            | 1 +
+ core/java/android/util/DisplayMetrics.java | 8 ++++++++
+ 2 files changed, 9 insertions(+)
+
+diff --git a/api/current.txt b/api/current.txt
+index fba245d..87fe964 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -44022,6 +44022,7 @@ package android.util {
+     field public static final int DENSITY_360 = 360; // 0x168
+     field public static final int DENSITY_400 = 400; // 0x190
+     field public static final int DENSITY_420 = 420; // 0x1a4
++    field public static final int DENSITY_440 = 440; // 0x1b8
+     field public static final int DENSITY_560 = 560; // 0x230
+     field public static final int DENSITY_DEFAULT = 160; // 0xa0
+     field public static final int DENSITY_DEVICE_STABLE;
+diff --git a/core/java/android/util/DisplayMetrics.java b/core/java/android/util/DisplayMetrics.java
+index b7099b6..13de172 100644
+--- a/core/java/android/util/DisplayMetrics.java
++++ b/core/java/android/util/DisplayMetrics.java
+@@ -120,6 +120,14 @@ public class DisplayMetrics {
+     public static final int DENSITY_420 = 420;
+ 
+     /**
++     * Intermediate density for screens that sit somewhere between
++     * {@link #DENSITY_XHIGH} (320 dpi) and {@link #DENSITY_XXHIGH} (480 dpi).
++     * This is not a density that applications should target, instead relying
++     * on the system to scale their {@link #DENSITY_XXHIGH} assets for them.
++     */
++    public static final int DENSITY_440 = 440;
++
++    /**
+      * Standard quantized DPI for extra-extra-high-density screens.
+      */
+     public static final int DENSITY_XXHIGH = 480;
+-- 
+2.7.4
+

@@ -1,0 +1,50 @@
+From 53e4ae92c759beab8d42bb9f462905d64a1411dc Mon Sep 17 00:00:00 2001
+From: "Philip P. Moltmann" <moltmann@google.com>
+Date: Tue, 19 Dec 2017 13:20:22 -0800
+Subject: [PATCH 0740/1018] Don't include mockito in frameworks-base-testutils
+
+So that each test can pick if they want mockito-inline or not.
+
+Test: m -j checkbuild
+Change-Id: I1ac02acebbe5cd01f3032a10932a1c612d8d3a4d
+Merged-In: I1ac02acebbe5cd01f3032a10932a1c612d8d3a4d
+---
+ core/tests/packagemanagertests/Android.mk | 3 ++-
+ tests/utils/testutils/Android.mk          | 7 ++++---
+ 2 files changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/core/tests/packagemanagertests/Android.mk b/core/tests/packagemanagertests/Android.mk
+index c1e8c98..5bfde78 100644
+--- a/core/tests/packagemanagertests/Android.mk
++++ b/core/tests/packagemanagertests/Android.mk
+@@ -10,7 +10,8 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_STATIC_JAVA_LIBRARIES := \
+     android-support-test \
+-    frameworks-base-testutils
++    frameworks-base-testutils \
++    mockito-target-minus-junit4
+ 
+ LOCAL_JAVA_LIBRARIES := android.test.runner
+ LOCAL_PACKAGE_NAME := FrameworksCorePackageManagerTests
+diff --git a/tests/utils/testutils/Android.mk b/tests/utils/testutils/Android.mk
+index 43d1e37..700b7cb 100644
+--- a/tests/utils/testutils/Android.mk
++++ b/tests/utils/testutils/Android.mk
+@@ -25,9 +25,10 @@ LOCAL_SRC_FILES := $(call all-java-files-under,java)
+ 
+ LOCAL_STATIC_JAVA_LIBRARIES := \
+     android-support-test \
+-    legacy-android-test \
+-    mockito-target-minus-junit4
++    legacy-android-test
+ 
+-LOCAL_JAVA_LIBRARIES := android.test.runner
++LOCAL_JAVA_LIBRARIES := \
++    android.test.runner \
++    mockito-target-minus-junit4
+ 
+ include $(BUILD_STATIC_JAVA_LIBRARY)
+-- 
+2.7.4
+

@@ -1,0 +1,99 @@
+From 7e37d48b0a58aa5414c59c4c3a9c1a455932de90 Mon Sep 17 00:00:00 2001
+From: "Philip P. Moltmann" <moltmann@google.com>
+Date: Mon, 17 Jul 2017 12:41:53 -0700
+Subject: [PATCH 0592/1018] Make SharedPreferences check with higher precision
+
+When two processes modify shared preferences we use the timestamp to
+figure out if the file was changes underneath. Do this with the highest
+precision available (instead of sec) as before.
+
+It would be possible to make the check more reliable by writing a unique
+id to the shared pref file, but this would make this check much more
+expensive in the common case that nothing changed. Considering that this
+has not been a problem and we don't officially give any guarantee for
+this sounds like a good middle-ground.
+
+(cherry picked from commit ffe74357aec5330098795000e131e8d581b8b274)
+
+Merged-In: I04c96b6a946618d5599c26410c88d7cd654d31fb
+Change-Id: I04c96b6a946618d5599c26410c88d7cd654d31fb
+Test: SharedPreferencesTest
+Fixes: 62949739
+---
+ core/java/android/app/SharedPreferencesImpl.java | 17 +++++++++--------
+ 1 file changed, 9 insertions(+), 8 deletions(-)
+
+diff --git a/core/java/android/app/SharedPreferencesImpl.java b/core/java/android/app/SharedPreferencesImpl.java
+index 063ad24..aab7d77 100644
+--- a/core/java/android/app/SharedPreferencesImpl.java
++++ b/core/java/android/app/SharedPreferencesImpl.java
+@@ -23,16 +23,19 @@ import android.os.Looper;
+ import android.system.ErrnoException;
+ import android.system.Os;
+ import android.system.StructStat;
++import android.system.StructTimespec;
+ import android.util.Log;
+ 
+-import com.google.android.collect.Maps;
+-
+ import com.android.internal.annotations.GuardedBy;
+ import com.android.internal.util.ExponentiallyBucketedHistogram;
+ import com.android.internal.util.XmlUtils;
+ 
+ import dalvik.system.BlockGuard;
+ 
++import libcore.io.IoUtils;
++
++import com.google.android.collect.Maps;
++
+ import org.xmlpull.v1.XmlPullParserException;
+ 
+ import java.io.BufferedInputStream;
+@@ -50,8 +53,6 @@ import java.util.Set;
+ import java.util.WeakHashMap;
+ import java.util.concurrent.CountDownLatch;
+ 
+-import libcore.io.IoUtils;
+-
+ final class SharedPreferencesImpl implements SharedPreferences {
+     private static final String TAG = "SharedPreferencesImpl";
+     private static final boolean DEBUG = false;
+@@ -80,7 +81,7 @@ final class SharedPreferencesImpl implements SharedPreferences {
+     private boolean mLoaded = false;
+ 
+     @GuardedBy("mLock")
+-    private long mStatTimestamp;
++    private StructTimespec mStatTimestamp;
+ 
+     @GuardedBy("mLock")
+     private long mStatSize;
+@@ -162,7 +163,7 @@ final class SharedPreferencesImpl implements SharedPreferences {
+             mLoaded = true;
+             if (map != null) {
+                 mMap = map;
+-                mStatTimestamp = stat.st_mtime;
++                mStatTimestamp = stat.st_mtim;
+                 mStatSize = stat.st_size;
+             } else {
+                 mMap = new HashMap<>();
+@@ -209,7 +210,7 @@ final class SharedPreferencesImpl implements SharedPreferences {
+         }
+ 
+         synchronized (mLock) {
+-            return mStatTimestamp != stat.st_mtime || mStatSize != stat.st_size;
++            return !stat.st_mtim.equals(mStatTimestamp) || mStatSize != stat.st_size;
+         }
+     }
+ 
+@@ -744,7 +745,7 @@ final class SharedPreferencesImpl implements SharedPreferences {
+             try {
+                 final StructStat stat = Os.stat(mFile.getPath());
+                 synchronized (mLock) {
+-                    mStatTimestamp = stat.st_mtime;
++                    mStatTimestamp = stat.st_mtim;
+                     mStatSize = stat.st_size;
+                 }
+             } catch (ErrnoException e) {
+-- 
+2.7.4
+

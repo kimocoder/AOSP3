@@ -1,0 +1,82 @@
+From 2433baf25153c55ad5adfd2645636c2260098950 Mon Sep 17 00:00:00 2001
+From: Arthur Hsu <arthurhsu@google.com>
+Date: Thu, 11 Jan 2018 11:05:11 -0800
+Subject: [PATCH 0874/1018] Add config_supportBluetoothPersistedState.
+
+Add a config to indicate whether a device supports Bluetooth persisted
+state and defaulted to true. In ARC++, Bluetooth adapter state can be
+out-of-sync from its container if the user changes it before the
+container being available.
+
+When set to false, this config prevents Android to auto start the
+Bluetooth. ARC++ will set this to false and sync Bluetooth state later
+with Android.
+
+Related CL is ag/931281
+
+Bug: 62413625, 69965109
+Test: On sailfish, Bluetooth on/off correctly and state persisted across reboot
+Change-Id: Ie298929eb6b882108a12e8b95f61e3c9f8eb63ea
+---
+ core/res/res/values/config.xml                                 |  2 ++
+ core/res/res/values/symbols.xml                                |  2 ++
+ .../core/java/com/android/server/BluetoothManagerService.java  | 10 ++++++++++
+ 3 files changed, 14 insertions(+)
+
+diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
+index e18265b..0c2824b 100644
+--- a/core/res/res/values/config.xml
++++ b/core/res/res/values/config.xml
+@@ -3104,4 +3104,6 @@
+     <!-- Decide whether to display 'No service' on status bar instead of 'Emergency calls only'
+          when SIM is unready. -->
+     <bool name="config_display_no_service_when_sim_unready">false</bool>
++
++    <bool name="config_supportBluetoothPersistedState">true</bool>
+ </resources>
+diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
+index f1070de..ac93361 100644
+--- a/core/res/res/values/symbols.xml
++++ b/core/res/res/values/symbols.xml
+@@ -3082,4 +3082,6 @@
+   <java-symbol type="integer" name="config_stableDeviceDisplayWidth" />
+   <java-symbol type="integer" name="config_stableDeviceDisplayHeight" />
+   <java-symbol type="bool" name="config_display_no_service_when_sim_unready" />
++
++  <java-symbol type="bool" name="config_supportBluetoothPersistedState" />
+ </resources>
+diff --git a/services/core/java/com/android/server/BluetoothManagerService.java b/services/core/java/com/android/server/BluetoothManagerService.java
+index 337406d..2077790 100644
+--- a/services/core/java/com/android/server/BluetoothManagerService.java
++++ b/services/core/java/com/android/server/BluetoothManagerService.java
+@@ -439,10 +439,17 @@ class BluetoothManagerService extends IBluetoothManager.Stub {
+                 Settings.Global.AIRPLANE_MODE_ON, 0) == 1;
+     }
+ 
++    private boolean supportBluetoothPersistedState() {
++        return mContext.getResources().getBoolean(R.bool.config_supportBluetoothPersistedState);
++    }
++
+     /**
+      *  Returns true if the Bluetooth saved state is "on"
+      */
+     private boolean isBluetoothPersistedStateOn() {
++        if (!supportBluetoothPersistedState()) {
++            return false;
++        }
+         int state = Settings.Global.getInt(mContentResolver, Settings.Global.BLUETOOTH_ON, -1);
+         if (DBG) {
+             Slog.d(TAG, "Bluetooth persisted state: " + state);
+@@ -454,6 +461,9 @@ class BluetoothManagerService extends IBluetoothManager.Stub {
+      *  Returns true if the Bluetooth saved state is BLUETOOTH_ON_BLUETOOTH
+      */
+     private boolean isBluetoothPersistedStateOnBluetooth() {
++        if (!supportBluetoothPersistedState()) {
++            return false;
++        }
+         return Settings.Global.getInt(mContentResolver, Settings.Global.BLUETOOTH_ON,
+                 BLUETOOTH_ON_BLUETOOTH) == BLUETOOTH_ON_BLUETOOTH;
+     }
+-- 
+2.7.4
+

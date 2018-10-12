@@ -1,0 +1,50 @@
+From b40ec900e260a08f6bd624e05c0861a5b0b52cb8 Mon Sep 17 00:00:00 2001
+From: Chih-Hung Hsieh <chh@google.com>
+Date: Tue, 5 Dec 2017 09:56:46 -0800
+Subject: [PATCH 0653/1018] Use -Werror in frameworks/base/tests/backup
+
+* Ommit unused parameter names.
+
+Bug: 66996870
+Test: build with WITH_TIDY=1
+Change-Id: Ie073fd911480960673b24d5b4d84b4f8dd0d0302
+---
+ tests/backup/Android.mk             | 4 ++--
+ tests/backup/backup_helper_test.cpp | 2 +-
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/tests/backup/Android.mk b/tests/backup/Android.mk
+index 88794c2..202a699 100644
+--- a/tests/backup/Android.mk
++++ b/tests/backup/Android.mk
+@@ -20,7 +20,8 @@ include $(CLEAR_VARS)
+ 
+ LOCAL_SRC_FILES := \
+     backup_helper_test.cpp
+- 
++
++LOCAL_CFLAGS := -Wall -Werror
+ LOCAL_MODULE_TAGS := optional
+ LOCAL_MODULE := backup_helper_test
+ LOCAL_MODULE_PATH := $(TARGET_OUT_DATA_APPS)
+@@ -43,4 +44,3 @@ LOCAL_PACKAGE_NAME := BackupTest
+ LOCAL_PROGUARD_ENABLED := disabled
+ 
+ include $(BUILD_PACKAGE)
+-    
+diff --git a/tests/backup/backup_helper_test.cpp b/tests/backup/backup_helper_test.cpp
+index b5f6ff5..457dcc4 100644
+--- a/tests/backup/backup_helper_test.cpp
++++ b/tests/backup/backup_helper_test.cpp
+@@ -118,7 +118,7 @@ main(int argc, const char** argv)
+ 
+ #else
+ int
+-main(int argc, char** argv)
++main(int, char**)
+ {
+     printf ("test_backup_helper built without the tests\n");
+     return 0;
+-- 
+2.7.4
+

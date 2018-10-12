@@ -1,0 +1,36 @@
+From 33020015243c6977de3027445ec48f61251eed55 Mon Sep 17 00:00:00 2001
+From: Fyodor Kupolov <fkupolov@google.com>
+Date: Thu, 12 Oct 2017 11:22:57 -0700
+Subject: [PATCH 0377/1018] Use calling user ID when calling isDeviceLocked
+
+If isDeviceLocked is called with clearCallingIdentity,
+original userId should be explicitly passed
+
+Bug: 67621847
+Test: Manual
+Change-Id: I2bcb92572898811cc96bda1149ef806e6239e929
+---
+ services/core/java/com/android/server/clipboard/ClipboardService.java | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/services/core/java/com/android/server/clipboard/ClipboardService.java b/services/core/java/com/android/server/clipboard/ClipboardService.java
+index e6228d4..0c9d70a 100644
+--- a/services/core/java/com/android/server/clipboard/ClipboardService.java
++++ b/services/core/java/com/android/server/clipboard/ClipboardService.java
+@@ -435,11 +435,12 @@ public class ClipboardService extends SystemService {
+     }
+ 
+     private boolean isDeviceLocked() {
++        int callingUserId = UserHandle.getCallingUserId();
+         final long token = Binder.clearCallingIdentity();
+         try {
+             final KeyguardManager keyguardManager = getContext().getSystemService(
+                     KeyguardManager.class);
+-            return keyguardManager != null && keyguardManager.isDeviceLocked();
++            return keyguardManager != null && keyguardManager.isDeviceLocked(callingUserId);
+         } finally {
+             Binder.restoreCallingIdentity(token);
+         }
+-- 
+2.7.4
+

@@ -1,0 +1,41 @@
+From 8dde5e1ce093bfdbeee523b4f94a93b6598e5b6f Mon Sep 17 00:00:00 2001
+From: Jakub Pawlowski <jpawlowski@google.com>
+Date: Thu, 14 Sep 2017 11:54:59 -0700
+Subject: [PATCH 0264/1018] Fix included service parsing (3/3)
+
+Bug: 65637368
+Test: sl4a GattIncludedServiceTest
+Change-Id: Idb967df9d5064b0532db7f5c250f677d1dbbc54c
+---
+ core/java/android/bluetooth/BluetoothGatt.java | 6 ++----
+ 1 file changed, 2 insertions(+), 4 deletions(-)
+
+diff --git a/core/java/android/bluetooth/BluetoothGatt.java b/core/java/android/bluetooth/BluetoothGatt.java
+index 75f3f62..a2af342 100644
+--- a/core/java/android/bluetooth/BluetoothGatt.java
++++ b/core/java/android/bluetooth/BluetoothGatt.java
+@@ -311,8 +311,7 @@ public final class BluetoothGatt implements BluetoothProfile {
+ 
+                         for (BluetoothGattService brokenRef : includedServices) {
+                             BluetoothGattService includedService = getService(mDevice,
+-                                    brokenRef.getUuid(), brokenRef.getInstanceId(),
+-                                    brokenRef.getType());
++                                    brokenRef.getUuid(), brokenRef.getInstanceId());
+                             if (includedService != null) {
+                                 fixedService.addIncludedService(includedService);
+                             } else {
+@@ -714,10 +713,9 @@ public final class BluetoothGatt implements BluetoothProfile {
+      * @hide
+      */
+     /*package*/ BluetoothGattService getService(BluetoothDevice device, UUID uuid,
+-            int instanceId, int type) {
++            int instanceId) {
+         for (BluetoothGattService svc : mServices) {
+             if (svc.getDevice().equals(device)
+-                    && svc.getType() == type
+                     && svc.getInstanceId() == instanceId
+                     && svc.getUuid().equals(uuid)) {
+                 return svc;
+-- 
+2.7.4
+

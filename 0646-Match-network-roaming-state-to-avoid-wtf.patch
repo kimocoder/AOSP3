@@ -1,0 +1,32 @@
+From 62262160ada492a6b17e5f223492a781d13d3a8f Mon Sep 17 00:00:00 2001
+From: Jeff Sharkey <jsharkey@android.com>
+Date: Mon, 4 Dec 2017 15:52:01 -0700
+Subject: [PATCH 0646/1018] Match network roaming state to avoid wtf().
+
+Test: sure
+Bug: 70174865
+Change-Id: I02faef05e3fb918c3c023fb2fdd1886d45cc8c71
+Exempt-From-Owner-Approval: P0 bug
+---
+ services/core/java/com/android/server/ConnectivityService.java | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/services/core/java/com/android/server/ConnectivityService.java b/services/core/java/com/android/server/ConnectivityService.java
+index ce19a1c..e168dd8 100644
+--- a/services/core/java/com/android/server/ConnectivityService.java
++++ b/services/core/java/com/android/server/ConnectivityService.java
+@@ -951,7 +951,10 @@ public class ConnectivityService extends IConnectivityManager.Stub
+                         getNetworkTypeName(networkType), "");
+                 info.setDetailedState(NetworkInfo.DetailedState.DISCONNECTED, null, null);
+                 info.setIsAvailable(true);
+-                state = new NetworkState(info, new LinkProperties(), new NetworkCapabilities(),
++                final NetworkCapabilities capabilities = new NetworkCapabilities();
++                capabilities.setCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING,
++                        !info.isRoaming());
++                state = new NetworkState(info, new LinkProperties(), capabilities,
+                         null, null, null);
+             }
+             filterNetworkStateForUid(state, uid, ignoreBlocked);
+-- 
+2.7.4
+

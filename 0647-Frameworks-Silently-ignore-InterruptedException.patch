@@ -1,0 +1,46 @@
+From c8d5fc857208b08b984a802277807e9195b2f9a7 Mon Sep 17 00:00:00 2001
+From: Andreas Gampe <agampe@google.com>
+Date: Mon, 4 Dec 2017 14:42:03 -0800
+Subject: [PATCH 0647/1018] Frameworks: Silently ignore InterruptedException
+
+Apps seem to rely on this undocumented behavior so that the
+threaded sync adapter doesn't crash an app. That's really
+bad on the app side, but we will have to live with it.
+
+Bug: 67986472
+Bug: 70122540
+Test: m
+Test: Device boots
+Test: m cts && cts-tradefed run commandAndExit cts-dev --module CtsContentTestCases -c android.content.cts.SharedPreferencesTest
+Change-Id: I1ee4dfba4ad29c4f66fa60d3c8f8a99900b3447a
+---
+ core/java/android/app/SharedPreferencesImpl.java | 13 +++++++++----
+ 1 file changed, 9 insertions(+), 4 deletions(-)
+
+diff --git a/core/java/android/app/SharedPreferencesImpl.java b/core/java/android/app/SharedPreferencesImpl.java
+index 389ae71..e245bb5 100644
+--- a/core/java/android/app/SharedPreferencesImpl.java
++++ b/core/java/android/app/SharedPreferencesImpl.java
+@@ -217,10 +217,15 @@ final class SharedPreferencesImpl implements SharedPreferences {
+     }
+ 
+     private @GuardedBy("mLock") Map<String, Object> getLoaded() {
+-        try {
+-            return mMap.get();
+-        } catch (InterruptedException | ExecutionException e) {
+-            throw new IllegalStateException(e);
++        // For backwards compatibility, we need to ignore any interrupts. b/70122540.
++        for (;;) {
++            try {
++                return mMap.get();
++            } catch (ExecutionException e) {
++                throw new IllegalStateException(e);
++            } catch (InterruptedException e) {
++                // Ignore and try again.
++            }
+         }
+     }
+     private @GuardedBy("mLock") Map<String, Object> getLoadedWithBlockGuard() {
+-- 
+2.7.4
+

@@ -1,0 +1,41 @@
+From df0673c953139275180b567e3431dbc6ffe25f91 Mon Sep 17 00:00:00 2001
+From: Andreas Gampe <agampe@google.com>
+Date: Mon, 20 Nov 2017 17:03:17 -0800
+Subject: [PATCH 0596/1018] PackageManager: Extend cmd interface feedback
+
+When running cmd package compile -a, print the progress, as this
+may be a long-running operation.
+
+Test: m
+Test: manual
+Merged-In: Ic5c8123f972656b722da882d6a19d555b8c60832
+Change-Id: Ic5c8123f972656b722da882d6a19d555b8c60832
+---
+ .../core/java/com/android/server/pm/PackageManagerShellCommand.java | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/services/core/java/com/android/server/pm/PackageManagerShellCommand.java b/services/core/java/com/android/server/pm/PackageManagerShellCommand.java
+index 10ceba4..0ec61df 100644
+--- a/services/core/java/com/android/server/pm/PackageManagerShellCommand.java
++++ b/services/core/java/com/android/server/pm/PackageManagerShellCommand.java
+@@ -476,11 +476,17 @@ class PackageManagerShellCommand extends ShellCommand {
+         }
+ 
+         List<String> failedPackages = new ArrayList<>();
++        int index = 0;
+         for (String packageName : packageNames) {
+             if (clearProfileData) {
+                 mInterface.clearApplicationProfileData(packageName);
+             }
+ 
++            if (allPackages) {
++                pw.println(++index + "/" + packageNames.size() + ": " + packageName);
++                pw.flush();
++            }
++
+             boolean result = secondaryDex
+                     ? mInterface.performDexOptSecondary(packageName,
+                             targetCompilerFilter, forceCompilation)
+-- 
+2.7.4
+

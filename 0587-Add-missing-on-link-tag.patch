@@ -1,0 +1,28 @@
+From 94ffde79b3c5d313e5436fa8a6b06e714d57c7d0 Mon Sep 17 00:00:00 2001
+From: Tyler Gunn <tgunn@google.com>
+Date: Fri, 17 Nov 2017 08:36:41 -0800
+Subject: [PATCH 0587/1018] Add missing } on @link tag.
+
+Test: Compiled code (this is a non-code change).
+Bug: 69439905
+Change-Id: I334ef7d74ac9802378b43a8f95979dcaf82c592f
+---
+ telecomm/java/android/telecom/RemoteConnection.java | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/telecomm/java/android/telecom/RemoteConnection.java b/telecomm/java/android/telecom/RemoteConnection.java
+index f30d7bd..05480dc 100644
+--- a/telecomm/java/android/telecom/RemoteConnection.java
++++ b/telecomm/java/android/telecom/RemoteConnection.java
+@@ -1065,7 +1065,7 @@ public final class RemoteConnection {
+      *
+      * @param state The audio state of this {@code RemoteConnection}.
+      * @hide
+-     * @deprecated Use {@link #setCallAudioState(CallAudioState) instead.
++     * @deprecated Use {@link #setCallAudioState(CallAudioState)} instead.
+      */
+     @SystemApi
+     @Deprecated
+-- 
+2.7.4
+

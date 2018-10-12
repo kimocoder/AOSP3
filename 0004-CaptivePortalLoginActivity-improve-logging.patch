@@ -1,0 +1,75 @@
+From 04d78601ab0bbf7deee9ef97526fd9d45587aec1 Mon Sep 17 00:00:00 2001
+From: Hugo Benichi <hugobenichi@google.com>
+Date: Wed, 19 Jul 2017 21:20:53 +0900
+Subject: [PATCH 0004/1018] CaptivePortalLoginActivity: improve logging
+
+- fix a type in onPageStarted
+- map ssl error codes to names in onReceivedSslError
+
+Bug: 62332137
+Test: build
+Change-Id: Ic789f54e06f539e47b60a67225b04b30cacded55
+---
+ .../CaptivePortalLoginActivity.java                  | 20 ++++++++++++++++++--
+ 1 file changed, 18 insertions(+), 2 deletions(-)
+
+diff --git a/packages/CaptivePortalLogin/src/com/android/captiveportallogin/CaptivePortalLoginActivity.java b/packages/CaptivePortalLogin/src/com/android/captiveportallogin/CaptivePortalLoginActivity.java
+index 5b3b984..4e6faf6 100644
+--- a/packages/CaptivePortalLogin/src/com/android/captiveportallogin/CaptivePortalLoginActivity.java
++++ b/packages/CaptivePortalLogin/src/com/android/captiveportallogin/CaptivePortalLoginActivity.java
+@@ -37,6 +37,7 @@ import android.provider.Settings;
+ import android.util.ArrayMap;
+ import android.util.Log;
+ import android.util.TypedValue;
++import android.util.SparseArray;
+ import android.view.Menu;
+ import android.view.MenuItem;
+ import android.view.View;
+@@ -44,6 +45,7 @@ import android.webkit.SslErrorHandler;
+ import android.webkit.WebChromeClient;
+ import android.webkit.WebSettings;
+ import android.webkit.WebView;
++import android.webkit.WebView;
+ import android.webkit.WebViewClient;
+ import android.widget.ProgressBar;
+ import android.widget.TextView;
+@@ -375,7 +377,7 @@ public class CaptivePortalLoginActivity extends Activity {
+                 return;
+             }
+             final URL url = makeURL(urlString);
+-            Log.d(TAG, "onPageSarted: " + sanitizeURL(url));
++            Log.d(TAG, "onPageStarted: " + sanitizeURL(url));
+             mHostname = host(url);
+             // For internally generated pages, leave URL bar listing prior URL as this is the URL
+             // the page refers to.
+@@ -426,7 +428,7 @@ public class CaptivePortalLoginActivity extends Activity {
+             final URL url = makeURL(error.getUrl());
+             final String host = host(url);
+             Log.d(TAG, String.format("SSL error: %s, url: %s, certificate: %s",
+-                    error.getPrimaryError(), sanitizeURL(url), error.getCertificate()));
++                    sslErrorName(error), sanitizeURL(url), error.getCertificate()));
+             if (url == null || !Objects.equals(host, mHostname)) {
+                 // Ignore ssl errors for resources coming from a different hostname than the page
+                 // that we are currently loading, and only cancel the request.
+@@ -539,4 +541,18 @@ public class CaptivePortalLoginActivity extends Activity {
+     private void logMetricsEvent(int event) {
+         MetricsLogger.action(this, event, getPackageName());
+     }
++
++    private static final SparseArray<String> SSL_ERRORS = new SparseArray<>();
++    static {
++        SSL_ERRORS.put(SslError.SSL_NOTYETVALID,  "SSL_NOTYETVALID");
++        SSL_ERRORS.put(SslError.SSL_EXPIRED,      "SSL_EXPIRED");
++        SSL_ERRORS.put(SslError.SSL_IDMISMATCH,   "SSL_IDMISMATCH");
++        SSL_ERRORS.put(SslError.SSL_UNTRUSTED,    "SSL_UNTRUSTED");
++        SSL_ERRORS.put(SslError.SSL_DATE_INVALID, "SSL_DATE_INVALID");
++        SSL_ERRORS.put(SslError.SSL_INVALID,      "SSL_INVALID");
++    }
++
++    private static String sslErrorName(SslError error) {
++        return SSL_ERRORS.get(error.getPrimaryError(), "UNKNOWN");
++    }
+ }
+-- 
+2.7.4
+

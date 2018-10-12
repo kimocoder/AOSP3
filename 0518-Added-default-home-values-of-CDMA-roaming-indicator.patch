@@ -1,0 +1,39 @@
+From 166234b1cea713e7a9aef57d8e1f03b66825bf28 Mon Sep 17 00:00:00 2001
+From: Jack Yu <jackyu@google.com>
+Date: Thu, 2 Nov 2017 10:08:10 -0700
+Subject: [PATCH 0518/1018] Added default home values of CDMA roaming indicator
+
+Some carriers use the standard roaming indicator number
+assigment for roaming indication. Added the default home values
+suggested by 3GPP2 C.R1001 table 8.1-1.
+
+Test: Manual
+bug: 67855275
+Change-Id: Ib0a613ad8caba74645930f3e5188999be08b2116
+(cherry picked from commit cf4a8b40a2ff0496c4ccf08f251c0c425fd673f0)
+---
+ core/res/res/values/config.xml | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
+index 40fb6e8..e291ea6 100644
+--- a/core/res/res/values/config.xml
++++ b/core/res/res/values/config.xml
+@@ -2402,7 +2402,13 @@
+ 
+     <bool name="config_networkSamplingWakesDevice">true</bool>
+ 
+-    <string-array translatable="false" name="config_cdma_home_system" />
++    <!-- Home (non-roaming) values for CDMA roaming indicator.
++         Carriers can override this table by resource overlay. If not,
++         the default values come from 3GPP2 C.R1001 table
++         8.1-1. Enhanced Roaming Indicator Number Assignments -->
++    <string-array translatable="false" name="config_cdma_home_system">
++        <item>1</item>
++    </string-array>
+ 
+     <!--From SmsMessage-->
+     <!--Support decoding the user data payload as pack GSM 8-bit (a GSM alphabet
+-- 
+2.7.4
+

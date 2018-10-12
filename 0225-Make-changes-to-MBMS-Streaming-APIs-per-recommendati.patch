@@ -1,0 +1,1921 @@
+From d666a8916346ed760e809d708c63bf36f8b12aed Mon Sep 17 00:00:00 2001
+From: Hall Liu <hallliu@google.com>
+Date: Mon, 28 Aug 2017 14:10:46 -0700
+Subject: [PATCH 0225/1018] Make changes to MBMS Streaming APIs per
+ recommendations
+
+* Rename MbmsStreamingManager -> MbmsStreamingSession
+* MbmsStreamingSession now implements AutoClosable instead of using
+dispose()
+* No longer throw checked MbmsExceptions from any methods. All such
+errors will be reported via the async callback.
+* null arguments no longer accepted for Handlers
+* Guarantee that no further callbacks will get enqueued after closing.
+
+Test: run testapps
+Bug: 30981736
+Change-Id: I85e98850759c6c7fe7b883ffffa5b1f4e362770d
+---
+ Android.mk                                         |   2 +-
+ api/current.txt                                    |  24 +-
+ api/system-current.txt                             |  29 +-
+ api/test-current.txt                               |  24 +-
+ .../android/telephony/MbmsStreamingManager.java    | 323 --------------------
+ .../android/telephony/MbmsStreamingSession.java    | 330 +++++++++++++++++++++
+ .../android/telephony/mbms/FileServiceInfo.java    |   2 +-
+ .../mbms/IMbmsStreamingManagerCallback.aidl        |  34 ---
+ .../mbms/IMbmsStreamingSessionCallback.aidl        |  34 +++
+ .../telephony/mbms/IStreamingServiceCallback.aidl  |  10 +-
+ .../mbms/InternalStreamingManagerCallback.java     |  72 -----
+ .../mbms/InternalStreamingServiceCallback.java     |  35 ++-
+ .../mbms/InternalStreamingSessionCallback.java     |  86 ++++++
+ .../java/android/telephony/mbms/MbmsException.java |  10 +-
+ .../mbms/MbmsStreamingManagerCallback.java         |  68 -----
+ .../mbms/MbmsStreamingSessionCallback.java         |  68 +++++
+ .../java/android/telephony/mbms/MbmsUtils.java     |   7 +-
+ .../java/android/telephony/mbms/ServiceInfo.java   |   2 +-
+ .../android/telephony/mbms/StreamingService.java   |  66 ++---
+ .../telephony/mbms/StreamingServiceCallback.java   |   4 +-
+ .../mbms/vendor/IMbmsStreamingService.aidl         |  10 +-
+ .../mbms/vendor/MbmsStreamingServiceBase.java      |  57 ++--
+ 22 files changed, 660 insertions(+), 637 deletions(-)
+ delete mode 100644 telephony/java/android/telephony/MbmsStreamingManager.java
+ create mode 100644 telephony/java/android/telephony/MbmsStreamingSession.java
+ delete mode 100755 telephony/java/android/telephony/mbms/IMbmsStreamingManagerCallback.aidl
+ create mode 100755 telephony/java/android/telephony/mbms/IMbmsStreamingSessionCallback.aidl
+ delete mode 100644 telephony/java/android/telephony/mbms/InternalStreamingManagerCallback.java
+ create mode 100644 telephony/java/android/telephony/mbms/InternalStreamingSessionCallback.java
+ delete mode 100644 telephony/java/android/telephony/mbms/MbmsStreamingManagerCallback.java
+ create mode 100644 telephony/java/android/telephony/mbms/MbmsStreamingSessionCallback.java
+
+diff --git a/Android.mk b/Android.mk
+index bd32b55..28e53c6 100644
+--- a/Android.mk
++++ b/Android.mk
+@@ -487,7 +487,7 @@ LOCAL_SRC_FILES += \
+ 	telecomm/java/com/android/internal/telecom/ITelecomService.aidl \
+ 	telecomm/java/com/android/internal/telecom/RemoteServiceCallback.aidl \
+         telephony/java/android/telephony/mbms/IMbmsDownloadManagerCallback.aidl \
+-	telephony/java/android/telephony/mbms/IMbmsStreamingManagerCallback.aidl \
++	telephony/java/android/telephony/mbms/IMbmsStreamingSessionCallback.aidl \
+ 	telephony/java/android/telephony/mbms/IDownloadStateCallback.aidl \
+         telephony/java/android/telephony/mbms/IStreamingServiceCallback.aidl \
+ 	telephony/java/android/telephony/mbms/vendor/IMbmsDownloadService.aidl \
+diff --git a/api/current.txt b/api/current.txt
+index 4613ec5..22fad25 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -39758,13 +39758,12 @@ package android.telephony {
+     field public static final int STATUS_UNKNOWN = 0; // 0x0
+   }
+ 
+-  public class MbmsStreamingManager {
+-    method public static android.telephony.MbmsStreamingManager create(android.content.Context, android.telephony.mbms.MbmsStreamingManagerCallback, int, android.os.Handler) throws android.telephony.mbms.MbmsException;
+-    method public static android.telephony.MbmsStreamingManager create(android.content.Context, android.telephony.mbms.MbmsStreamingManagerCallback, android.os.Handler) throws android.telephony.mbms.MbmsException;
+-    method public static android.telephony.MbmsStreamingManager create(android.content.Context, android.telephony.mbms.MbmsStreamingManagerCallback) throws android.telephony.mbms.MbmsException;
+-    method public void dispose();
+-    method public void getStreamingServices(java.util.List<java.lang.String>) throws android.telephony.mbms.MbmsException;
+-    method public android.telephony.mbms.StreamingService startStreaming(android.telephony.mbms.StreamingServiceInfo, android.telephony.mbms.StreamingServiceCallback, android.os.Handler) throws android.telephony.mbms.MbmsException;
++  public class MbmsStreamingSession implements java.lang.AutoCloseable {
++    method public void close();
++    method public static android.telephony.MbmsStreamingSession create(android.content.Context, android.telephony.mbms.MbmsStreamingSessionCallback, int, android.os.Handler);
++    method public static android.telephony.MbmsStreamingSession create(android.content.Context, android.telephony.mbms.MbmsStreamingSessionCallback, android.os.Handler);
++    method public void requestUpdateStreamingServices(java.util.List<java.lang.String>);
++    method public android.telephony.mbms.StreamingService startStreaming(android.telephony.mbms.StreamingServiceInfo, android.telephony.mbms.StreamingServiceCallback, android.os.Handler);
+   }
+ 
+   public class NeighboringCellInfo implements android.os.Parcelable {
+@@ -40488,27 +40487,26 @@ package android.telephony.mbms {
+     field public static final int ERROR_UNABLE_TO_START_SERVICE = 302; // 0x12e
+   }
+ 
+-  public class MbmsStreamingManagerCallback {
+-    ctor public MbmsStreamingManagerCallback();
++  public class MbmsStreamingSessionCallback {
++    ctor public MbmsStreamingSessionCallback();
+     method public void onError(int, java.lang.String);
+     method public void onMiddlewareReady();
+     method public void onStreamingServicesUpdated(java.util.List<android.telephony.mbms.StreamingServiceInfo>);
+   }
+ 
+   public class ServiceInfo {
+-    method public java.lang.String getClassName();
+     method public java.util.List<java.util.Locale> getLocales();
+     method public java.util.Map<java.util.Locale, java.lang.String> getNames();
++    method public java.lang.String getServiceClassName();
+     method public java.lang.String getServiceId();
+     method public java.util.Date getSessionEndTime();
+     method public java.util.Date getSessionStartTime();
+   }
+ 
+   public class StreamingService {
+-    method public void dispose() throws android.telephony.mbms.MbmsException;
+     method public android.telephony.mbms.StreamingServiceInfo getInfo();
+-    method public android.net.Uri getPlaybackUri() throws android.telephony.mbms.MbmsException;
+-    method public void stopStreaming() throws android.telephony.mbms.MbmsException;
++    method public android.net.Uri getPlaybackUri();
++    method public void stopStreaming();
+     field public static final int BROADCAST_METHOD = 1; // 0x1
+     field public static final int REASON_BY_USER_REQUEST = 1; // 0x1
+     field public static final int REASON_END_OF_SESSION = 2; // 0x2
+diff --git a/api/system-current.txt b/api/system-current.txt
+index 59f7bf0..1692185 100644
+--- a/api/system-current.txt
++++ b/api/system-current.txt
+@@ -43189,13 +43189,12 @@ package android.telephony {
+     field public static final int STATUS_UNKNOWN = 0; // 0x0
+   }
+ 
+-  public class MbmsStreamingManager {
+-    method public static android.telephony.MbmsStreamingManager create(android.content.Context, android.telephony.mbms.MbmsStreamingManagerCallback, int, android.os.Handler) throws android.telephony.mbms.MbmsException;
+-    method public static android.telephony.MbmsStreamingManager create(android.content.Context, android.telephony.mbms.MbmsStreamingManagerCallback, android.os.Handler) throws android.telephony.mbms.MbmsException;
+-    method public static android.telephony.MbmsStreamingManager create(android.content.Context, android.telephony.mbms.MbmsStreamingManagerCallback) throws android.telephony.mbms.MbmsException;
+-    method public void dispose();
+-    method public void getStreamingServices(java.util.List<java.lang.String>) throws android.telephony.mbms.MbmsException;
+-    method public android.telephony.mbms.StreamingService startStreaming(android.telephony.mbms.StreamingServiceInfo, android.telephony.mbms.StreamingServiceCallback, android.os.Handler) throws android.telephony.mbms.MbmsException;
++  public class MbmsStreamingSession implements java.lang.AutoCloseable {
++    method public void close();
++    method public static android.telephony.MbmsStreamingSession create(android.content.Context, android.telephony.mbms.MbmsStreamingSessionCallback, int, android.os.Handler);
++    method public static android.telephony.MbmsStreamingSession create(android.content.Context, android.telephony.mbms.MbmsStreamingSessionCallback, android.os.Handler);
++    method public void requestUpdateStreamingServices(java.util.List<java.lang.String>);
++    method public android.telephony.mbms.StreamingService startStreaming(android.telephony.mbms.StreamingServiceInfo, android.telephony.mbms.StreamingServiceCallback, android.os.Handler);
+     field public static final java.lang.String MBMS_STREAMING_SERVICE_ACTION = "android.telephony.action.EmbmsStreaming";
+   }
+ 
+@@ -44014,27 +44013,26 @@ package android.telephony.mbms {
+     field public static final int ERROR_UNABLE_TO_START_SERVICE = 302; // 0x12e
+   }
+ 
+-  public class MbmsStreamingManagerCallback {
+-    ctor public MbmsStreamingManagerCallback();
++  public class MbmsStreamingSessionCallback {
++    ctor public MbmsStreamingSessionCallback();
+     method public void onError(int, java.lang.String);
+     method public void onMiddlewareReady();
+     method public void onStreamingServicesUpdated(java.util.List<android.telephony.mbms.StreamingServiceInfo>);
+   }
+ 
+   public class ServiceInfo {
+-    method public java.lang.String getClassName();
+     method public java.util.List<java.util.Locale> getLocales();
+     method public java.util.Map<java.util.Locale, java.lang.String> getNames();
++    method public java.lang.String getServiceClassName();
+     method public java.lang.String getServiceId();
+     method public java.util.Date getSessionEndTime();
+     method public java.util.Date getSessionStartTime();
+   }
+ 
+   public class StreamingService {
+-    method public void dispose() throws android.telephony.mbms.MbmsException;
+     method public android.telephony.mbms.StreamingServiceInfo getInfo();
+-    method public android.net.Uri getPlaybackUri() throws android.telephony.mbms.MbmsException;
+-    method public void stopStreaming() throws android.telephony.mbms.MbmsException;
++    method public android.net.Uri getPlaybackUri();
++    method public void stopStreaming();
+     field public static final int BROADCAST_METHOD = 1; // 0x1
+     field public static final int REASON_BY_USER_REQUEST = 1; // 0x1
+     field public static final int REASON_END_OF_SESSION = 2; // 0x2
+@@ -44095,11 +44093,10 @@ package android.telephony.mbms.vendor {
+   public class MbmsStreamingServiceBase extends android.os.Binder {
+     ctor public MbmsStreamingServiceBase();
+     method public void dispose(int) throws android.os.RemoteException;
+-    method public void disposeStream(int, java.lang.String) throws android.os.RemoteException;
+     method public android.net.Uri getPlaybackUri(int, java.lang.String) throws android.os.RemoteException;
+-    method public int getStreamingServices(int, java.util.List<java.lang.String>) throws android.os.RemoteException;
+-    method public int initialize(android.telephony.mbms.MbmsStreamingManagerCallback, int) throws android.os.RemoteException;
++    method public int initialize(android.telephony.mbms.MbmsStreamingSessionCallback, int) throws android.os.RemoteException;
+     method public void onAppCallbackDied(int, int);
++    method public int requestUpdateStreamingServices(int, java.util.List<java.lang.String>) throws android.os.RemoteException;
+     method public int startStreaming(int, java.lang.String, android.telephony.mbms.StreamingServiceCallback) throws android.os.RemoteException;
+     method public void stopStreaming(int, java.lang.String) throws android.os.RemoteException;
+   }
+diff --git a/api/test-current.txt b/api/test-current.txt
+index 13a7492..6ed38a8 100644
+--- a/api/test-current.txt
++++ b/api/test-current.txt
+@@ -39980,13 +39980,12 @@ package android.telephony {
+     field public static final int STATUS_UNKNOWN = 0; // 0x0
+   }
+ 
+-  public class MbmsStreamingManager {
+-    method public static android.telephony.MbmsStreamingManager create(android.content.Context, android.telephony.mbms.MbmsStreamingManagerCallback, int, android.os.Handler) throws android.telephony.mbms.MbmsException;
+-    method public static android.telephony.MbmsStreamingManager create(android.content.Context, android.telephony.mbms.MbmsStreamingManagerCallback, android.os.Handler) throws android.telephony.mbms.MbmsException;
+-    method public static android.telephony.MbmsStreamingManager create(android.content.Context, android.telephony.mbms.MbmsStreamingManagerCallback) throws android.telephony.mbms.MbmsException;
+-    method public void dispose();
+-    method public void getStreamingServices(java.util.List<java.lang.String>) throws android.telephony.mbms.MbmsException;
+-    method public android.telephony.mbms.StreamingService startStreaming(android.telephony.mbms.StreamingServiceInfo, android.telephony.mbms.StreamingServiceCallback, android.os.Handler) throws android.telephony.mbms.MbmsException;
++  public class MbmsStreamingSession implements java.lang.AutoCloseable {
++    method public void close();
++    method public static android.telephony.MbmsStreamingSession create(android.content.Context, android.telephony.mbms.MbmsStreamingSessionCallback, int, android.os.Handler);
++    method public static android.telephony.MbmsStreamingSession create(android.content.Context, android.telephony.mbms.MbmsStreamingSessionCallback, android.os.Handler);
++    method public void requestUpdateStreamingServices(java.util.List<java.lang.String>);
++    method public android.telephony.mbms.StreamingService startStreaming(android.telephony.mbms.StreamingServiceInfo, android.telephony.mbms.StreamingServiceCallback, android.os.Handler);
+   }
+ 
+   public class NeighboringCellInfo implements android.os.Parcelable {
+@@ -40710,27 +40709,26 @@ package android.telephony.mbms {
+     field public static final int ERROR_UNABLE_TO_START_SERVICE = 302; // 0x12e
+   }
+ 
+-  public class MbmsStreamingManagerCallback {
+-    ctor public MbmsStreamingManagerCallback();
++  public class MbmsStreamingSessionCallback {
++    ctor public MbmsStreamingSessionCallback();
+     method public void onError(int, java.lang.String);
+     method public void onMiddlewareReady();
+     method public void onStreamingServicesUpdated(java.util.List<android.telephony.mbms.StreamingServiceInfo>);
+   }
+ 
+   public class ServiceInfo {
+-    method public java.lang.String getClassName();
+     method public java.util.List<java.util.Locale> getLocales();
+     method public java.util.Map<java.util.Locale, java.lang.String> getNames();
++    method public java.lang.String getServiceClassName();
+     method public java.lang.String getServiceId();
+     method public java.util.Date getSessionEndTime();
+     method public java.util.Date getSessionStartTime();
+   }
+ 
+   public class StreamingService {
+-    method public void dispose() throws android.telephony.mbms.MbmsException;
+     method public android.telephony.mbms.StreamingServiceInfo getInfo();
+-    method public android.net.Uri getPlaybackUri() throws android.telephony.mbms.MbmsException;
+-    method public void stopStreaming() throws android.telephony.mbms.MbmsException;
++    method public android.net.Uri getPlaybackUri();
++    method public void stopStreaming();
+     field public static final int BROADCAST_METHOD = 1; // 0x1
+     field public static final int REASON_BY_USER_REQUEST = 1; // 0x1
+     field public static final int REASON_END_OF_SESSION = 2; // 0x2
+diff --git a/telephony/java/android/telephony/MbmsStreamingManager.java b/telephony/java/android/telephony/MbmsStreamingManager.java
+deleted file mode 100644
+index b6b253e..0000000
+--- a/telephony/java/android/telephony/MbmsStreamingManager.java
++++ /dev/null
+@@ -1,323 +0,0 @@
+-/*
+- * Copyright (C) 2016 The Android Open Source Project
+- *
+- * Licensed under the Apache License, Version 2.0 (the "License");
+- * you may not use this file except in compliance with the License.
+- * You may obtain a copy of the License at
+- *
+- *      http://www.apache.org/licenses/LICENSE-2.0
+- *
+- * Unless required by applicable law or agreed to in writing, software
+- * distributed under the License is distributed on an "AS IS" BASIS,
+- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- * See the License for the specific language governing permissions and
+- * limitations under the License.
+- */
+-
+-package android.telephony;
+-
+-import android.annotation.SdkConstant;
+-import android.annotation.SystemApi;
+-import android.content.ComponentName;
+-import android.content.Context;
+-import android.content.ServiceConnection;
+-import android.os.Handler;
+-import android.os.IBinder;
+-import android.os.Looper;
+-import android.os.RemoteException;
+-import android.telephony.mbms.InternalStreamingManagerCallback;
+-import android.telephony.mbms.InternalStreamingServiceCallback;
+-import android.telephony.mbms.MbmsException;
+-import android.telephony.mbms.MbmsStreamingManagerCallback;
+-import android.telephony.mbms.MbmsUtils;
+-import android.telephony.mbms.StreamingService;
+-import android.telephony.mbms.StreamingServiceCallback;
+-import android.telephony.mbms.StreamingServiceInfo;
+-import android.telephony.mbms.vendor.IMbmsStreamingService;
+-import android.util.Log;
+-
+-import java.util.List;
+-import java.util.concurrent.atomic.AtomicBoolean;
+-import java.util.concurrent.atomic.AtomicReference;
+-
+-import static android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+-
+-/**
+- * This class provides functionality for streaming media over MBMS.
+- */
+-public class MbmsStreamingManager {
+-    private static final String LOG_TAG = "MbmsStreamingManager";
+-
+-    /**
+-     * Service action which must be handled by the middleware implementing the MBMS streaming
+-     * interface.
+-     * @hide
+-     */
+-    @SystemApi
+-    @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
+-    public static final String MBMS_STREAMING_SERVICE_ACTION =
+-            "android.telephony.action.EmbmsStreaming";
+-
+-    private static AtomicBoolean sIsInitialized = new AtomicBoolean(false);
+-
+-    private AtomicReference<IMbmsStreamingService> mService = new AtomicReference<>(null);
+-    private IBinder.DeathRecipient mDeathRecipient = new IBinder.DeathRecipient() {
+-        @Override
+-        public void binderDied() {
+-            sIsInitialized.set(false);
+-            sendErrorToApp(MbmsException.ERROR_MIDDLEWARE_LOST, "Received death notification");
+-        }
+-    };
+-
+-    private InternalStreamingManagerCallback mInternalCallback;
+-
+-    private final Context mContext;
+-    private int mSubscriptionId = INVALID_SUBSCRIPTION_ID;
+-
+-    /** @hide */
+-    private MbmsStreamingManager(Context context, MbmsStreamingManagerCallback callback,
+-                    int subscriptionId, Handler handler) {
+-        mContext = context;
+-        mSubscriptionId = subscriptionId;
+-        if (handler == null) {
+-            handler = new Handler(Looper.getMainLooper());
+-        }
+-        mInternalCallback = new InternalStreamingManagerCallback(callback, handler);
+-    }
+-
+-    /**
+-     * Create a new MbmsStreamingManager using the given subscription ID.
+-     *
+-     * Note that this call will bind a remote service. You may not call this method on your app's
+-     * main thread. This may throw an {@link MbmsException}, indicating errors that may happen
+-     * during the initialization or binding process.
+-     *
+-     *
+-     * You may only have one instance of {@link MbmsStreamingManager} per UID. If you call this
+-     * method while there is an active instance of {@link MbmsStreamingManager} in your process
+-     * (in other words, one that has not had {@link #dispose()} called on it), this method will
+-     * throw an {@link MbmsException}. If you call this method in a different process
+-     * running under the same UID, an error will be indicated via
+-     * {@link MbmsStreamingManagerCallback#onError(int, String)}.
+-     *
+-     * Note that initialization may fail asynchronously. If you wish to try again after you
+-     * receive such an asynchronous error, you must call dispose() on the instance of
+-     * {@link MbmsStreamingManager} that you received before calling this method again.
+-     *
+-     * @param context The {@link Context} to use.
+-     * @param callback A callback object on which you wish to receive results of asynchronous
+-     *                 operations.
+-     * @param subscriptionId The subscription ID to use.
+-     * @param handler The handler you wish to receive callbacks on. If null, callbacks will be
+-     *                processed on the main looper (in other words, the looper returned from
+-     *                {@link Looper#getMainLooper()}).
+-     */
+-    public static MbmsStreamingManager create(Context context,
+-            MbmsStreamingManagerCallback callback, int subscriptionId, Handler handler)
+-            throws MbmsException {
+-        if (!sIsInitialized.compareAndSet(false, true)) {
+-            throw new MbmsException(MbmsException.InitializationErrors.ERROR_DUPLICATE_INITIALIZE);
+-        }
+-        MbmsStreamingManager manager = new MbmsStreamingManager(context, callback,
+-                subscriptionId, handler);
+-        try {
+-            manager.bindAndInitialize();
+-        } catch (MbmsException e) {
+-            sIsInitialized.set(false);
+-            throw e;
+-        }
+-        return manager;
+-    }
+-
+-    /**
+-     * Create a new MbmsStreamingManager using the system default data subscription ID.
+-     * See {@link #create(Context, MbmsStreamingManagerCallback, int, Handler)}.
+-     */
+-    public static MbmsStreamingManager create(Context context,
+-            MbmsStreamingManagerCallback callback, Handler handler)
+-            throws MbmsException {
+-        return create(context, callback, SubscriptionManager.getDefaultSubscriptionId(), handler);
+-    }
+-
+-    /**
+-     * Create a new MbmsStreamingManager using the system default data subscription ID and
+-     * default {@link Handler}.
+-     * See {@link #create(Context, MbmsStreamingManagerCallback, int, Handler)}.
+-     */
+-    public static MbmsStreamingManager create(Context context,
+-            MbmsStreamingManagerCallback callback)
+-            throws MbmsException {
+-        return create(context, callback, SubscriptionManager.getDefaultSubscriptionId(), null);
+-    }
+-
+-    /**
+-     * Terminates this instance, ending calls to the registered listener.  Also terminates
+-     * any streaming services spawned from this instance.
+-     *
+-     * May throw an {@link IllegalStateException}
+-     */
+-    public void dispose() {
+-        try {
+-            IMbmsStreamingService streamingService = mService.get();
+-            if (streamingService == null) {
+-                // Ignore and return, assume already disposed.
+-                return;
+-            }
+-            streamingService.dispose(mSubscriptionId);
+-        } catch (RemoteException e) {
+-            // Ignore for now
+-        } finally {
+-            mService.set(null);
+-            sIsInitialized.set(false);
+-        }
+-    }
+-
+-    /**
+-     * An inspection API to retrieve the list of streaming media currently be advertised.
+-     * The results are returned asynchronously through the previously registered callback.
+-     * serviceClasses lets the app filter on types of programming and is opaque data between
+-     * the app and the carrier.
+-     *
+-     * Multiple calls replace the list of serviceClasses of interest.
+-     *
+-     * This may throw an {@link MbmsException} containing any error in
+-     * {@link android.telephony.mbms.MbmsException.GeneralErrors},
+-     * {@link MbmsException#ERROR_MIDDLEWARE_NOT_BOUND}, or
+-     * {@link MbmsException#ERROR_MIDDLEWARE_LOST}.
+-     *
+-     * May also throw an unchecked {@link IllegalArgumentException} or an
+-     * {@link IllegalStateException}
+-     *
+-     * @param classList A list of streaming service classes that the app would like updates on.
+-     */
+-    public void getStreamingServices(List<String> classList) throws MbmsException {
+-        IMbmsStreamingService streamingService = mService.get();
+-        if (streamingService == null) {
+-            throw new MbmsException(MbmsException.ERROR_MIDDLEWARE_NOT_BOUND);
+-        }
+-        try {
+-            int returnCode = streamingService.getStreamingServices(mSubscriptionId, classList);
+-            if (returnCode != MbmsException.SUCCESS) {
+-                throw new MbmsException(returnCode);
+-            }
+-        } catch (RemoteException e) {
+-            Log.w(LOG_TAG, "Remote process died");
+-            mService.set(null);
+-            sIsInitialized.set(false);
+-            throw new MbmsException(MbmsException.ERROR_MIDDLEWARE_LOST);
+-        }
+-    }
+-
+-    /**
+-     * Starts streaming a requested service, reporting status to the indicated callback.
+-     * Returns an object used to control that stream. The stream may not be ready for consumption
+-     * immediately upon return from this method -- wait until the streaming state has been
+-     * reported via
+-     * {@link android.telephony.mbms.StreamingServiceCallback#onStreamStateUpdated(int, int)}
+-     *
+-     * May throw an
+-     * {@link MbmsException} containing any of the error codes in
+-     * {@link android.telephony.mbms.MbmsException.GeneralErrors},
+-     * {@link MbmsException#ERROR_MIDDLEWARE_NOT_BOUND}, or
+-     * {@link MbmsException#ERROR_MIDDLEWARE_LOST}.
+-     *
+-     * May also throw an {@link IllegalArgumentException} or an {@link IllegalStateException}
+-     *
+-     * Asynchronous errors through the callback include any of the errors in
+-     * {@link android.telephony.mbms.MbmsException.GeneralErrors} or
+-     * {@link android.telephony.mbms.MbmsException.StreamingErrors}.
+-     *
+-     * @param serviceInfo The information about the service to stream.
+-     * @param callback A callback that'll be called when something about the stream changes.
+-     * @param handler A handler that calls to {@code callback} should be called on. If null,
+-     *                defaults to the handler provided via
+-     *                {@link #create(Context, MbmsStreamingManagerCallback, int, Handler)}.
+-     * @return An instance of {@link StreamingService} through which the stream can be controlled.
+-     */
+-    public StreamingService startStreaming(StreamingServiceInfo serviceInfo,
+-            StreamingServiceCallback callback, Handler handler) throws MbmsException {
+-        IMbmsStreamingService streamingService = mService.get();
+-        if (streamingService == null) {
+-            throw new MbmsException(MbmsException.ERROR_MIDDLEWARE_NOT_BOUND);
+-        }
+-
+-        InternalStreamingServiceCallback serviceCallback = new InternalStreamingServiceCallback(
+-                callback, handler == null ? mInternalCallback.getHandler() : handler);
+-
+-        StreamingService serviceForApp = new StreamingService(
+-                mSubscriptionId, streamingService, serviceInfo, serviceCallback);
+-
+-        try {
+-            int returnCode = streamingService.startStreaming(
+-                    mSubscriptionId, serviceInfo.getServiceId(), serviceCallback);
+-            if (returnCode != MbmsException.SUCCESS) {
+-                throw new MbmsException(returnCode);
+-            }
+-        } catch (RemoteException e) {
+-            Log.w(LOG_TAG, "Remote process died");
+-            mService.set(null);
+-            sIsInitialized.set(false);
+-            throw new MbmsException(MbmsException.ERROR_MIDDLEWARE_LOST);
+-        }
+-
+-        return serviceForApp;
+-    }
+-
+-    private void bindAndInitialize() throws MbmsException {
+-        MbmsUtils.startBinding(mContext, MBMS_STREAMING_SERVICE_ACTION,
+-                new ServiceConnection() {
+-                    @Override
+-                    public void onServiceConnected(ComponentName name, IBinder service) {
+-                        IMbmsStreamingService streamingService =
+-                                IMbmsStreamingService.Stub.asInterface(service);
+-                        int result;
+-                        try {
+-                            result = streamingService.initialize(mInternalCallback,
+-                                    mSubscriptionId);
+-                        } catch (RemoteException e) {
+-                            Log.e(LOG_TAG, "Service died before initialization");
+-                            sendErrorToApp(
+-                                    MbmsException.InitializationErrors.ERROR_UNABLE_TO_INITIALIZE,
+-                                    e.toString());
+-                            sIsInitialized.set(false);
+-                            return;
+-                        } catch (RuntimeException e) {
+-                            Log.e(LOG_TAG, "Runtime exception during initialization");
+-                            sendErrorToApp(
+-                                    MbmsException.InitializationErrors.ERROR_UNABLE_TO_INITIALIZE,
+-                                    e.toString());
+-                            sIsInitialized.set(false);
+-                            return;
+-                        }
+-                        if (result != MbmsException.SUCCESS) {
+-                            sendErrorToApp(result, "Error returned during initialization");
+-                            sIsInitialized.set(false);
+-                            return;
+-                        }
+-                        try {
+-                            streamingService.asBinder().linkToDeath(mDeathRecipient, 0);
+-                        } catch (RemoteException e) {
+-                            sendErrorToApp(MbmsException.ERROR_MIDDLEWARE_LOST,
+-                                    "Middleware lost during initialization");
+-                            sIsInitialized.set(false);
+-                            return;
+-                        }
+-                        mService.set(streamingService);
+-                    }
+-
+-                    @Override
+-                    public void onServiceDisconnected(ComponentName name) {
+-                        sIsInitialized.set(false);
+-                        mService.set(null);
+-                    }
+-                });
+-    }
+-
+-    private void sendErrorToApp(int errorCode, String message) {
+-        try {
+-            mInternalCallback.error(errorCode, message);
+-        } catch (RemoteException e) {
+-            // Ignore, should not happen locally.
+-        }
+-    }
+-}
+diff --git a/telephony/java/android/telephony/MbmsStreamingSession.java b/telephony/java/android/telephony/MbmsStreamingSession.java
+new file mode 100644
+index 0000000..5550ac1
+--- /dev/null
++++ b/telephony/java/android/telephony/MbmsStreamingSession.java
+@@ -0,0 +1,330 @@
++/*
++ * Copyright (C) 2016 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package android.telephony;
++
++import android.annotation.NonNull;
++import android.annotation.Nullable;
++import android.annotation.SdkConstant;
++import android.annotation.SystemApi;
++import android.content.ComponentName;
++import android.content.Context;
++import android.content.ServiceConnection;
++import android.os.Handler;
++import android.os.IBinder;
++import android.os.Looper;
++import android.os.RemoteException;
++import android.telephony.mbms.InternalStreamingSessionCallback;
++import android.telephony.mbms.InternalStreamingServiceCallback;
++import android.telephony.mbms.MbmsException;
++import android.telephony.mbms.MbmsStreamingSessionCallback;
++import android.telephony.mbms.MbmsUtils;
++import android.telephony.mbms.StreamingService;
++import android.telephony.mbms.StreamingServiceCallback;
++import android.telephony.mbms.StreamingServiceInfo;
++import android.telephony.mbms.vendor.IMbmsStreamingService;
++import android.util.ArraySet;
++import android.util.Log;
++
++import java.util.List;
++import java.util.Set;
++import java.util.concurrent.atomic.AtomicBoolean;
++import java.util.concurrent.atomic.AtomicReference;
++
++import static android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID;
++
++/**
++ * This class provides functionality for streaming media over MBMS.
++ */
++public class MbmsStreamingSession implements AutoCloseable {
++    private static final String LOG_TAG = "MbmsStreamingSession";
++
++    /**
++     * Service action which must be handled by the middleware implementing the MBMS streaming
++     * interface.
++     * @hide
++     */
++    @SystemApi
++    @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
++    public static final String MBMS_STREAMING_SERVICE_ACTION =
++            "android.telephony.action.EmbmsStreaming";
++
++    private static AtomicBoolean sIsInitialized = new AtomicBoolean(false);
++
++    private AtomicReference<IMbmsStreamingService> mService = new AtomicReference<>(null);
++    private IBinder.DeathRecipient mDeathRecipient = new IBinder.DeathRecipient() {
++        @Override
++        public void binderDied() {
++            sIsInitialized.set(false);
++            sendErrorToApp(MbmsException.ERROR_MIDDLEWARE_LOST, "Received death notification");
++        }
++    };
++
++    private InternalStreamingSessionCallback mInternalCallback;
++    private Set<StreamingService> mKnownActiveStreamingServices = new ArraySet<>();
++
++    private final Context mContext;
++    private int mSubscriptionId = INVALID_SUBSCRIPTION_ID;
++
++    /** @hide */
++    private MbmsStreamingSession(Context context, MbmsStreamingSessionCallback callback,
++                    int subscriptionId, Handler handler) {
++        mContext = context;
++        mSubscriptionId = subscriptionId;
++        if (handler == null) {
++            handler = new Handler(Looper.getMainLooper());
++        }
++        mInternalCallback = new InternalStreamingSessionCallback(callback, handler);
++    }
++
++    /**
++     * Create a new {@link MbmsStreamingSession} using the given subscription ID.
++     *
++     * Note that this call will bind a remote service. You may not call this method on your app's
++     * main thread.
++     *
++     * You may only have one instance of {@link MbmsStreamingSession} per UID. If you call this
++     * method while there is an active instance of {@link MbmsStreamingSession} in your process
++     * (in other words, one that has not had {@link #close()} called on it), this method will
++     * throw an {@link IllegalStateException}. If you call this method in a different process
++     * running under the same UID, an error will be indicated via
++     * {@link MbmsStreamingSessionCallback#onError(int, String)}.
++     *
++     * Note that initialization may fail asynchronously. If you wish to try again after you
++     * receive such an asynchronous error, you must call {@link #close()} on the instance of
++     * {@link MbmsStreamingSession} that you received before calling this method again.
++     *
++     * @param context The {@link Context} to use.
++     * @param callback A callback object on which you wish to receive results of asynchronous
++     *                 operations.
++     * @param subscriptionId The subscription ID to use.
++     * @param handler The handler you wish to receive callbacks on.
++     * @return An instance of {@link MbmsStreamingSession}, or null if an error occurred.
++     */
++    public static @Nullable MbmsStreamingSession create(@NonNull Context context,
++            @NonNull MbmsStreamingSessionCallback callback, int subscriptionId,
++            @NonNull Handler handler) {
++        if (!sIsInitialized.compareAndSet(false, true)) {
++            throw new IllegalStateException("Cannot create two instances of MbmsStreamingSession");
++        }
++        MbmsStreamingSession session = new MbmsStreamingSession(context, callback,
++                subscriptionId, handler);
++
++        int result = session.bindAndInitialize();
++        if (result != MbmsException.SUCCESS) {
++            sIsInitialized.set(false);
++            handler.post(new Runnable() {
++                @Override
++                public void run() {
++                    callback.onError(result, null);
++                }
++            });
++            return null;
++        }
++        return session;
++    }
++
++    /**
++     * Create a new {@link MbmsStreamingSession} using the system default data subscription ID.
++     * See {@link #create(Context, MbmsStreamingSessionCallback, int, Handler)}.
++     */
++    public static MbmsStreamingSession create(@NonNull Context context,
++            @NonNull MbmsStreamingSessionCallback callback, @NonNull Handler handler) {
++        return create(context, callback, SubscriptionManager.getDefaultSubscriptionId(), handler);
++    }
++
++    /**
++     * Terminates this instance. Also terminates
++     * any streaming services spawned from this instance as if
++     * {@link StreamingService#stopStreaming()} had been called on them. After this method returns,
++     * no further callbacks originating from the middleware will be enqueued on the provided
++     * instance of {@link MbmsStreamingSessionCallback}, but callbacks that have already been
++     * enqueued will still be delivered.
++     *
++     * It is safe to call {@link #create(Context, MbmsStreamingSessionCallback, int, Handler)} to
++     * obtain another instance of {@link MbmsStreamingSession} immediately after this method
++     * returns.
++     *
++     * May throw an {@link IllegalStateException}
++     */
++    public void close() {
++        try {
++            IMbmsStreamingService streamingService = mService.get();
++            if (streamingService == null) {
++                // Ignore and return, assume already disposed.
++                return;
++            }
++            streamingService.dispose(mSubscriptionId);
++            for (StreamingService s : mKnownActiveStreamingServices) {
++                s.getCallback().stop();
++            }
++            mKnownActiveStreamingServices.clear();
++        } catch (RemoteException e) {
++            // Ignore for now
++        } finally {
++            mService.set(null);
++            sIsInitialized.set(false);
++            mInternalCallback.stop();
++        }
++    }
++
++    /**
++     * An inspection API to retrieve the list of streaming media currently be advertised.
++     * The results are returned asynchronously via
++     * {@link MbmsStreamingSessionCallback#onStreamingServicesUpdated(List)} on the callback
++     * provided upon creation.
++     *
++     * Multiple calls replace the list of service classes of interest.
++     *
++     * May throw an {@link IllegalArgumentException} or an {@link IllegalStateException}.
++     *
++     * @param serviceClassList A list of streaming service classes that the app would like updates
++     *                         on. The exact names of these classes should be negotiated with the
++     *                         wireless carrier separately.
++     */
++    public void requestUpdateStreamingServices(List<String> serviceClassList) {
++        IMbmsStreamingService streamingService = mService.get();
++        if (streamingService == null) {
++            throw new IllegalStateException("Middleware not yet bound");
++        }
++        try {
++            int returnCode = streamingService.requestUpdateStreamingServices(
++                    mSubscriptionId, serviceClassList);
++            if (returnCode != MbmsException.SUCCESS) {
++                sendErrorToApp(returnCode, null);
++            }
++        } catch (RemoteException e) {
++            Log.w(LOG_TAG, "Remote process died");
++            mService.set(null);
++            sIsInitialized.set(false);
++            sendErrorToApp(MbmsException.ERROR_MIDDLEWARE_LOST, null);
++        }
++    }
++
++    /**
++     * Starts streaming a requested service, reporting status to the indicated callback.
++     * Returns an object used to control that stream. The stream may not be ready for consumption
++     * immediately upon return from this method -- wait until the streaming state has been
++     * reported via
++     * {@link android.telephony.mbms.StreamingServiceCallback#onStreamStateUpdated(int, int)}
++     *
++     * May throw an {@link IllegalArgumentException} or an {@link IllegalStateException}
++     *
++     * Asynchronous errors through the callback include any of the errors in
++     * {@link android.telephony.mbms.MbmsException.GeneralErrors} or
++     * {@link android.telephony.mbms.MbmsException.StreamingErrors}.
++     *
++     * @param serviceInfo The information about the service to stream.
++     * @param callback A callback that'll be called when something about the stream changes.
++     * @param handler A handler that calls to {@code callback} should be called on.
++     * @return An instance of {@link StreamingService} through which the stream can be controlled.
++     *         May be {@code null} if an error occurred.
++     */
++    public @Nullable StreamingService startStreaming(StreamingServiceInfo serviceInfo,
++            StreamingServiceCallback callback, @NonNull Handler handler) {
++        IMbmsStreamingService streamingService = mService.get();
++        if (streamingService == null) {
++            throw new IllegalStateException("Middleware not yet bound");
++        }
++
++        InternalStreamingServiceCallback serviceCallback = new InternalStreamingServiceCallback(
++                callback, handler);
++
++        StreamingService serviceForApp = new StreamingService(
++                mSubscriptionId, streamingService, this, serviceInfo, serviceCallback);
++        mKnownActiveStreamingServices.add(serviceForApp);
++
++        try {
++            int returnCode = streamingService.startStreaming(
++                    mSubscriptionId, serviceInfo.getServiceId(), serviceCallback);
++            if (returnCode != MbmsException.SUCCESS) {
++                sendErrorToApp(returnCode, null);
++                return null;
++            }
++        } catch (RemoteException e) {
++            Log.w(LOG_TAG, "Remote process died");
++            mService.set(null);
++            sIsInitialized.set(false);
++            sendErrorToApp(MbmsException.ERROR_MIDDLEWARE_LOST, null);
++            return null;
++        }
++
++        return serviceForApp;
++    }
++
++    /** @hide */
++    public void onStreamingServiceStopped(StreamingService service) {
++        mKnownActiveStreamingServices.remove(service);
++    }
++
++    private int bindAndInitialize() {
++        return MbmsUtils.startBinding(mContext, MBMS_STREAMING_SERVICE_ACTION,
++                new ServiceConnection() {
++                    @Override
++                    public void onServiceConnected(ComponentName name, IBinder service) {
++                        IMbmsStreamingService streamingService =
++                                IMbmsStreamingService.Stub.asInterface(service);
++                        int result;
++                        try {
++                            result = streamingService.initialize(mInternalCallback,
++                                    mSubscriptionId);
++                        } catch (RemoteException e) {
++                            Log.e(LOG_TAG, "Service died before initialization");
++                            sendErrorToApp(
++                                    MbmsException.InitializationErrors.ERROR_UNABLE_TO_INITIALIZE,
++                                    e.toString());
++                            sIsInitialized.set(false);
++                            return;
++                        } catch (RuntimeException e) {
++                            Log.e(LOG_TAG, "Runtime exception during initialization");
++                            sendErrorToApp(
++                                    MbmsException.InitializationErrors.ERROR_UNABLE_TO_INITIALIZE,
++                                    e.toString());
++                            sIsInitialized.set(false);
++                            return;
++                        }
++                        if (result != MbmsException.SUCCESS) {
++                            sendErrorToApp(result, "Error returned during initialization");
++                            sIsInitialized.set(false);
++                            return;
++                        }
++                        try {
++                            streamingService.asBinder().linkToDeath(mDeathRecipient, 0);
++                        } catch (RemoteException e) {
++                            sendErrorToApp(MbmsException.ERROR_MIDDLEWARE_LOST,
++                                    "Middleware lost during initialization");
++                            sIsInitialized.set(false);
++                            return;
++                        }
++                        mService.set(streamingService);
++                    }
++
++                    @Override
++                    public void onServiceDisconnected(ComponentName name) {
++                        sIsInitialized.set(false);
++                        mService.set(null);
++                    }
++                });
++    }
++
++    private void sendErrorToApp(int errorCode, String message) {
++        try {
++            mInternalCallback.onError(errorCode, message);
++        } catch (RemoteException e) {
++            // Ignore, should not happen locally.
++        }
++    }
++}
+diff --git a/telephony/java/android/telephony/mbms/FileServiceInfo.java b/telephony/java/android/telephony/mbms/FileServiceInfo.java
+index 9300ef9..d8d7f48 100644
+--- a/telephony/java/android/telephony/mbms/FileServiceInfo.java
++++ b/telephony/java/android/telephony/mbms/FileServiceInfo.java
+@@ -58,7 +58,7 @@ public final class FileServiceInfo extends ServiceInfo implements Parcelable {
+     FileServiceInfo(Parcel in) {
+         super(in);
+         files = new ArrayList<FileInfo>();
+-        in.readList(files, null);
++        in.readList(files, FileInfo.class.getClassLoader());
+     }
+ 
+     @Override
+diff --git a/telephony/java/android/telephony/mbms/IMbmsStreamingManagerCallback.aidl b/telephony/java/android/telephony/mbms/IMbmsStreamingManagerCallback.aidl
+deleted file mode 100755
+index 007aee7..0000000
+--- a/telephony/java/android/telephony/mbms/IMbmsStreamingManagerCallback.aidl
++++ /dev/null
+@@ -1,34 +0,0 @@
+-/*
+-** Copyright 2017, The Android Open Source Project
+-**
+-** Licensed under the Apache License, Version 2.0 (the "License");
+-** you may not use this file except in compliance with the License.
+-** You may obtain a copy of the License at
+-**
+-**     http://www.apache.org/licenses/LICENSE-2.0
+-**
+-** Unless required by applicable law or agreed to in writing, software
+-** distributed under the License is distributed on an "AS IS" BASIS,
+-** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-** See the License for the specific language governing permissions and
+-** limitations under the License.
+-*/
+-
+-package android.telephony.mbms;
+-
+-import android.telephony.mbms.StreamingServiceInfo;
+-
+-import java.util.List;
+-
+-/**
+- * The interface the clients top-level streaming listener will satisfy.
+- * @hide
+- */
+-oneway interface IMbmsStreamingManagerCallback
+-{
+-    void error(int errorCode, String message);
+-
+-    void streamingServicesUpdated(in List<StreamingServiceInfo> services);
+-
+-    void middlewareReady();
+-}
+diff --git a/telephony/java/android/telephony/mbms/IMbmsStreamingSessionCallback.aidl b/telephony/java/android/telephony/mbms/IMbmsStreamingSessionCallback.aidl
+new file mode 100755
+index 0000000..0bf0ebc
+--- /dev/null
++++ b/telephony/java/android/telephony/mbms/IMbmsStreamingSessionCallback.aidl
+@@ -0,0 +1,34 @@
++/*
++** Copyright 2017, The Android Open Source Project
++**
++** Licensed under the Apache License, Version 2.0 (the "License");
++** you may not use this file except in compliance with the License.
++** You may obtain a copy of the License at
++**
++**     http://www.apache.org/licenses/LICENSE-2.0
++**
++** Unless required by applicable law or agreed to in writing, software
++** distributed under the License is distributed on an "AS IS" BASIS,
++** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++** See the License for the specific language governing permissions and
++** limitations under the License.
++*/
++
++package android.telephony.mbms;
++
++import android.telephony.mbms.StreamingServiceInfo;
++
++import java.util.List;
++
++/**
++ * The interface the clients top-level streaming listener will satisfy.
++ * @hide
++ */
++oneway interface IMbmsStreamingSessionCallback
++{
++    void onError(int errorCode, String message);
++
++    void onStreamingServicesUpdated(in List<StreamingServiceInfo> services);
++
++    void onMiddlewareReady();
++}
+diff --git a/telephony/java/android/telephony/mbms/IStreamingServiceCallback.aidl b/telephony/java/android/telephony/mbms/IStreamingServiceCallback.aidl
+index 0952fbe..164cefb 100755
+--- a/telephony/java/android/telephony/mbms/IStreamingServiceCallback.aidl
++++ b/telephony/java/android/telephony/mbms/IStreamingServiceCallback.aidl
+@@ -20,9 +20,9 @@ package android.telephony.mbms;
+  * @hide
+  */
+ oneway interface IStreamingServiceCallback {
+-    void error(int errorCode, String message);
+-    void streamStateUpdated(int state, int reason);
+-    void mediaDescriptionUpdated();
+-    void broadcastSignalStrengthUpdated(int signalStrength);
+-    void streamMethodUpdated(int methodType);
++    void onError(int errorCode, String message);
++    void onStreamStateUpdated(int state, int reason);
++    void onMediaDescriptionUpdated();
++    void onBroadcastSignalStrengthUpdated(int signalStrength);
++    void onStreamMethodUpdated(int methodType);
+ }
+diff --git a/telephony/java/android/telephony/mbms/InternalStreamingManagerCallback.java b/telephony/java/android/telephony/mbms/InternalStreamingManagerCallback.java
+deleted file mode 100644
+index b52df8c..0000000
+--- a/telephony/java/android/telephony/mbms/InternalStreamingManagerCallback.java
++++ /dev/null
+@@ -1,72 +0,0 @@
+-/*
+- * Copyright (C) 2017 The Android Open Source Project
+- *
+- * Licensed under the Apache License, Version 2.0 (the "License");
+- * you may not use this file except in compliance with the License.
+- * You may obtain a copy of the License at
+- *
+- *      http://www.apache.org/licenses/LICENSE-2.0
+- *
+- * Unless required by applicable law or agreed to in writing, software
+- * distributed under the License is distributed on an "AS IS" BASIS,
+- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- * See the License for the specific language governing permissions and
+- * limitations under the License
+- */
+-
+-package android.telephony.mbms;
+-
+-import android.os.Handler;
+-import android.os.RemoteException;
+-import android.telephony.mbms.IMbmsStreamingManagerCallback;
+-import android.telephony.mbms.MbmsStreamingManagerCallback;
+-import android.telephony.mbms.StreamingServiceInfo;
+-
+-import java.util.List;
+-
+-/** @hide */
+-public class InternalStreamingManagerCallback extends IMbmsStreamingManagerCallback.Stub {
+-    private final Handler mHandler;
+-    private final MbmsStreamingManagerCallback mAppCallback;
+-
+-    public InternalStreamingManagerCallback(MbmsStreamingManagerCallback appCallback,
+-            Handler handler) {
+-        mAppCallback = appCallback;
+-        mHandler = handler;
+-    }
+-
+-    @Override
+-    public void error(int errorCode, String message) throws RemoteException {
+-        mHandler.post(new Runnable() {
+-            @Override
+-            public void run() {
+-                mAppCallback.onError(errorCode, message);
+-            }
+-        });
+-    }
+-
+-    @Override
+-    public void streamingServicesUpdated(List<StreamingServiceInfo> services)
+-            throws RemoteException {
+-        mHandler.post(new Runnable() {
+-            @Override
+-            public void run() {
+-                mAppCallback.onStreamingServicesUpdated(services);
+-            }
+-        });
+-    }
+-
+-    @Override
+-    public void middlewareReady() throws RemoteException {
+-        mHandler.post(new Runnable() {
+-            @Override
+-            public void run() {
+-                mAppCallback.onMiddlewareReady();
+-            }
+-        });
+-    }
+-
+-    public Handler getHandler() {
+-        return mHandler;
+-    }
+-}
+diff --git a/telephony/java/android/telephony/mbms/InternalStreamingServiceCallback.java b/telephony/java/android/telephony/mbms/InternalStreamingServiceCallback.java
+index bb337b2..28ee5f1 100644
+--- a/telephony/java/android/telephony/mbms/InternalStreamingServiceCallback.java
++++ b/telephony/java/android/telephony/mbms/InternalStreamingServiceCallback.java
+@@ -23,6 +23,7 @@ import android.os.RemoteException;
+ public class InternalStreamingServiceCallback extends IStreamingServiceCallback.Stub {
+     private final StreamingServiceCallback mAppCallback;
+     private final Handler mHandler;
++    private volatile boolean mIsStopped = false;
+ 
+     public InternalStreamingServiceCallback(StreamingServiceCallback appCallback, Handler handler) {
+         mAppCallback = appCallback;
+@@ -30,7 +31,11 @@ public class InternalStreamingServiceCallback extends IStreamingServiceCallback.
+     }
+ 
+     @Override
+-    public void error(int errorCode, String message) throws RemoteException {
++    public void onError(int errorCode, String message) throws RemoteException {
++        if (mIsStopped) {
++            return;
++        }
++
+         mHandler.post(new Runnable() {
+             @Override
+             public void run() {
+@@ -40,7 +45,11 @@ public class InternalStreamingServiceCallback extends IStreamingServiceCallback.
+     }
+ 
+     @Override
+-    public void streamStateUpdated(int state, int reason) throws RemoteException {
++    public void onStreamStateUpdated(int state, int reason) throws RemoteException {
++        if (mIsStopped) {
++            return;
++        }
++
+         mHandler.post(new Runnable() {
+             @Override
+             public void run() {
+@@ -50,7 +59,11 @@ public class InternalStreamingServiceCallback extends IStreamingServiceCallback.
+     }
+ 
+     @Override
+-    public void mediaDescriptionUpdated() throws RemoteException {
++    public void onMediaDescriptionUpdated() throws RemoteException {
++        if (mIsStopped) {
++            return;
++        }
++
+         mHandler.post(new Runnable() {
+             @Override
+             public void run() {
+@@ -60,7 +73,11 @@ public class InternalStreamingServiceCallback extends IStreamingServiceCallback.
+     }
+ 
+     @Override
+-    public void broadcastSignalStrengthUpdated(int signalStrength) throws RemoteException {
++    public void onBroadcastSignalStrengthUpdated(int signalStrength) throws RemoteException {
++        if (mIsStopped) {
++            return;
++        }
++
+         mHandler.post(new Runnable() {
+             @Override
+             public void run() {
+@@ -70,7 +87,11 @@ public class InternalStreamingServiceCallback extends IStreamingServiceCallback.
+     }
+ 
+     @Override
+-    public void streamMethodUpdated(int methodType) throws RemoteException {
++    public void onStreamMethodUpdated(int methodType) throws RemoteException {
++        if (mIsStopped) {
++            return;
++        }
++
+         mHandler.post(new Runnable() {
+             @Override
+             public void run() {
+@@ -78,4 +99,8 @@ public class InternalStreamingServiceCallback extends IStreamingServiceCallback.
+             }
+         });
+     }
++
++    public void stop() {
++        mIsStopped = true;
++    }
+ }
+diff --git a/telephony/java/android/telephony/mbms/InternalStreamingSessionCallback.java b/telephony/java/android/telephony/mbms/InternalStreamingSessionCallback.java
+new file mode 100644
+index 0000000..0d890b8
+--- /dev/null
++++ b/telephony/java/android/telephony/mbms/InternalStreamingSessionCallback.java
+@@ -0,0 +1,86 @@
++/*
++ * Copyright (C) 2017 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License
++ */
++
++package android.telephony.mbms;
++
++import android.os.Handler;
++import android.os.RemoteException;
++
++import java.util.List;
++
++/** @hide */
++public class InternalStreamingSessionCallback extends IMbmsStreamingSessionCallback.Stub {
++    private final Handler mHandler;
++    private final MbmsStreamingSessionCallback mAppCallback;
++    private volatile boolean mIsStopped = false;
++
++    public InternalStreamingSessionCallback(MbmsStreamingSessionCallback appCallback,
++            Handler handler) {
++        mAppCallback = appCallback;
++        mHandler = handler;
++    }
++
++    @Override
++    public void onError(int errorCode, String message) throws RemoteException {
++        if (mIsStopped) {
++            return;
++        }
++
++        mHandler.post(new Runnable() {
++            @Override
++            public void run() {
++                mAppCallback.onError(errorCode, message);
++            }
++        });
++    }
++
++    @Override
++    public void onStreamingServicesUpdated(List<StreamingServiceInfo> services)
++            throws RemoteException {
++        if (mIsStopped) {
++            return;
++        }
++
++        mHandler.post(new Runnable() {
++            @Override
++            public void run() {
++                mAppCallback.onStreamingServicesUpdated(services);
++            }
++        });
++    }
++
++    @Override
++    public void onMiddlewareReady() throws RemoteException {
++        if (mIsStopped) {
++            return;
++        }
++
++        mHandler.post(new Runnable() {
++            @Override
++            public void run() {
++                mAppCallback.onMiddlewareReady();
++            }
++        });
++    }
++
++    public Handler getHandler() {
++        return mHandler;
++    }
++
++    public void stop() {
++        mIsStopped = true;
++    }
++}
+diff --git a/telephony/java/android/telephony/mbms/MbmsException.java b/telephony/java/android/telephony/mbms/MbmsException.java
+index 56cd8de..5b069cb 100644
+--- a/telephony/java/android/telephony/mbms/MbmsException.java
++++ b/telephony/java/android/telephony/mbms/MbmsException.java
+@@ -16,6 +16,8 @@
+ 
+ package android.telephony.mbms;
+ 
++import android.telephony.MbmsStreamingSession;
++
+ public class MbmsException extends Exception {
+     /** Indicates that the operation was successful. */
+     public static final int SUCCESS = 0;
+@@ -31,7 +33,7 @@ public class MbmsException extends Exception {
+     /**
+      * Indicates that the app attempted to perform an operation on an instance of
+      * TODO link android.telephony.MbmsDownloadManager or
+-     * {@link android.telephony.MbmsStreamingManager} without being bound to the middleware.
++     * {@link MbmsStreamingSession} without being bound to the middleware.
+      */
+     public static final int ERROR_MIDDLEWARE_NOT_BOUND = 2;
+ 
+@@ -46,7 +48,7 @@ public class MbmsException extends Exception {
+         private InitializationErrors() {}
+         /**
+          * Indicates that the app tried to create more than one instance each of
+-         * {@link android.telephony.MbmsStreamingManager} or
++         * {@link MbmsStreamingSession} or
+          * TODO link android.telephony.MbmsDownloadManager
+          */
+         public static final int ERROR_DUPLICATE_INITIALIZE = 101;
+@@ -64,7 +66,7 @@ public class MbmsException extends Exception {
+         private GeneralErrors() {}
+         /**
+          * Indicates that the app attempted to perform an operation before receiving notification
+-         * that the middleware is ready via {@link MbmsStreamingManagerCallback#onMiddlewareReady()}
++         * that the middleware is ready via {@link MbmsStreamingSessionCallback#onMiddlewareReady()}
+          * or TODO: link MbmsDownloadManagerCallback#middlewareReady
+          */
+         public static final int ERROR_MIDDLEWARE_NOT_YET_READY = 201;
+@@ -107,7 +109,7 @@ public class MbmsException extends Exception {
+ 
+         /**
+          * Indicates that the app called
+-         * {@link android.telephony.MbmsStreamingManager#startStreaming(
++         * {@link MbmsStreamingSession#startStreaming(
+          * StreamingServiceInfo, StreamingServiceCallback, android.os.Handler)}
+          * more than once for the same {@link StreamingServiceInfo}.
+          */
+diff --git a/telephony/java/android/telephony/mbms/MbmsStreamingManagerCallback.java b/telephony/java/android/telephony/mbms/MbmsStreamingManagerCallback.java
+deleted file mode 100644
+index b31ffa7..0000000
+--- a/telephony/java/android/telephony/mbms/MbmsStreamingManagerCallback.java
++++ /dev/null
+@@ -1,68 +0,0 @@
+-/*
+- * Copyright (C) 2016 The Android Open Source Project
+- *
+- * Licensed under the Apache License, Version 2.0 (the "License");
+- * you may not use this file except in compliance with the License.
+- * You may obtain a copy of the License at
+- *
+- *      http://www.apache.org/licenses/LICENSE-2.0
+- *
+- * Unless required by applicable law or agreed to in writing, software
+- * distributed under the License is distributed on an "AS IS" BASIS,
+- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- * See the License for the specific language governing permissions and
+- * limitations under the License.
+- */
+-
+-package android.telephony.mbms;
+-
+-import android.content.Context;
+-import android.os.RemoteException;
+-import android.telephony.MbmsStreamingManager;
+-
+-import java.util.List;
+-
+-/**
+- * A callback class that is used to receive information from the middleware on MBMS streaming
+- * services. An instance of this object should be passed into
+- * {@link android.telephony.MbmsStreamingManager#create(Context, MbmsStreamingManagerCallback)}.
+- */
+-public class MbmsStreamingManagerCallback {
+-    /**
+-     * Called by the middleware when it has detected an error condition. The possible error codes
+-     * are listed in {@link MbmsException}.
+-     * @param errorCode The error code.
+-     * @param message A human-readable message generated by the middleware for debugging purposes.
+-     */
+-    public void onError(int errorCode, String message) {
+-        // default implementation empty
+-    }
+-
+-    /**
+-     * Called to indicate published Streaming Services have changed.
+-     *
+-     * This will only be called after the application has requested
+-     * a list of streaming services and specified a service class list
+-     * of interest AND the results of a subsequent getStreamServices
+-     * call with the same service class list would return different
+-     * results.
+-     *
+-     * @param services a List of StreamingServiceInfos
+-     *
+-     */
+-    public void onStreamingServicesUpdated(List<StreamingServiceInfo> services) {
+-        // default implementation empty
+-    }
+-
+-    /**
+-     * Called to indicate that the middleware has been initialized and is ready.
+-     *
+-     * Before this method is called, calling any method on an instance of
+-     * {@link android.telephony.MbmsStreamingManager} will result in an {@link MbmsException}
+-     * being thrown with error code {@link MbmsException#ERROR_MIDDLEWARE_NOT_BOUND}
+-     * or {@link MbmsException.GeneralErrors#ERROR_MIDDLEWARE_NOT_YET_READY}
+-     */
+-    public void onMiddlewareReady() {
+-        // default implementation empty
+-    }
+-}
+diff --git a/telephony/java/android/telephony/mbms/MbmsStreamingSessionCallback.java b/telephony/java/android/telephony/mbms/MbmsStreamingSessionCallback.java
+new file mode 100644
+index 0000000..4a70c00
+--- /dev/null
++++ b/telephony/java/android/telephony/mbms/MbmsStreamingSessionCallback.java
+@@ -0,0 +1,68 @@
++/*
++ * Copyright (C) 2016 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package android.telephony.mbms;
++
++import android.annotation.Nullable;
++import android.content.Context;
++import android.os.Handler;
++import android.telephony.MbmsStreamingSession;
++
++import java.util.List;
++
++/**
++ * A callback class that is used to receive information from the middleware on MBMS streaming
++ * services. An instance of this object should be passed into
++ * {@link MbmsStreamingSession#create(Context, MbmsStreamingSessionCallback, int, Handler)}.
++ */
++public class MbmsStreamingSessionCallback {
++    /**
++     * Called by the middleware when it has detected an error condition. The possible error codes
++     * are listed in {@link MbmsException}.
++     * @param errorCode The error code.
++     * @param message A human-readable message generated by the middleware for debugging purposes.
++     */
++    public void onError(int errorCode, @Nullable String message) {
++        // default implementation empty
++    }
++
++    /**
++     * Called to indicate published Streaming Services have changed.
++     *
++     * This will only be called after the application has requested
++     * a list of streaming services and specified a service class list
++     * of interest AND the results of a subsequent getStreamServices
++     * call with the same service class list would return different
++     * results.
++     *
++     * @param services The list of available services.
++     */
++    public void onStreamingServicesUpdated(List<StreamingServiceInfo> services) {
++        // default implementation empty
++    }
++
++    /**
++     * Called to indicate that the middleware has been initialized and is ready.
++     *
++     * Before this method is called, calling any method on an instance of
++     * {@link MbmsStreamingSession} will result in an {@link IllegalStateException} or an error
++     * delivered via {@link #onError(int, String)} with error code
++     * {@link MbmsException.GeneralErrors#ERROR_MIDDLEWARE_NOT_YET_READY}.
++     */
++    public void onMiddlewareReady() {
++        // default implementation empty
++    }
++}
+diff --git a/telephony/java/android/telephony/mbms/MbmsUtils.java b/telephony/java/android/telephony/mbms/MbmsUtils.java
+index 4b913f8..8652b3e 100644
+--- a/telephony/java/android/telephony/mbms/MbmsUtils.java
++++ b/telephony/java/android/telephony/mbms/MbmsUtils.java
+@@ -68,19 +68,20 @@ public class MbmsUtils {
+         return downloadServices.get(0).serviceInfo;
+     }
+ 
+-    public static void startBinding(Context context, String serviceAction,
+-            ServiceConnection serviceConnection) throws MbmsException {
++    public static int startBinding(Context context, String serviceAction,
++            ServiceConnection serviceConnection) {
+         Intent bindIntent = new Intent();
+         ServiceInfo mbmsServiceInfo =
+                 MbmsUtils.getMiddlewareServiceInfo(context, serviceAction);
+ 
+         if (mbmsServiceInfo == null) {
+-            throw new MbmsException(MbmsException.ERROR_NO_UNIQUE_MIDDLEWARE);
++            return MbmsException.ERROR_NO_UNIQUE_MIDDLEWARE;
+         }
+ 
+         bindIntent.setComponent(MbmsUtils.toComponentName(mbmsServiceInfo));
+ 
+         context.bindService(bindIntent, serviceConnection, Context.BIND_AUTO_CREATE);
++        return MbmsException.SUCCESS;
+     }
+ 
+     /**
+diff --git a/telephony/java/android/telephony/mbms/ServiceInfo.java b/telephony/java/android/telephony/mbms/ServiceInfo.java
+index 5764cfb..e5d1d3b 100644
+--- a/telephony/java/android/telephony/mbms/ServiceInfo.java
++++ b/telephony/java/android/telephony/mbms/ServiceInfo.java
+@@ -123,7 +123,7 @@ public class ServiceInfo {
+     /**
+      * The class name for this service - used to categorize and filter
+      */
+-    public String getClassName() {
++    public String getServiceClassName() {
+         return className;
+     }
+ 
+diff --git a/telephony/java/android/telephony/mbms/StreamingService.java b/telephony/java/android/telephony/mbms/StreamingService.java
+index 1d66bac..1a36fc1 100644
+--- a/telephony/java/android/telephony/mbms/StreamingService.java
++++ b/telephony/java/android/telephony/mbms/StreamingService.java
+@@ -17,8 +17,10 @@
+ package android.telephony.mbms;
+ 
+ import android.annotation.IntDef;
++import android.annotation.Nullable;
+ import android.net.Uri;
+ import android.os.RemoteException;
++import android.telephony.MbmsStreamingSession;
+ import android.telephony.mbms.vendor.IMbmsStreamingService;
+ import android.util.Log;
+ 
+@@ -27,7 +29,7 @@ import java.lang.annotation.RetentionPolicy;
+ 
+ /**
+  * Class used to represent a single MBMS stream. After a stream has been started with
+- * {@link android.telephony.MbmsStreamingManager#startStreaming(StreamingServiceInfo,
++ * {@link MbmsStreamingSession#startStreaming(StreamingServiceInfo,
+  * StreamingServiceCallback, android.os.Handler)},
+  * this class is used to hold information about the stream and control it.
+  */
+@@ -63,7 +65,7 @@ public class StreamingService {
+ 
+     /**
+      * State changed due to a call to {@link #stopStreaming()} or
+-     * {@link android.telephony.MbmsStreamingManager#startStreaming(StreamingServiceInfo,
++     * {@link MbmsStreamingSession#startStreaming(StreamingServiceInfo,
+      * StreamingServiceCallback, android.os.Handler)}
+      */
+     public static final int REASON_BY_USER_REQUEST = 1;
+@@ -101,6 +103,7 @@ public class StreamingService {
+     public final static int UNICAST_METHOD   = 2;
+ 
+     private final int mSubscriptionId;
++    private final MbmsStreamingSession mParentSession;
+     private final StreamingServiceInfo mServiceInfo;
+     private final InternalStreamingServiceCallback mCallback;
+ 
+@@ -111,25 +114,25 @@ public class StreamingService {
+      */
+     public StreamingService(int subscriptionId,
+             IMbmsStreamingService service,
++            MbmsStreamingSession session,
+             StreamingServiceInfo streamingServiceInfo,
+             InternalStreamingServiceCallback callback) {
+         mSubscriptionId = subscriptionId;
++        mParentSession = session;
+         mService = service;
+         mServiceInfo = streamingServiceInfo;
+         mCallback = callback;
+     }
+ 
+     /**
+-     * Retreive the Uri used to play this stream.
++     * Retrieve the Uri used to play this stream.
+      *
+-     * This may throw a {@link MbmsException} with the error code
+-     * {@link MbmsException#ERROR_MIDDLEWARE_LOST}
++     * May throw an {@link IllegalArgumentException} or an {@link IllegalStateException}.
+      *
+-     * May also throw an {@link IllegalArgumentException} or an {@link IllegalStateException}
+-     *
+-     * @return The {@link Uri} to pass to the streaming client.
++     * @return The {@link Uri} to pass to the streaming client, or {@code null} if an error
++     *         occurred.
+      */
+-    public Uri getPlaybackUri() throws MbmsException {
++    public @Nullable Uri getPlaybackUri() {
+         if (mService == null) {
+             throw new IllegalStateException("No streaming service attached");
+         }
+@@ -139,25 +142,26 @@ public class StreamingService {
+         } catch (RemoteException e) {
+             Log.w(LOG_TAG, "Remote process died");
+             mService = null;
+-            throw new MbmsException(MbmsException.ERROR_MIDDLEWARE_LOST);
++            mParentSession.onStreamingServiceStopped(this);
++            sendErrorToApp(MbmsException.ERROR_MIDDLEWARE_LOST, null);
++            return null;
+         }
+     }
+ 
+     /**
+-     * Retreive the info for this StreamingService.
++     * Retrieve the {@link StreamingServiceInfo} corresponding to this stream.
+      */
+     public StreamingServiceInfo getInfo() {
+         return mServiceInfo;
+     }
+ 
+     /**
+-     * Stop streaming this service.
+-     * This may throw a {@link MbmsException} with the error code
+-     * {@link MbmsException#ERROR_MIDDLEWARE_LOST}
++     * Stop streaming this service. Further operations on this object will fail with an
++     * {@link IllegalStateException}.
+      *
+-     * May also throw an {@link IllegalArgumentException} or an {@link IllegalStateException}
++     * May throw an {@link IllegalArgumentException} or an {@link IllegalStateException}
+      */
+-    public void stopStreaming() throws MbmsException {
++    public void stopStreaming() {
+         if (mService == null) {
+             throw new IllegalStateException("No streaming service attached");
+         }
+@@ -167,32 +171,22 @@ public class StreamingService {
+         } catch (RemoteException e) {
+             Log.w(LOG_TAG, "Remote process died");
+             mService = null;
+-            throw new MbmsException(MbmsException.ERROR_MIDDLEWARE_LOST);
++            sendErrorToApp(MbmsException.ERROR_MIDDLEWARE_LOST, null);
++        } finally {
++            mParentSession.onStreamingServiceStopped(this);
+         }
+     }
+ 
+-    /**
+-     * Disposes of this stream. Further operations on this object will fail with an
+-     * {@link IllegalStateException}.
+-     *
+-     * This may throw a {@link MbmsException} with the error code
+-     * {@link MbmsException#ERROR_MIDDLEWARE_LOST}
+-     * May also throw an {@link IllegalStateException}
+-     */
+-    public void dispose() throws MbmsException {
+-        if (mService == null) {
+-            throw new IllegalStateException("No streaming service attached");
+-        }
++    /** @hide */
++    public InternalStreamingServiceCallback getCallback() {
++        return mCallback;
++    }
+ 
++    private void sendErrorToApp(int errorCode, String message) {
+         try {
+-            mService.disposeStream(mSubscriptionId, mServiceInfo.getServiceId());
++            mCallback.onError(errorCode, message);
+         } catch (RemoteException e) {
+-            Log.w(LOG_TAG, "Remote process died");
+-            throw new MbmsException(MbmsException.ERROR_MIDDLEWARE_LOST);
+-        } catch (IllegalArgumentException e) {
+-            throw new IllegalStateException("StreamingService state inconsistent with middleware");
+-        } finally {
+-            mService = null;
++            // Ignore, should not happen locally.
+         }
+     }
+ }
+diff --git a/telephony/java/android/telephony/mbms/StreamingServiceCallback.java b/telephony/java/android/telephony/mbms/StreamingServiceCallback.java
+index b72c715..a50a469 100644
+--- a/telephony/java/android/telephony/mbms/StreamingServiceCallback.java
++++ b/telephony/java/android/telephony/mbms/StreamingServiceCallback.java
+@@ -16,6 +16,8 @@
+ 
+ package android.telephony.mbms;
+ 
++import android.annotation.Nullable;
++
+ /**
+  * A callback class for use when the application is actively streaming content. The middleware
+  * will provide updates on the status of the stream via this callback.
+@@ -37,7 +39,7 @@ public class StreamingServiceCallback {
+      * @param errorCode The error code.
+      * @param message A human-readable message generated by the middleware for debugging purposes.
+      */
+-    public void onError(int errorCode, String message) {
++    public void onError(int errorCode, @Nullable String message) {
+         // default implementation empty
+     }
+ 
+diff --git a/telephony/java/android/telephony/mbms/vendor/IMbmsStreamingService.aidl b/telephony/java/android/telephony/mbms/vendor/IMbmsStreamingService.aidl
+index 4dd4292..c90ffc7 100755
+--- a/telephony/java/android/telephony/mbms/vendor/IMbmsStreamingService.aidl
++++ b/telephony/java/android/telephony/mbms/vendor/IMbmsStreamingService.aidl
+@@ -17,7 +17,7 @@
+ package android.telephony.mbms.vendor;
+ 
+ import android.net.Uri;
+-import android.telephony.mbms.IMbmsStreamingManagerCallback;
++import android.telephony.mbms.IMbmsStreamingSessionCallback;
+ import android.telephony.mbms.IStreamingServiceCallback;
+ import android.telephony.mbms.StreamingServiceInfo;
+ 
+@@ -26,18 +26,16 @@ import android.telephony.mbms.StreamingServiceInfo;
+  */
+ interface IMbmsStreamingService
+ {
+-    int initialize(IMbmsStreamingManagerCallback listener, int subId);
++    int initialize(IMbmsStreamingSessionCallback callback, int subId);
+ 
+-    int getStreamingServices(int subId, in List<String> serviceClasses);
++    int requestUpdateStreamingServices(int subId, in List<String> serviceClasses);
+ 
+     int startStreaming(int subId, String serviceId,
+-            IStreamingServiceCallback listener);
++            IStreamingServiceCallback callback);
+ 
+     Uri getPlaybackUri(int subId, String serviceId);
+ 
+     void stopStreaming(int subId, String serviceId);
+ 
+-    void disposeStream(int subId, String serviceId);
+-
+     void dispose(int subId);
+ }
+diff --git a/telephony/java/android/telephony/mbms/vendor/MbmsStreamingServiceBase.java b/telephony/java/android/telephony/mbms/vendor/MbmsStreamingServiceBase.java
+index 626a681..1a4d0d8 100644
+--- a/telephony/java/android/telephony/mbms/vendor/MbmsStreamingServiceBase.java
++++ b/telephony/java/android/telephony/mbms/vendor/MbmsStreamingServiceBase.java
+@@ -22,10 +22,10 @@ import android.content.Intent;
+ import android.net.Uri;
+ import android.os.Binder;
+ import android.os.RemoteException;
+-import android.telephony.mbms.IMbmsStreamingManagerCallback;
++import android.telephony.mbms.IMbmsStreamingSessionCallback;
+ import android.telephony.mbms.IStreamingServiceCallback;
+ import android.telephony.mbms.MbmsException;
+-import android.telephony.mbms.MbmsStreamingManagerCallback;
++import android.telephony.mbms.MbmsStreamingSessionCallback;
+ import android.telephony.mbms.StreamingService;
+ import android.telephony.mbms.StreamingServiceCallback;
+ import android.telephony.mbms.StreamingServiceInfo;
+@@ -48,12 +48,12 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+      *
+      * May return any value from {@link android.telephony.mbms.MbmsException.InitializationErrors}
+      * or {@link MbmsException#SUCCESS}. Non-successful error codes will be passed to the app via
+-     * {@link IMbmsStreamingManagerCallback#error(int, String)}.
++     * {@link IMbmsStreamingSessionCallback#onError(int, String)}.
+      *
+      * @param callback The callback to use to communicate with the app.
+      * @param subscriptionId The subscription ID to use.
+      */
+-    public int initialize(MbmsStreamingManagerCallback callback, int subscriptionId)
++    public int initialize(MbmsStreamingSessionCallback callback, int subscriptionId)
+             throws RemoteException {
+         return 0;
+     }
+@@ -63,7 +63,7 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+      * @hide
+      */
+     @Override
+-    public final int initialize(final IMbmsStreamingManagerCallback callback,
++    public final int initialize(final IMbmsStreamingSessionCallback callback,
+             final int subscriptionId) throws RemoteException {
+         final int uid = Binder.getCallingUid();
+         callback.asBinder().linkToDeath(new DeathRecipient() {
+@@ -73,11 +73,11 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+             }
+         }, 0);
+ 
+-        return initialize(new MbmsStreamingManagerCallback() {
++        return initialize(new MbmsStreamingSessionCallback() {
+             @Override
+             public void onError(int errorCode, String message) {
+                 try {
+-                    callback.error(errorCode, message);
++                    callback.onError(errorCode, message);
+                 } catch (RemoteException e) {
+                     onAppCallbackDied(uid, subscriptionId);
+                 }
+@@ -86,7 +86,7 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+             @Override
+             public void onStreamingServicesUpdated(List<StreamingServiceInfo> services) {
+                 try {
+-                    callback.streamingServicesUpdated(services);
++                    callback.onStreamingServicesUpdated(services);
+                 } catch (RemoteException e) {
+                     onAppCallbackDied(uid, subscriptionId);
+                 }
+@@ -95,7 +95,7 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+             @Override
+             public void onMiddlewareReady() {
+                 try {
+-                    callback.middlewareReady();
++                    callback.onMiddlewareReady();
+                 } catch (RemoteException e) {
+                     onAppCallbackDied(uid, subscriptionId);
+                 }
+@@ -107,7 +107,7 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+     /**
+      * Registers serviceClasses of interest with the appName/subId key.
+      * Starts async fetching data on streaming services of matching classes to be reported
+-     * later via {@link IMbmsStreamingManagerCallback#streamingServicesUpdated(List)}
++     * later via {@link IMbmsStreamingSessionCallback#onStreamingServicesUpdated(List)}
+      *
+      * Note that subsequent calls with the same uid and subId will replace
+      * the service class list.
+@@ -122,7 +122,7 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+      * {@link android.telephony.mbms.MbmsException.GeneralErrors}
+      */
+     @Override
+-    public int getStreamingServices(int subscriptionId,
++    public int requestUpdateStreamingServices(int subscriptionId,
+             List<String> serviceClasses) throws RemoteException {
+         return 0;
+     }
+@@ -130,7 +130,7 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+     /**
+      * Starts streaming on a particular service. This method may perform asynchronous work. When
+      * the middleware is ready to send bits to the frontend, it should inform the app via
+-     * {@link IStreamingServiceCallback#streamStateUpdated(int, int)}.
++     * {@link IStreamingServiceCallback#onStreamStateUpdated(int, int)}.
+      *
+      * May throw an {@link IllegalArgumentException} or an {@link IllegalStateException}
+      *
+@@ -164,7 +164,7 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+             @Override
+             public void onError(int errorCode, String message) {
+                 try {
+-                    callback.error(errorCode, message);
++                    callback.onError(errorCode, message);
+                 } catch (RemoteException e) {
+                     onAppCallbackDied(uid, subscriptionId);
+                 }
+@@ -174,7 +174,7 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+             public void onStreamStateUpdated(@StreamingService.StreamingState int state,
+                     @StreamingService.StreamingStateChangeReason int reason) {
+                 try {
+-                    callback.streamStateUpdated(state, reason);
++                    callback.onStreamStateUpdated(state, reason);
+                 } catch (RemoteException e) {
+                     onAppCallbackDied(uid, subscriptionId);
+                 }
+@@ -183,7 +183,7 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+             @Override
+             public void onMediaDescriptionUpdated() {
+                 try {
+-                    callback.mediaDescriptionUpdated();
++                    callback.onMediaDescriptionUpdated();
+                 } catch (RemoteException e) {
+                     onAppCallbackDied(uid, subscriptionId);
+                 }
+@@ -192,7 +192,7 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+             @Override
+             public void onBroadcastSignalStrengthUpdated(int signalStrength) {
+                 try {
+-                    callback.broadcastSignalStrengthUpdated(signalStrength);
++                    callback.onBroadcastSignalStrengthUpdated(signalStrength);
+                 } catch (RemoteException e) {
+                     onAppCallbackDied(uid, subscriptionId);
+                 }
+@@ -201,7 +201,7 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+             @Override
+             public void onStreamMethodUpdated(int methodType) {
+                 try {
+-                    callback.streamMethodUpdated(methodType);
++                    callback.onStreamMethodUpdated(methodType);
+                 } catch (RemoteException e) {
+                     onAppCallbackDied(uid, subscriptionId);
+                 }
+@@ -228,32 +228,19 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+     /**
+      * Stop streaming the stream identified by {@code serviceId}. Notification of the resulting
+      * stream state change should be reported to the app via
+-     * {@link IStreamingServiceCallback#streamStateUpdated(int, int)}.
++     * {@link IStreamingServiceCallback#onStreamStateUpdated(int, int)}.
+      *
+-     * May throw an {@link IllegalArgumentException} or an {@link IllegalStateException}
+-     *
+-     * @param subscriptionId The subscription id to use.
+-     * @param serviceId The ID of the streaming service that the app wishes to stop.
+-     */
+-    @Override
+-    public void stopStreaming(int subscriptionId, String serviceId)
+-            throws RemoteException {
+-    }
+-
+-    /**
+-     * Dispose of the stream identified by {@code serviceId} for the app identified by the
+-     * {@code appName} and {@code subscriptionId} arguments along with the caller's uid.
+-     * No notification back to the app is required for this operation, and the callback provided via
++     * In addition, the callback provided via
+      * {@link #startStreaming(int, String, IStreamingServiceCallback)} should no longer be
+      * used after this method has called by the app.
+      *
+      * May throw an {@link IllegalArgumentException} or an {@link IllegalStateException}
+      *
+      * @param subscriptionId The subscription id to use.
+-     * @param serviceId The ID of the streaming service that the app wishes to dispose of.
++     * @param serviceId The ID of the streaming service that the app wishes to stop.
+      */
+     @Override
+-    public void disposeStream(int subscriptionId, String serviceId)
++    public void stopStreaming(int subscriptionId, String serviceId)
+             throws RemoteException {
+     }
+ 
+@@ -261,7 +248,7 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+      * Signals that the app wishes to dispose of the session identified by the
+      * {@code subscriptionId} argument and the caller's uid. No notification back to the
+      * app is required for this operation, and the corresponding callback provided via
+-     * {@link #initialize(IMbmsStreamingManagerCallback, int)} should no longer be used
++     * {@link #initialize(IMbmsStreamingSessionCallback, int)} should no longer be used
+      * after this method has been called by the app.
+      *
+      * May throw an {@link IllegalStateException}
+-- 
+2.7.4
+

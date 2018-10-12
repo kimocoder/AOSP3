@@ -1,0 +1,155 @@
+From 5da5ae3b96769735a2dc5abe265101df545be828 Mon Sep 17 00:00:00 2001
+From: Charles He <qiurui@google.com>
+Date: Tue, 15 Aug 2017 15:30:22 +0100
+Subject: [PATCH 0221/1018] Opt-out for always-on VPN: rename API.
+
+Rename the opt-out flag in AndroidManifest to
+SERVICE_META_DATA_SUPPORTS_ALWAYS_ON
+as directed by the API Council.
+
+Bug: 64331776
+Bug: 36650087
+Test: runtest --path java/com/android/server/connectivity/VpnTest.java
+Change-Id: I24326fad7a89083a2409134640bda81ee0359d08
+Merged-In: I24326fad7a89083a2409134640bda81ee0359d08
+(cherry picked from commit c57a01c16616f938eaa84ae5349a53efdec6e4cc)
+---
+ api/current.txt                                             | 2 +-
+ api/system-current.txt                                      | 2 +-
+ api/test-current.txt                                        | 2 +-
+ core/java/android/app/admin/DevicePolicyManager.java        | 2 +-
+ core/java/android/net/ConnectivityManager.java              | 4 ++--
+ core/java/android/net/VpnService.java                       | 5 +++--
+ services/core/java/com/android/server/connectivity/Vpn.java | 8 ++++----
+ tests/net/java/com/android/server/connectivity/VpnTest.java | 2 +-
+ 8 files changed, 14 insertions(+), 13 deletions(-)
+
+diff --git a/api/current.txt b/api/current.txt
+index 0fcd159..3503f24 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -26001,8 +26001,8 @@ package android.net {
+     method public boolean protect(java.net.Socket);
+     method public boolean protect(java.net.DatagramSocket);
+     method public boolean setUnderlyingNetworks(android.net.Network[]);
+-    field public static final java.lang.String METADATA_SUPPORTS_ALWAYS_ON = "android.net.VpnService.SUPPORTS_ALWAYS_ON";
+     field public static final java.lang.String SERVICE_INTERFACE = "android.net.VpnService";
++    field public static final java.lang.String SERVICE_META_DATA_SUPPORTS_ALWAYS_ON = "android.net.VpnService.SUPPORTS_ALWAYS_ON";
+   }
+ 
+   public class VpnService.Builder {
+diff --git a/api/system-current.txt b/api/system-current.txt
+index a32ef42..3696b60 100644
+--- a/api/system-current.txt
++++ b/api/system-current.txt
+@@ -28265,8 +28265,8 @@ package android.net {
+     method public boolean protect(java.net.Socket);
+     method public boolean protect(java.net.DatagramSocket);
+     method public boolean setUnderlyingNetworks(android.net.Network[]);
+-    field public static final java.lang.String METADATA_SUPPORTS_ALWAYS_ON = "android.net.VpnService.SUPPORTS_ALWAYS_ON";
+     field public static final java.lang.String SERVICE_INTERFACE = "android.net.VpnService";
++    field public static final java.lang.String SERVICE_META_DATA_SUPPORTS_ALWAYS_ON = "android.net.VpnService.SUPPORTS_ALWAYS_ON";
+   }
+ 
+   public class VpnService.Builder {
+diff --git a/api/test-current.txt b/api/test-current.txt
+index 5a708cf..e7280ec 100644
+--- a/api/test-current.txt
++++ b/api/test-current.txt
+@@ -26110,8 +26110,8 @@ package android.net {
+     method public boolean protect(java.net.Socket);
+     method public boolean protect(java.net.DatagramSocket);
+     method public boolean setUnderlyingNetworks(android.net.Network[]);
+-    field public static final java.lang.String METADATA_SUPPORTS_ALWAYS_ON = "android.net.VpnService.SUPPORTS_ALWAYS_ON";
+     field public static final java.lang.String SERVICE_INTERFACE = "android.net.VpnService";
++    field public static final java.lang.String SERVICE_META_DATA_SUPPORTS_ALWAYS_ON = "android.net.VpnService.SUPPORTS_ALWAYS_ON";
+   }
+ 
+   public class VpnService.Builder {
+diff --git a/core/java/android/app/admin/DevicePolicyManager.java b/core/java/android/app/admin/DevicePolicyManager.java
+index 2463b6a..2931467 100644
+--- a/core/java/android/app/admin/DevicePolicyManager.java
++++ b/core/java/android/app/admin/DevicePolicyManager.java
+@@ -3912,7 +3912,7 @@ public class DevicePolicyManager {
+      *         {@link android.Manifest.permission#BIND_VPN_SERVICE};</li>
+      *     <li>target {@link android.os.Build.VERSION_CODES#N API 24} or above; and</li>
+      *     <li><i>not</i> explicitly opt out of the feature through
+-     *         {@link android.net.VpnService#METADATA_SUPPORTS_ALWAYS_ON}.</li>
++     *         {@link android.net.VpnService#SERVICE_META_DATA_SUPPORTS_ALWAYS_ON}.</li>
+      * </ul>
+      * The call will fail if called with the package name of an unsupported VPN app.
+      *
+diff --git a/core/java/android/net/ConnectivityManager.java b/core/java/android/net/ConnectivityManager.java
+index 195ec3f..3460f56 100644
+--- a/core/java/android/net/ConnectivityManager.java
++++ b/core/java/android/net/ConnectivityManager.java
+@@ -840,8 +840,8 @@ public class ConnectivityManager {
+      * In order to support the always-on feature, an app has to
+      * <ul>
+      *     <li>target {@link VERSION_CODES#N API 24} or above, and
+-     *     <li>not opt out through the {@link VpnService#METADATA_SUPPORTS_ALWAYS_ON} meta-data
+-     *         field.
++     *     <li>not opt out through the {@link VpnService#SERVICE_META_DATA_SUPPORTS_ALWAYS_ON}
++     *         meta-data field.
+      * </ul>
+      *
+      * @param userId The identifier of the user for whom the VPN app is installed.
+diff --git a/core/java/android/net/VpnService.java b/core/java/android/net/VpnService.java
+index 1f5f17d..3cc52a6 100644
+--- a/core/java/android/net/VpnService.java
++++ b/core/java/android/net/VpnService.java
+@@ -145,9 +145,10 @@ public class VpnService extends Service {
+      * </service>
+      * } </pre>
+      *
+-     * <p>This meta-data field defaults to {@code true} if absent.
++     * <p>This meta-data field defaults to {@code true} if absent. It will only have effect on
++     * {@link android.os.Build.VERSION_CODES#O_MR1} or higher.
+      */
+-    public static final String METADATA_SUPPORTS_ALWAYS_ON =
++    public static final String SERVICE_META_DATA_SUPPORTS_ALWAYS_ON =
+             "android.net.VpnService.SUPPORTS_ALWAYS_ON";
+ 
+     /**
+diff --git a/services/core/java/com/android/server/connectivity/Vpn.java b/services/core/java/com/android/server/connectivity/Vpn.java
+index e82eabf..56cff7c 100644
+--- a/services/core/java/com/android/server/connectivity/Vpn.java
++++ b/services/core/java/com/android/server/connectivity/Vpn.java
+@@ -305,8 +305,8 @@ public class Vpn {
+      * In order to support the always-on feature, an app has to
+      * <ul>
+      *     <li>target {@link VERSION_CODES#N API 24} or above, and
+-     *     <li>not opt out through the {@link VpnService#METADATA_SUPPORTS_ALWAYS_ON} meta-data
+-     *         field.
++     *     <li>not opt out through the {@link VpnService#SERVICE_META_DATA_SUPPORTS_ALWAYS_ON}
++     *         meta-data field.
+      * </ul>
+      *
+      * @param packageName the canonical package name of the VPN app
+@@ -340,8 +340,8 @@ public class Vpn {
+ 
+         for (ResolveInfo rInfo : services) {
+             final Bundle metaData = rInfo.serviceInfo.metaData;
+-            if (metaData != null
+-                    && !metaData.getBoolean(VpnService.METADATA_SUPPORTS_ALWAYS_ON, true)) {
++            if (metaData != null &&
++                    !metaData.getBoolean(VpnService.SERVICE_META_DATA_SUPPORTS_ALWAYS_ON, true)) {
+                 return false;
+             }
+         }
+diff --git a/tests/net/java/com/android/server/connectivity/VpnTest.java b/tests/net/java/com/android/server/connectivity/VpnTest.java
+index f0b3724..296cb76 100644
+--- a/tests/net/java/com/android/server/connectivity/VpnTest.java
++++ b/tests/net/java/com/android/server/connectivity/VpnTest.java
+@@ -346,7 +346,7 @@ public class VpnTest extends AndroidTestCase {
+         // Apps that opt out explicitly are not supported
+         appInfo.targetSdkVersion = VERSION_CODES.CUR_DEVELOPMENT;
+         Bundle metaData = new Bundle();
+-        metaData.putBoolean(VpnService.METADATA_SUPPORTS_ALWAYS_ON, false);
++        metaData.putBoolean(VpnService.SERVICE_META_DATA_SUPPORTS_ALWAYS_ON, false);
+         svcInfo.metaData = metaData;
+         assertFalse(vpn.isAlwaysOnPackageSupported(PKGS[0]));
+     }
+-- 
+2.7.4
+

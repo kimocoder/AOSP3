@@ -1,0 +1,34 @@
+From f57aeea077ffc8be92ff4d82aaaf1d706b0b5fbd Mon Sep 17 00:00:00 2001
+From: Erik Kline <ek@google.com>
+Date: Wed, 23 Aug 2017 22:21:57 -0700
+Subject: [PATCH 0152/1018] switch to native_handle_create() for passing
+ ownership
+
+Test: builds
+Bug: 29337859
+Bug: 32163131
+Bug: 64976634
+Change-Id: Ifd064736c9fcb633b72e56e93b7baa5f4a5ff051
+---
+ ..._android_server_connectivity_tethering_OffloadHardwareInterface.cpp | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/services/core/jni/com_android_server_connectivity_tethering_OffloadHardwareInterface.cpp b/services/core/jni/com_android_server_connectivity_tethering_OffloadHardwareInterface.cpp
+index 87312f8..f9cbd16 100644
+--- a/services/core/jni/com_android_server_connectivity_tethering_OffloadHardwareInterface.cpp
++++ b/services/core/jni/com_android_server_connectivity_tethering_OffloadHardwareInterface.cpp
+@@ -74,10 +74,9 @@ int conntrackSocket(unsigned groups) {
+ hidl_handle handleFromFileDescriptor(base::unique_fd fd) {
+     hidl_handle h;
+ 
+-    NATIVE_HANDLE_DECLARE_STORAGE(storage, 0, 0);
+     static constexpr int kNumFds = 1;
+     static constexpr int kNumInts = 0;
+-    native_handle_t *nh = native_handle_init(storage, kNumFds, kNumInts);
++    native_handle_t *nh = native_handle_create(kNumFds, kNumInts);
+     nh->data[0] = fd.release();
+ 
+     static constexpr bool kTakeOwnership = true;
+-- 
+2.7.4
+

@@ -1,0 +1,40 @@
+From 110e007fb86a0093b339b14b534570cfe7cc5297 Mon Sep 17 00:00:00 2001
+From: Dan Albert <danalbert@google.com>
+Date: Wed, 11 Oct 2017 12:41:26 -0700
+Subject: [PATCH 0357/1018] Add missing includes.
+
+Test: mma
+Bug: None
+Change-Id: Iec8b0a7854091946a4bb6e804c5f4cce39a52b47
+---
+ libs/hwui/service/GraphicsStatsService.cpp | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/libs/hwui/service/GraphicsStatsService.cpp b/libs/hwui/service/GraphicsStatsService.cpp
+index ab6420e..1d4ed7e 100644
+--- a/libs/hwui/service/GraphicsStatsService.cpp
++++ b/libs/hwui/service/GraphicsStatsService.cpp
+@@ -22,10 +22,11 @@
+ #include <google/protobuf/io/zero_copy_stream_impl.h>
+ #include <log/log.h>
+ 
++#include <errno.h>
++#include <fcntl.h>
+ #include <inttypes.h>
+-#include <sys/types.h>
+ #include <sys/stat.h>
+-#include <fcntl.h>
++#include <sys/types.h>
+ #include <unistd.h>
+ 
+ namespace android {
+@@ -284,4 +285,4 @@ void GraphicsStatsService::finishDump(Dump* dump) {
+ }
+ 
+ } /* namespace uirenderer */
+-} /* namespace android */
+\ No newline at end of file
++} /* namespace android */
+-- 
+2.7.4
+

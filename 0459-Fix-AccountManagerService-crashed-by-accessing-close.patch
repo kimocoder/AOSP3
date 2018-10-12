@@ -1,0 +1,49 @@
+From be2d96a724a5ecbf0d5b9be9e47d89034971f4a6 Mon Sep 17 00:00:00 2001
+From: Tetsutoki Shiozawa <tetsutoki.shiozawa@sony.com>
+Date: Tue, 24 Oct 2017 18:44:00 +0900
+Subject: [PATCH 0459/1018] Fix: AccountManagerService crashed by accessing
+ closed db
+
+Symptom:
+When a current user was switched, AccountManagerService crashed with
+IllegalStateException.
+
+Root cause:
+accountsDb was closed when user was stopped. AccountManagerService
+tried to insert a log record to the closed db and it failed.
+
+Solution:
+It catches the exception if it's failed to insert a log record.
+
+Bug: 68233592
+Change-Id: I97b63e4777bf7f8a1d38d96e494f6a21847d374b
+---
+ .../com/android/server/accounts/AccountManagerService.java   | 12 ++++++++++--
+ 1 file changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/services/core/java/com/android/server/accounts/AccountManagerService.java b/services/core/java/com/android/server/accounts/AccountManagerService.java
+index d6a010f..f007eb4 100644
+--- a/services/core/java/com/android/server/accounts/AccountManagerService.java
++++ b/services/core/java/com/android/server/accounts/AccountManagerService.java
+@@ -5082,8 +5082,16 @@ public class AccountManagerService
+                 logStatement.bindLong(4, callingUid);
+                 logStatement.bindString(5, tableName);
+                 logStatement.bindLong(6, userDebugDbInsertionPoint);
+-                logStatement.execute();
+-                logStatement.clearBindings();
++                try {
++                    logStatement.execute();
++                } catch (IllegalStateException e) {
++                    // Guard against crash, DB can already be closed
++                    // since this statement is executed on a handler thread
++                    Slog.w(TAG, "Failed to insert a log record. accountId=" + accountId
++                            + " action=" + action + " tableName=" + tableName + " Error: " + e);
++                } finally {
++                    logStatement.clearBindings();
++                }
+             }
+         }
+ 
+-- 
+2.7.4
+

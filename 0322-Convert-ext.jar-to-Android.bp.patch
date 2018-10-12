@@ -1,0 +1,84 @@
+From d8e022518853a309367c8b552db7e742e07b3329 Mon Sep 17 00:00:00 2001
+From: Colin Cross <ccross@android.com>
+Date: Mon, 2 Oct 2017 17:14:22 -0700
+Subject: [PATCH 0322/1018] Convert ext.jar to Android.bp
+
+See build/soong/README.md for more information
+
+Switches to using static libraries for tagsoup and nist-sip to avoid
+reference source files in another project.
+
+Test: m -j checkbuild
+Change-Id: I5d4c7729196dd78da63bd9d6b43647f6f61006cb
+---
+ Android.bp | 13 +++++++++++++
+ Android.mk | 29 -----------------------------
+ 2 files changed, 13 insertions(+), 29 deletions(-)
+
+diff --git a/Android.bp b/Android.bp
+index 6b61467..e14769b 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -12,6 +12,19 @@
+ // See the License for the specific language governing permissions and
+ // limitations under the License.
+ 
++// Build ext.jar
++// ============================================================
++java_library {
++    name: "ext",
++    no_framework_libs: true,
++    static_libs: [
++        "libphonenumber-platform",
++        "nist-sip",
++        "tagsoup",
++    ],
++    dxflags: ["--core-library"],
++}
++
+ // ====  c++ proto device library  ==============================
+ cc_library {
+     name: "libplatformprotos",
+diff --git a/Android.mk b/Android.mk
+index b92f31e..ac5f4a0 100644
+--- a/Android.mk
++++ b/Android.mk
+@@ -1463,35 +1463,6 @@ LOCAL_DROIDDOC_CUSTOM_TEMPLATE_DIR:=external/doclava/res/assets/templates-sdk
+ 
+ include $(BUILD_DROIDDOC)
+ 
+-# Build ext.jar
+-# ============================================================
+-
+-ext_dirs := \
+-	../../external/nist-sip/java \
+-	../../external/tagsoup/src \
+-
+-ext_src_files := $(call all-java-files-under,$(ext_dirs))
+-
+-# ====  the library  =========================================
+-include $(CLEAR_VARS)
+-
+-LOCAL_SRC_FILES := $(ext_src_files)
+-
+-LOCAL_NO_STANDARD_LIBRARIES := true
+-LOCAL_JAVA_LIBRARIES := core-oj core-libart
+-LOCAL_STATIC_JAVA_LIBRARIES := libphonenumber-platform
+-LOCAL_MODULE_TAGS := optional
+-LOCAL_MODULE := ext
+-
+-LOCAL_DX_FLAGS := --core-library
+-
+-ifneq ($(INCREMENTAL_BUILDS),)
+-    LOCAL_PROGUARD_ENABLED := disabled
+-    LOCAL_JACK_ENABLED := incremental
+-endif
+-
+-include $(BUILD_JAVA_LIBRARY)
+-
+ # ====  java proto host library  ==============================
+ include $(CLEAR_VARS)
+ LOCAL_MODULE := platformprotos
+-- 
+2.7.4
+

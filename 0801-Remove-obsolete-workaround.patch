@@ -1,0 +1,33 @@
+From 5e48241a95b843c10f96c57d8544af9d04807218 Mon Sep 17 00:00:00 2001
+From: Elliott Hughes <enh@google.com>
+Date: Tue, 9 Jan 2018 14:44:10 -0800
+Subject: [PATCH 0801/1018] Remove obsolete workaround.
+
+Bug: http://b/24465209
+Test: manually ran the app.
+Change-Id: Id64e92875417e62ae225c3369cf6bf58048dcc97
+---
+ native/graphics/jni/Android.bp | 7 -------
+ 1 file changed, 7 deletions(-)
+
+diff --git a/native/graphics/jni/Android.bp b/native/graphics/jni/Android.bp
+index d7695ef..5785b0c 100644
+--- a/native/graphics/jni/Android.bp
++++ b/native/graphics/jni/Android.bp
+@@ -30,13 +30,6 @@ cc_library_shared {
+         "libandroid_runtime",
+         "libskia",
+     ],
+-
+-    arch: {
+-        arm: {
+-            // TODO: This is to work around b/24465209. Remove after root cause is fixed
+-            ldflags: ["-Wl,--hash-style=both"],
+-        },
+-    },
+ }
+ 
+ // The headers module is in frameworks/native/Android.bp.
+-- 
+2.7.4
+

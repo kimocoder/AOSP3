@@ -1,0 +1,41 @@
+From 7111c9145bc6c5f46c6ac129405b9057589647e0 Mon Sep 17 00:00:00 2001
+From: Erik Kline <ek@google.com>
+Date: Tue, 8 Aug 2017 20:53:46 -0700
+Subject: [PATCH 0099/1018] Add future consideration for USB rndis notification
+ handling
+
+Test: builds
+Bug: 63970368
+Merged-In: If6afe1cdce9995251ba53fbf30acf9d6e31f9433
+Merged-In: I78e280c2299ec3f4d97138ca648f9629ba82e87f
+Merged-In: I891cd82b0e8af1049fa3ab9b0a95a2a9ab2e0b26
+Change-Id: Ic9ca133a44123f281bd4cfeac57d426346c2b76d
+(cherry picked from commit 1290568110405fd45f13824e67beeb98c30400a4)
+---
+ .../core/java/com/android/server/connectivity/Tethering.java   | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/services/core/java/com/android/server/connectivity/Tethering.java b/services/core/java/com/android/server/connectivity/Tethering.java
+index 0288eb6..de54144 100644
+--- a/services/core/java/com/android/server/connectivity/Tethering.java
++++ b/services/core/java/com/android/server/connectivity/Tethering.java
+@@ -840,6 +840,16 @@ public class Tethering extends BaseNetworkObserver {
+             // For more explanation, see b/62552150 .
+             synchronized (Tethering.this.mPublicSync) {
+                 // Always record the state of RNDIS.
++                // TODO: consider:
++                //     final boolean disconnected = !usbConnected;
++                //     if (disconnected) {
++                //         mRndisEnabled = false;
++                //         mUsbTetherRequested = false;
++                //         return;
++                //     }
++                //     final boolean configured = usbConnected && usbConfigured;
++                //     mRndisEnabled = configured ? rndisEnabled : false;
++                //     if (!configured) return;
+                 mRndisEnabled = rndisEnabled;
+ 
+                 if (usbConnected && !usbConfigured) {
+-- 
+2.7.4
+

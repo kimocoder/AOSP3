@@ -1,0 +1,46 @@
+From 9781f785bc4d791047649d89b5fd386e722117c0 Mon Sep 17 00:00:00 2001
+From: Lorenzo Colitti <lorenzo@google.com>
+Date: Sat, 20 Jan 2018 02:02:56 +0900
+Subject: [PATCH 0903/1018] Add the defaultNetwork element to the
+ netstats.proto.
+
+This is in its own commit because AOSP has diverged from internal
+master.
+
+Bug: 35142602
+Test: builds, boots
+Change-Id: I75fc85b961bc919e3d6c2adce6d6861c6f2c8379
+Merged-In: I75fc85b961bc919e3d6c2adce6d6861c6f2c8379
+---
+ core/java/android/net/NetworkIdentity.java | 1 +
+ core/proto/android/service/netstats.proto  | 2 ++
+ 2 files changed, 3 insertions(+)
+
+diff --git a/core/java/android/net/NetworkIdentity.java b/core/java/android/net/NetworkIdentity.java
+index fd118f3..ce2de85 100644
+--- a/core/java/android/net/NetworkIdentity.java
++++ b/core/java/android/net/NetworkIdentity.java
+@@ -130,6 +130,7 @@ public class NetworkIdentity implements Comparable<NetworkIdentity> {
+         proto.write(NetworkIdentityProto.NETWORK_ID, mNetworkId);
+         proto.write(NetworkIdentityProto.ROAMING, mRoaming);
+         proto.write(NetworkIdentityProto.METERED, mMetered);
++        proto.write(NetworkIdentityProto.DEFAULT_NETWORK, mDefaultNetwork);
+ 
+         proto.end(start);
+     }
+diff --git a/core/proto/android/service/netstats.proto b/core/proto/android/service/netstats.proto
+index 5a577b1..e5dbdbb 100644
+--- a/core/proto/android/service/netstats.proto
++++ b/core/proto/android/service/netstats.proto
+@@ -64,6 +64,8 @@ message NetworkIdentityProto {
+     bool roaming = 4;
+ 
+     bool metered = 5;
++
++    bool default_network = 6;
+ }
+ 
+ // Corresponds to NetworkStatsRecorder.
+-- 
+2.7.4
+

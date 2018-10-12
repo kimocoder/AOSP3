@@ -1,0 +1,32 @@
+From 8bdf996b17c5381c04218d57af97cf65abb2183e Mon Sep 17 00:00:00 2001
+From: Lorenzo Colitti <lorenzo@google.com>
+Date: Tue, 16 Jan 2018 17:18:17 +0900
+Subject: [PATCH 0847/1018] Update netId to nethandle mapping in NetworkTest.
+
+Bug: 63052780
+Test: NetworkTest now passes
+Change-Id: I5f1cb3055b7042a19afb5dd62f082912157612ba
+---
+ tests/net/java/android/net/NetworkTest.java | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/tests/net/java/android/net/NetworkTest.java b/tests/net/java/android/net/NetworkTest.java
+index bacf986..94d01e9 100644
+--- a/tests/net/java/android/net/NetworkTest.java
++++ b/tests/net/java/android/net/NetworkTest.java
+@@ -147,9 +147,9 @@ public class NetworkTest {
+ 
+         // Adjust as necessary to test an implementation's specific constants.
+         // When running with runtest, "adb logcat -s TestRunner" can be useful.
+-        assertEquals(4311403230L, one.getNetworkHandle());
+-        assertEquals(8606370526L, two.getNetworkHandle());
+-        assertEquals(12901337822L, three.getNetworkHandle());
++        assertEquals(7700664333L, one.getNetworkHandle());
++        assertEquals(11995631629L, two.getNetworkHandle());
++        assertEquals(16290598925L, three.getNetworkHandle());
+     }
+ 
+     private static <T> void assertNotEqual(T t1, T t2) {
+-- 
+2.7.4
+

@@ -1,0 +1,77 @@
+From 6396ccb82e368a5f4ca06c5e47f287930608cc3e Mon Sep 17 00:00:00 2001
+From: Janis Danisevskis <jdanis@google.com>
+Date: Thu, 8 Jun 2017 17:53:34 -0700
+Subject: [PATCH 0018/1018] Refurbish granting mechanism
+
+Keystore stores key blobs in with filenames that include the symbolic
+name and the uid of the owner. This behaviour should have been
+completely opaque to the user keystore. However, the granting mechanism,
+by which an app can allow another app to use one of its keys, leaked the
+internal structure in that the grantee had to specify the key name with
+the granter's uid prefix in order to use the granted key. This in turn
+collided with prefix handling in other parts of the framework.
+
+This patch refurbishes the granting mechanism such that keystore can
+choose a name for the grant. It uses the original symbolic key name as
+prefix and appends _KEYSTOREGRANT_<grant_no> where the grant_no is
+chosen as first free slot starting from 0. Each uid has its own grant_no
+space.
+
+This changes the grant call such that it now returns a string, which is
+the alias name of the newly created grant. The string is empty if the
+grant operation failed.
+
+As before apps can still mask granted keys by importing a key with the
+exact same name including the added suffix. But everybody deserves the
+right to shoot themselves in the foot if they really want to.
+
+Bug: 37264540
+Bug: 62237038
+Test: run cts-dev --module CtsDevicePolicyManagerTestCases --test
+          com.android.cts.devicepolicy.DeviceOwnerTest#testKeyManagement
+	  because it grants a key
+Merged-In: I047512ba345c25e6e691e78f7a37fc3f97b95d32
+Change-Id: I047512ba345c25e6e691e78f7a37fc3f97b95d32
+---
+ core/java/android/security/IKeystoreService.aidl | 2 +-
+ keystore/java/android/security/KeyStore.java     | 8 +++++---
+ 2 files changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/core/java/android/security/IKeystoreService.aidl b/core/java/android/security/IKeystoreService.aidl
+index bfc8636c..42282ac 100644
+--- a/core/java/android/security/IKeystoreService.aidl
++++ b/core/java/android/security/IKeystoreService.aidl
+@@ -48,7 +48,7 @@ interface IKeystoreService {
+     byte[] sign(String name, in byte[] data);
+     int verify(String name, in byte[] data, in byte[] signature);
+     byte[] get_pubkey(String name);
+-    int grant(String name, int granteeUid);
++    String grant(String name, int granteeUid);
+     int ungrant(String name, int granteeUid);
+     long getmtime(String name, int uid);
+     int duplicate(String srcKey, int srcUid, String destKey, int destUid);
+diff --git a/keystore/java/android/security/KeyStore.java b/keystore/java/android/security/KeyStore.java
+index bfd1422..ccf9de0 100644
+--- a/keystore/java/android/security/KeyStore.java
++++ b/keystore/java/android/security/KeyStore.java
+@@ -341,12 +341,14 @@ public class KeyStore {
+         }
+     }
+ 
+-    public boolean grant(String key, int uid) {
++    public String grant(String key, int uid) {
+         try {
+-            return mBinder.grant(key, uid) == NO_ERROR;
++            String grantAlias =  mBinder.grant(key, uid);
++            if (grantAlias == "") return null;
++            return grantAlias;
+         } catch (RemoteException e) {
+             Log.w(TAG, "Cannot connect to keystore", e);
+-            return false;
++            return null;
+         }
+     }
+ 
+-- 
+2.7.4
+

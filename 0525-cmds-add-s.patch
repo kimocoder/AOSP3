@@ -1,0 +1,189 @@
+From 6c1688850eb7b3ada9cd9e191bf31c4153ea01fd Mon Sep 17 00:00:00 2001
+From: George Burgess IV <gbiv@google.com>
+Date: Sat, 4 Nov 2017 15:58:58 -0700
+Subject: [PATCH 0525/1018] cmds: add #!s
+
+Without this, exec()ing these fails.
+
+Found with `grep -L bin/sh $(grep -Rl Script)`
+
+Bug: None
+Test: exec()ed each of these scripts; I no longer get "exec format
+error" for any of them.
+Change-Id: I47db5007e5cc14ab91eb846b7bffecb925d37874
+---
+ cmds/appwidget/appwidget                      | 1 +
+ cmds/bmgr/bmgr                                | 1 +
+ cmds/bu/bu                                    | 1 +
+ cmds/content/content                          | 1 +
+ cmds/dpm/dpm                                  | 1 +
+ cmds/ime/ime                                  | 1 +
+ cmds/input/input                              | 1 +
+ cmds/locksettings/locksettings                | 1 +
+ cmds/media/media                              | 1 +
+ cmds/pm/pm                                    | 1 +
+ cmds/requestsync/requestsync                  | 1 +
+ cmds/sm/sm                                    | 1 +
+ cmds/svc/svc                                  | 1 +
+ cmds/telecom/telecom                          | 1 +
+ cmds/uiautomator/cmds/uiautomator/uiautomator | 1 +
+ cmds/vr/vr                                    | 1 +
+ cmds/wm/wm                                    | 1 +
+ 17 files changed, 17 insertions(+)
+
+diff --git a/cmds/appwidget/appwidget b/cmds/appwidget/appwidget
+index 6105009..26ab173 100755
+--- a/cmds/appwidget/appwidget
++++ b/cmds/appwidget/appwidget
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ # Script to start "appwidget" on the device, which has a very rudimentary shell.
+ base=/system
+ export CLASSPATH=$base/framework/appwidget.jar
+diff --git a/cmds/bmgr/bmgr b/cmds/bmgr/bmgr
+index 6b4bbe2..60b5833 100755
+--- a/cmds/bmgr/bmgr
++++ b/cmds/bmgr/bmgr
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ # Script to start "bmgr" on the device, which has a very rudimentary
+ # shell.
+ #
+diff --git a/cmds/bu/bu b/cmds/bu/bu
+index e8dbc31..e50b53d 100755
+--- a/cmds/bu/bu
++++ b/cmds/bu/bu
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ # Script to start "bu" on the device
+ #
+ base=/system
+diff --git a/cmds/content/content b/cmds/content/content
+index a8e056d..f1bfe17 100755
+--- a/cmds/content/content
++++ b/cmds/content/content
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ # Script to start "content" on the device, which has a very rudimentary shell.
+ base=/system
+ export CLASSPATH=$base/framework/content.jar
+diff --git a/cmds/dpm/dpm b/cmds/dpm/dpm
+index c2e5cbb..e0efdc1 100755
+--- a/cmds/dpm/dpm
++++ b/cmds/dpm/dpm
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ # Script to start "dpm" on the device
+ #
+ base=/system
+diff --git a/cmds/ime/ime b/cmds/ime/ime
+index 96c56d3..1a1fdd9 100755
+--- a/cmds/ime/ime
++++ b/cmds/ime/ime
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ # Script to start "pm" on the device, which has a very rudimentary
+ # shell.
+ #
+diff --git a/cmds/input/input b/cmds/input/input
+index 7f1a18e..54ab947 100755
+--- a/cmds/input/input
++++ b/cmds/input/input
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ # Script to start "input" on the device, which has a very rudimentary
+ # shell.
+ #
+diff --git a/cmds/locksettings/locksettings b/cmds/locksettings/locksettings
+index c963b23..0ef4fa9 100755
+--- a/cmds/locksettings/locksettings
++++ b/cmds/locksettings/locksettings
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ # Script to start "locksettings" on the device
+ #
+ base=/system
+diff --git a/cmds/media/media b/cmds/media/media
+index 1194442..5c0eb2f 100755
+--- a/cmds/media/media
++++ b/cmds/media/media
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ # Script to start "media_cmd" on the device, which has a very rudimentary
+ # shell.
+ #
+diff --git a/cmds/pm/pm b/cmds/pm/pm
+index 8183838..53f85b2 100755
+--- a/cmds/pm/pm
++++ b/cmds/pm/pm
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ # Script to start "pm" on the device, which has a very rudimentary
+ # shell.
+ #
+diff --git a/cmds/requestsync/requestsync b/cmds/requestsync/requestsync
+index 9315675..2d5d0e4 100755
+--- a/cmds/requestsync/requestsync
++++ b/cmds/requestsync/requestsync
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ # Script to start "requestsync" on the device
+ #
+ base=/system
+diff --git a/cmds/sm/sm b/cmds/sm/sm
+index 8fba007..4bc859e0 100755
+--- a/cmds/sm/sm
++++ b/cmds/sm/sm
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ # Script to start "sm" on the device, which has a very rudimentary
+ # shell.
+ #
+diff --git a/cmds/svc/svc b/cmds/svc/svc
+index 27111cd..07b50fe 100755
+--- a/cmds/svc/svc
++++ b/cmds/svc/svc
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ # Script to start "am" on the device, which has a very rudimentary
+ # shell.
+ #
+diff --git a/cmds/telecom/telecom b/cmds/telecom/telecom
+index 9efdcfd..a19036b 100755
+--- a/cmds/telecom/telecom
++++ b/cmds/telecom/telecom
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ # Script to start "telecom" on the device
+ #
+ base=/system
+diff --git a/cmds/uiautomator/cmds/uiautomator/uiautomator b/cmds/uiautomator/cmds/uiautomator/uiautomator
+index 86a1dba..889c2b5 100755
+--- a/cmds/uiautomator/cmds/uiautomator/uiautomator
++++ b/cmds/uiautomator/cmds/uiautomator/uiautomator
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ #
+ # Copyright (C) 2012 The Android Open Source Project
+ #
+diff --git a/cmds/vr/vr b/cmds/vr/vr
+index a279007..dbde02a 100755
+--- a/cmds/vr/vr
++++ b/cmds/vr/vr
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ # Script to start "vr" on the device
+ #
+ base=/system
+diff --git a/cmds/wm/wm b/cmds/wm/wm
+index f7a5bc7..16d6bd6 100755
+--- a/cmds/wm/wm
++++ b/cmds/wm/wm
+@@ -1,3 +1,4 @@
++#!/system/bin/sh
+ # Script to start "wm" on the device, which has a very rudimentary
+ # shell.
+ #
+-- 
+2.7.4
+

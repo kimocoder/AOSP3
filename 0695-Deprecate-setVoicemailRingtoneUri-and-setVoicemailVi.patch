@@ -1,0 +1,59 @@
+From 088b8b43871c5d9ccf698912cc8139eb009c1f2a Mon Sep 17 00:00:00 2001
+From: Ta-wei Yen <twyen@google.com>
+Date: Mon, 4 Dec 2017 15:54:37 -0800
+Subject: [PATCH 0695/1018] Deprecate setVoicemailRingtoneUri and
+ setVoicemailVibrationEnabled
+
+Due to notification channel changes in O these settings are no longer
+applicable.
+
+Change-Id: Iaac6fda37bc989e09e7e4b1c20f2434be3feee92
+Fixes: 38205149
+Test: Doc change.
+---
+ api/current.txt                                        | 4 ++--
+ telephony/java/android/telephony/TelephonyManager.java | 6 ++++++
+ 2 files changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/api/current.txt b/api/current.txt
+index e54ab6f..19312cb 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -40427,8 +40427,8 @@ package android.telephony {
+     method public boolean setPreferredNetworkTypeToGlobal();
+     method public void setVisualVoicemailSmsFilterSettings(android.telephony.VisualVoicemailSmsFilterSettings);
+     method public boolean setVoiceMailNumber(java.lang.String, java.lang.String);
+-    method public void setVoicemailRingtoneUri(android.telecom.PhoneAccountHandle, android.net.Uri);
+-    method public void setVoicemailVibrationEnabled(android.telecom.PhoneAccountHandle, boolean);
++    method public deprecated void setVoicemailRingtoneUri(android.telecom.PhoneAccountHandle, android.net.Uri);
++    method public deprecated void setVoicemailVibrationEnabled(android.telecom.PhoneAccountHandle, boolean);
+     field public static final java.lang.String ACTION_CONFIGURE_VOICEMAIL = "android.telephony.action.CONFIGURE_VOICEMAIL";
+     field public static final java.lang.String ACTION_PHONE_STATE_CHANGED = "android.intent.action.PHONE_STATE";
+     field public static final java.lang.String ACTION_RESPOND_VIA_MESSAGE = "android.intent.action.RESPOND_VIA_MESSAGE";
+diff --git a/telephony/java/android/telephony/TelephonyManager.java b/telephony/java/android/telephony/TelephonyManager.java
+index 00aa449..82464c1 100644
+--- a/telephony/java/android/telephony/TelephonyManager.java
++++ b/telephony/java/android/telephony/TelephonyManager.java
+@@ -6527,6 +6527,9 @@ public class TelephonyManager {
+      * @param uri The URI for the ringtone to play when receiving a voicemail from a specific
+      * PhoneAccount.
+      * @see #hasCarrierPrivileges
++     *
++     * @deprecated Use {@link android.provider.Settings#ACTION_CHANNEL_NOTIFICATION_SETTINGS}
++     * instead.
+      */
+     public void setVoicemailRingtoneUri(PhoneAccountHandle phoneAccountHandle, Uri uri) {
+         try {
+@@ -6569,6 +6572,9 @@ public class TelephonyManager {
+      * @param enabled Whether to enable or disable vibration for voicemail notifications from a
+      * specific PhoneAccount.
+      * @see #hasCarrierPrivileges
++     *
++     * @deprecated Use {@link android.provider.Settings#ACTION_CHANNEL_NOTIFICATION_SETTINGS}
++     * instead.
+      */
+     public void setVoicemailVibrationEnabled(PhoneAccountHandle phoneAccountHandle,
+             boolean enabled) {
+-- 
+2.7.4
+

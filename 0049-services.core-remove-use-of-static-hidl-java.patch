@@ -1,0 +1,41 @@
+From 997ee258e70c839278e61efc5cd2a07d2120648f Mon Sep 17 00:00:00 2001
+From: Steven Moreland <smoreland@google.com>
+Date: Tue, 1 Aug 2017 16:34:40 -0700
+Subject: [PATCH 0049/1018] services.core: remove use of -static hidl java
+
+These libraries are being removed. Now, the regular java
+library can be used as both a static and non-static library,
+we are removing these duplicate libraries which cause
+several types problems (such as undefined behavior when
+both the static and non-static libs are loaded).
+
+Bug: 36376126
+Test: boot marlin device
+Merged-In: I6acb6a41fd5c62a3070ada373aed11706c423463
+Change-Id: I6acb6a41fd5c62a3070ada373aed11706c423463
+---
+ services/core/Android.mk | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/services/core/Android.mk b/services/core/Android.mk
+index bf63e1b..7fca21f 100644
+--- a/services/core/Android.mk
++++ b/services/core/Android.mk
+@@ -27,10 +27,10 @@ LOCAL_JAVA_LIBRARIES := \
+ LOCAL_STATIC_JAVA_LIBRARIES := \
+     time_zone_distro \
+     time_zone_distro_installer \
+-    android.hidl.base-V1.0-java-static \
+-    android.hardware.biometrics.fingerprint-V2.1-java-static \
+-    android.hardware.tetheroffload.control-V1.0-java-static \
+-    android.hardware.vibrator-V1.0-java-constants \
++    android.hidl.base-V1.0-java \
++    android.hardware.biometrics.fingerprint-V2.1-java \
++    android.hardware.tetheroffload.control-V1.0-java \
++    android.hardware.vibrator-V1.0-java \
+ 
+ ifneq ($(INCREMENTAL_BUILDS),)
+     LOCAL_PROGUARD_ENABLED := disabled
+-- 
+2.7.4
+

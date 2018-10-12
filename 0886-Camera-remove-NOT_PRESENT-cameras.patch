@@ -1,0 +1,34 @@
+From 0c961165c25082936a8852f5ec97a1a820936fc2 Mon Sep 17 00:00:00 2001
+From: Yin-Chia Yeh <yinchiayeh@google.com>
+Date: Tue, 2 Jan 2018 11:17:58 -0800
+Subject: [PATCH 0886/1018] Camera: remove NOT_PRESENT cameras
+
+So hot plug cameras won't stay forever in
+device status map.
+
+Change-Id: I0290ff2eccb3d48a0f72c48f32a97909d20623ad
+---
+ core/java/android/hardware/camera2/CameraManager.java | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/core/java/android/hardware/camera2/CameraManager.java b/core/java/android/hardware/camera2/CameraManager.java
+index 90bf896..a2bc91e 100644
+--- a/core/java/android/hardware/camera2/CameraManager.java
++++ b/core/java/android/hardware/camera2/CameraManager.java
+@@ -996,7 +996,12 @@ public final class CameraManager {
+                 return;
+             }
+ 
+-            Integer oldStatus = mDeviceStatus.put(id, status);
++            Integer oldStatus;
++            if (status == ICameraServiceListener.STATUS_NOT_PRESENT) {
++                oldStatus = mDeviceStatus.remove(id);
++            } else {
++                oldStatus = mDeviceStatus.put(id, status);
++            }
+ 
+             if (oldStatus != null && oldStatus == status) {
+                 if (DEBUG) {
+-- 
+2.7.4
+

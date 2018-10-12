@@ -1,0 +1,28 @@
+From 3b0ea225abcdea516a746e251af23579ff0d23ff Mon Sep 17 00:00:00 2001
+From: Colin Cross <ccross@android.com>
+Date: Fri, 25 Aug 2017 11:27:46 -0700
+Subject: [PATCH 0154/1018] Use guava 21.0
+
+guava 20.0 is being removed.
+
+Test: m -j checkbuild
+Change-Id: I48ac4f641da3567985339c061dad5d60829aeee0
+---
+ tools/locked_region_code_injection/Android.mk | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tools/locked_region_code_injection/Android.mk b/tools/locked_region_code_injection/Android.mk
+index d921783..77d5163 100644
+--- a/tools/locked_region_code_injection/Android.mk
++++ b/tools/locked_region_code_injection/Android.mk
+@@ -10,6 +10,6 @@ LOCAL_STATIC_JAVA_LIBRARIES := \
+     asm-commons-5.2 \
+     asm-tree-5.2 \
+     asm-analysis-5.2 \
+-    guava-20.0 \
++    guava-21.0 \
+ 
+ include $(BUILD_HOST_JAVA_LIBRARY)
+-- 
+2.7.4
+

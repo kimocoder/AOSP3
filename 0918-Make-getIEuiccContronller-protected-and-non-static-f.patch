@@ -1,0 +1,40 @@
+From 2c2c711a1d7535a966b4cf0b271a3b656823d69a Mon Sep 17 00:00:00 2001
+From: Holly Jiuyu Sun <jiuyu@google.com>
+Date: Fri, 19 Jan 2018 10:27:56 -0800
+Subject: [PATCH 0918/1018] Make getIEuiccContronller() protected and
+ non-static for CTS.
+
+Test: test on phone
+Change-Id: I706a0a9e064a0f2f91674cb2ff38a5929eaaf627
+---
+ telephony/java/android/telephony/euicc/EuiccManager.java | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/telephony/java/android/telephony/euicc/EuiccManager.java b/telephony/java/android/telephony/euicc/EuiccManager.java
+index 46183ec..8bb709f 100644
+--- a/telephony/java/android/telephony/euicc/EuiccManager.java
++++ b/telephony/java/android/telephony/euicc/EuiccManager.java
+@@ -19,6 +19,7 @@ import android.annotation.IntDef;
+ import android.annotation.Nullable;
+ import android.annotation.SdkConstant;
+ import android.annotation.SystemApi;
++import android.annotation.TestApi;
+ import android.app.Activity;
+ import android.app.PendingIntent;
+ import android.content.Context;
+@@ -598,7 +599,11 @@ public class EuiccManager {
+         }
+     }
+ 
+-    private static IEuiccController getIEuiccController() {
++    /**
++     * @hide
++     */
++    @TestApi
++    protected IEuiccController getIEuiccController() {
+         return IEuiccController.Stub.asInterface(ServiceManager.getService("econtroller"));
+     }
+ }
+-- 
+2.7.4
+

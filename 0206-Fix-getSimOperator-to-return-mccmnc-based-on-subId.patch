@@ -1,0 +1,42 @@
+From 3c849d2631b49902f1d3bbd6c19696bce8ebba0d Mon Sep 17 00:00:00 2001
+From: Srikanth Chintala <srikchin@codeaurora.org>
+Date: Thu, 17 Aug 2017 17:27:18 +0530
+Subject: [PATCH 0206/1018] Fix getSimOperator to return mccmnc based on subId
+
+Return mcc-mnc from getSimOperator method based on subId if
+telephonyManager is created specific to a subId
+
+Bug: 64553892
+Change-Id: I3fba230241242564a6a01507b4660124cfeba28a
+---
+ telephony/java/android/telephony/TelephonyManager.java | 11 +++++++----
+ 1 file changed, 7 insertions(+), 4 deletions(-)
+
+diff --git a/telephony/java/android/telephony/TelephonyManager.java b/telephony/java/android/telephony/TelephonyManager.java
+index add4f03..46f6201 100644
+--- a/telephony/java/android/telephony/TelephonyManager.java
++++ b/telephony/java/android/telephony/TelephonyManager.java
+@@ -2115,13 +2115,16 @@ public class TelephonyManager {
+      * @hide
+      */
+     public String getSimOperatorNumeric() {
+-        int subId = SubscriptionManager.getDefaultDataSubscriptionId();
++        int subId = mSubId;
+         if (!SubscriptionManager.isUsableSubIdValue(subId)) {
+-            subId = SubscriptionManager.getDefaultSmsSubscriptionId();
++            subId = SubscriptionManager.getDefaultDataSubscriptionId();
+             if (!SubscriptionManager.isUsableSubIdValue(subId)) {
+-                subId = SubscriptionManager.getDefaultVoiceSubscriptionId();
++                subId = SubscriptionManager.getDefaultSmsSubscriptionId();
+                 if (!SubscriptionManager.isUsableSubIdValue(subId)) {
+-                    subId = SubscriptionManager.getDefaultSubscriptionId();
++                    subId = SubscriptionManager.getDefaultVoiceSubscriptionId();
++                    if (!SubscriptionManager.isUsableSubIdValue(subId)) {
++                        subId = SubscriptionManager.getDefaultSubscriptionId();
++                    }
+                 }
+             }
+         }
+-- 
+2.7.4
+

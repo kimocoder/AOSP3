@@ -1,0 +1,33 @@
+From be83aebfebe6eecc4bcacc5a6a8ce7949319880f Mon Sep 17 00:00:00 2001
+From: Erik Kline <ek@google.com>
+Date: Fri, 9 Jun 2017 19:20:26 +0900
+Subject: [PATCH 0819/1018] Move DhcpClient SM thread onto IpClient's SM thread
+
+Test: as follows
+    - built
+    - flashed
+    - booted
+    - runtest frameworks-net passes
+    - basic wifi usage nominal
+Bug: 62476366
+Change-Id: I9a74e001bc86972e31b7e0898711628e65d9cf7a
+---
+ services/net/java/android/net/dhcp/DhcpClient.java | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/services/net/java/android/net/dhcp/DhcpClient.java b/services/net/java/android/net/dhcp/DhcpClient.java
+index 9056312..a956cef 100644
+--- a/services/net/java/android/net/dhcp/DhcpClient.java
++++ b/services/net/java/android/net/dhcp/DhcpClient.java
+@@ -224,7 +224,7 @@ public class DhcpClient extends StateMachine {
+ 
+     // TODO: Take an InterfaceParams instance instead of an interface name String.
+     private DhcpClient(Context context, StateMachine controller, String iface) {
+-        super(TAG);
++        super(TAG, controller.getHandler());
+ 
+         mContext = context;
+         mController = controller;
+-- 
+2.7.4
+

@@ -1,0 +1,39 @@
+From d00221cfc681539bc0b0d5a1876bf58069e458f4 Mon Sep 17 00:00:00 2001
+From: Paul Duffin <paulduffin@google.com>
+Date: Tue, 7 Nov 2017 07:33:11 +0000
+Subject: [PATCH 0988/1018] Use prebuilt android.test. stubs jars for app
+ builds
+
+(cherry picked from commit e144602d9c94d46b2da11d70f526d747b5e05750)
+
+Bug: 30188076
+Test: tapas Launcher3
+Change-Id: I48864d48098cfa02e15a6eaf8e4d6b53afc5b56c
+Merged-In: If632c39c9d98d89d597d410ebc7973903c9fa91e
+---
+ test-runner/Android.mk | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/test-runner/Android.mk b/test-runner/Android.mk
+index 37cd084..67f1354 100644
+--- a/test-runner/Android.mk
++++ b/test-runner/Android.mk
+@@ -16,6 +16,9 @@
+ 
+ LOCAL_PATH:= $(call my-dir)
+ 
++# For unbundled build we'll use the prebuilt jar from prebuilts/sdk.
++ifeq (,$(TARGET_BUILD_APPS)$(filter true,$(TARGET_BUILD_PDK)))
++
+ # Generate the stub source files for android.test.runner.stubs
+ # ============================================================
+ include $(CLEAR_VARS)
+@@ -111,3 +114,5 @@ update-android-test-runner-api: $(ANDROID_TEST_RUNNER_OUTPUT_API_FILE) | $(ACP)
+ 	$(hide) $(ACP) $(ANDROID_TEST_RUNNER_OUTPUT_API_FILE) $(ANDROID_TEST_RUNNER_API_FILE)
+ 	@echo Copying removed.txt
+ 	$(hide) $(ACP) $(ANDROID_TEST_RUNNER_OUTPUT_REMOVED_API_FILE) $(ANDROID_TEST_RUNNER_REMOVED_API_FILE)
++
++endif  # not TARGET_BUILD_APPS not TARGET_BUILD_PDK=true
+-- 
+2.7.4
+

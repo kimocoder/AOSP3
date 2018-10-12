@@ -1,0 +1,47 @@
+From ce1a9d8fd74ef102898a2723cd167697e271f710 Mon Sep 17 00:00:00 2001
+From: Chalard Jean <jchalard@google.com>
+Date: Tue, 23 Jan 2018 21:25:37 +0900
+Subject: [PATCH 0908/1018] Pre-import to remove a conflict.
+
+Test: compiles and passes checkstyle
+Change-Id: I1ffdd88e6268fee0cf88992420ab21eb42928957
+---
+ core/java/android/net/NetworkAgent.java        | 2 +-
+ core/java/android/net/NetworkCapabilities.java | 1 +
+ 2 files changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/core/java/android/net/NetworkAgent.java b/core/java/android/net/NetworkAgent.java
+index 2dacf8f..51ef4a6 100644
+--- a/core/java/android/net/NetworkAgent.java
++++ b/core/java/android/net/NetworkAgent.java
+@@ -17,6 +17,7 @@
+ package android.net;
+ 
+ import android.content.Context;
++import android.net.ConnectivityManager.PacketKeepalive;
+ import android.os.Bundle;
+ import android.os.Handler;
+ import android.os.Looper;
+@@ -26,7 +27,6 @@ import android.util.Log;
+ 
+ import com.android.internal.util.AsyncChannel;
+ import com.android.internal.util.Protocol;
+-import android.net.ConnectivityManager.PacketKeepalive;
+ 
+ import java.util.ArrayList;
+ import java.util.concurrent.atomic.AtomicBoolean;
+diff --git a/core/java/android/net/NetworkCapabilities.java b/core/java/android/net/NetworkCapabilities.java
+index be85583..6bcaffd 100644
+--- a/core/java/android/net/NetworkCapabilities.java
++++ b/core/java/android/net/NetworkCapabilities.java
+@@ -20,6 +20,7 @@ import android.annotation.IntDef;
+ import android.net.ConnectivityManager.NetworkCallback;
+ import android.os.Parcel;
+ import android.os.Parcelable;
++import android.util.proto.ProtoOutputStream;
+ 
+ import com.android.internal.annotations.VisibleForTesting;
+ import com.android.internal.util.BitUtils;
+-- 
+2.7.4
+

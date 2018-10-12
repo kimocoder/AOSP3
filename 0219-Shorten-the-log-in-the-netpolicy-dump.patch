@@ -1,0 +1,32 @@
+From e5397db3886749ce4597e330b999ee2ca0aa3292 Mon Sep 17 00:00:00 2001
+From: Sudheer Shanka <sudheersai@google.com>
+Date: Mon, 19 Jun 2017 19:05:31 -0700
+Subject: [PATCH 0219/1018] Shorten the log in the netpolicy dump.
+
+Bug: 65439160
+Test: bit FrameworksServicesTests:com.android.server.NetworkPolicyManagerServiceTest
+Merged-In: I105326e733f2498e68b0552b45fec1ed0e8e3179
+
+(cherry picked from commit db9aaf0322044786a27d85aeb97c39b768f89a49)
+
+Change-Id: Ia1fa5476db4eee4cf39e438ec6aa456c60332c5c
+---
+ .../core/java/com/android/server/net/NetworkPolicyManagerService.java   | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/services/core/java/com/android/server/net/NetworkPolicyManagerService.java b/services/core/java/com/android/server/net/NetworkPolicyManagerService.java
+index d9ca00c..ea260a0 100644
+--- a/services/core/java/com/android/server/net/NetworkPolicyManagerService.java
++++ b/services/core/java/com/android/server/net/NetworkPolicyManagerService.java
+@@ -4184,7 +4184,7 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
+         }
+ 
+         public static String getString(int uid, long procStateSeq) {
+-            return "UID=" + uid + " procStateSeq=" + procStateSeq;
++            return "UID=" + uid + " Seq=" + procStateSeq;
+         }
+ 
+         private int increaseNext(int next, int increment) {
+-- 
+2.7.4
+

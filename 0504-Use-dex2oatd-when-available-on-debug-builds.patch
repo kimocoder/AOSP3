@@ -1,0 +1,147 @@
+From 11c22e3ce0310510f31811e39c32e864bd7cc8d1 Mon Sep 17 00:00:00 2001
+From: David Sehr <sehr@google.com>
+Date: Wed, 25 Oct 2017 14:28:29 -0700
+Subject: [PATCH 0504/1018] Use dex2oatd when available on debug builds
+
+Enable use of dex2oatd for background dexopt service for eng and
+userdebug builds.  This allows us to have more extensive checking
+on dogfood devices.
+
+(cherry picked from commit 2118ec4d7e176b0ea96a79ca3b45e1cca9724eed)
+
+Bug: 68025088
+Test: runtest -x services/tests/servicetests/src/com/android/server/pm/dex/DexoptOptionsTests.java
+Merged-In: I292ac7f355350edc8cf06f417740226ee6bac65d
+Change-Id: I292ac7f355350edc8cf06f417740226ee6bac65d
+---
+ .../java/com/android/server/pm/BackgroundDexOptService.java    |  3 ++-
+ services/core/java/com/android/server/pm/Installer.java        |  2 ++
+ .../core/java/com/android/server/pm/PackageDexOptimizer.java   |  4 ++++
+ .../core/java/com/android/server/pm/dex/DexoptOptions.java     | 10 +++++++++-
+ .../src/com/android/server/pm/dex/DexoptOptionsTests.java      |  7 +++++--
+ 5 files changed, 22 insertions(+), 4 deletions(-)
+
+diff --git a/services/core/java/com/android/server/pm/BackgroundDexOptService.java b/services/core/java/com/android/server/pm/BackgroundDexOptService.java
+index 914e81e..e5c48cc 100644
+--- a/services/core/java/com/android/server/pm/BackgroundDexOptService.java
++++ b/services/core/java/com/android/server/pm/BackgroundDexOptService.java
+@@ -336,7 +336,8 @@ public class BackgroundDexOptService extends JobService {
+             int dexoptFlags =
+                     DexoptOptions.DEXOPT_CHECK_FOR_PROFILES_UPDATES |
+                     DexoptOptions.DEXOPT_BOOT_COMPLETE |
+-                    (downgrade ? DexoptOptions.DEXOPT_DOWNGRADE : 0);
++                    (downgrade ? DexoptOptions.DEXOPT_DOWNGRADE : 0) |
++                    DexoptOptions.DEXOPT_IDLE_BACKGROUND_JOB;
+             if (is_for_primary_dex) {
+                 int result = pm.performDexOptWithStatus(new DexoptOptions(pkg,
+                         PackageManagerService.REASON_BACKGROUND_DEXOPT,
+diff --git a/services/core/java/com/android/server/pm/Installer.java b/services/core/java/com/android/server/pm/Installer.java
+index 371b3ef..210eb13 100644
+--- a/services/core/java/com/android/server/pm/Installer.java
++++ b/services/core/java/com/android/server/pm/Installer.java
+@@ -56,6 +56,8 @@ public class Installer extends SystemService {
+     public static final int DEXOPT_STORAGE_CE     = 1 << 7;
+     /** Indicates that the dex file passed to dexopt in on DE storage. */
+     public static final int DEXOPT_STORAGE_DE     = 1 << 8;
++    /** Indicates that dexopt is invoked from the background service. */
++    public static final int DEXOPT_IDLE_BACKGROUND_JOB = 1 << 9;
+ 
+     // NOTE: keep in sync with installd
+     public static final int FLAG_CLEAR_CACHE_ONLY = 1 << 8;
+diff --git a/services/core/java/com/android/server/pm/PackageDexOptimizer.java b/services/core/java/com/android/server/pm/PackageDexOptimizer.java
+index 017a061..dfa828d 100644
+--- a/services/core/java/com/android/server/pm/PackageDexOptimizer.java
++++ b/services/core/java/com/android/server/pm/PackageDexOptimizer.java
+@@ -53,6 +53,7 @@ import static com.android.server.pm.Installer.DEXOPT_SECONDARY_DEX;
+ import static com.android.server.pm.Installer.DEXOPT_FORCE;
+ import static com.android.server.pm.Installer.DEXOPT_STORAGE_CE;
+ import static com.android.server.pm.Installer.DEXOPT_STORAGE_DE;
++import static com.android.server.pm.Installer.DEXOPT_IDLE_BACKGROUND_JOB;
+ import static com.android.server.pm.InstructionSets.getAppDexInstructionSets;
+ import static com.android.server.pm.InstructionSets.getDexCodeInstructionSets;
+ 
+@@ -603,6 +604,9 @@ public class PackageDexOptimizer {
+         if ((flags & DEXOPT_STORAGE_DE) == DEXOPT_STORAGE_DE) {
+             flagsList.add("storage_de");
+         }
++        if ((flags & DEXOPT_IDLE_BACKGROUND_JOB) == DEXOPT_IDLE_BACKGROUND_JOB) {
++            flagsList.add("idle_background_job");
++        }
+ 
+         return String.join(",", flagsList);
+     }
+diff --git a/services/core/java/com/android/server/pm/dex/DexoptOptions.java b/services/core/java/com/android/server/pm/dex/DexoptOptions.java
+index 4fa47b5..0966770 100644
+--- a/services/core/java/com/android/server/pm/dex/DexoptOptions.java
++++ b/services/core/java/com/android/server/pm/dex/DexoptOptions.java
+@@ -56,6 +56,9 @@ public final class DexoptOptions {
+     // actually shared at runtime.
+     public static final int DEXOPT_AS_SHARED_LIBRARY = 1 << 6;
+ 
++    // When set, indicates that dexopt is invoked from the background service.
++    public static final int DEXOPT_IDLE_BACKGROUND_JOB = 1 << 9;
++
+     // The name of package to optimize.
+     private final String mPackageName;
+ 
+@@ -86,7 +89,8 @@ public final class DexoptOptions {
+                 DEXOPT_ONLY_SECONDARY_DEX |
+                 DEXOPT_ONLY_SHARED_DEX |
+                 DEXOPT_DOWNGRADE |
+-                DEXOPT_AS_SHARED_LIBRARY;
++                DEXOPT_AS_SHARED_LIBRARY |
++                DEXOPT_IDLE_BACKGROUND_JOB;
+         if ((flags & (~validityMask)) != 0) {
+             throw new IllegalArgumentException("Invalid flags : " + Integer.toHexString(flags));
+         }
+@@ -133,6 +137,10 @@ public final class DexoptOptions {
+         return (mFlags & DEXOPT_AS_SHARED_LIBRARY) != 0;
+     }
+ 
++    public boolean isDexoptIdleBackgroundJob() {
++        return (mFlags & DEXOPT_IDLE_BACKGROUND_JOB) != 0;
++    }
++
+     public String getSplitName() {
+         return mSplitName;
+     }
+diff --git a/services/tests/servicestests/src/com/android/server/pm/dex/DexoptOptionsTests.java b/services/tests/servicestests/src/com/android/server/pm/dex/DexoptOptionsTests.java
+index b64716c..c2072df 100644
+--- a/services/tests/servicestests/src/com/android/server/pm/dex/DexoptOptionsTests.java
++++ b/services/tests/servicestests/src/com/android/server/pm/dex/DexoptOptionsTests.java
+@@ -52,6 +52,7 @@ public class DexoptOptionsTests {
+         assertFalse(opt.isDexoptOnlySharedDex());
+         assertFalse(opt.isDowngrade());
+         assertFalse(opt.isForce());
++        assertFalse(opt.isDexoptIdleBackgroundJob());
+     }
+ 
+     @Test
+@@ -63,7 +64,8 @@ public class DexoptOptionsTests {
+                 DexoptOptions.DEXOPT_ONLY_SECONDARY_DEX |
+                 DexoptOptions.DEXOPT_ONLY_SHARED_DEX |
+                 DexoptOptions.DEXOPT_DOWNGRADE  |
+-                DexoptOptions.DEXOPT_AS_SHARED_LIBRARY;
++                DexoptOptions.DEXOPT_AS_SHARED_LIBRARY |
++                DexoptOptions.DEXOPT_IDLE_BACKGROUND_JOB;
+ 
+         DexoptOptions opt = new DexoptOptions(mPackageName, mCompilerFilter, flags);
+         assertEquals(mPackageName, opt.getPackageName());
+@@ -76,6 +78,7 @@ public class DexoptOptionsTests {
+         assertTrue(opt.isDowngrade());
+         assertTrue(opt.isForce());
+         assertTrue(opt.isDexoptAsSharedLibrary());
++        assertTrue(opt.isDexoptIdleBackgroundJob());
+     }
+ 
+     @Test
+@@ -137,4 +140,4 @@ public class DexoptOptionsTests {
+ 
+         assertTrue(gotException);
+     }
+-}
+\ No newline at end of file
++}
+-- 
+2.7.4
+

@@ -1,0 +1,42 @@
+From a422149ef1b7a8de4ccc9376cb91627d1a59254d Mon Sep 17 00:00:00 2001
+From: Aurimas Liutikas <aurimas@google.com>
+Date: Fri, 28 Apr 2017 14:30:26 -0700
+Subject: [PATCH 0138/1018] Enable Checkstyle for "repo upload" for more
+ projects.
+
+This CL enables Checkstyle for the following directories:
+- core/java/android/
+- core/tests/coretests/src/android/
+
+Bug: 34746646
+Test: None
+Change-Id: Ib8b3f198000be19e9a7a61aa5abd61d827454eba
+(cherry picked from commit e5abb866a56582ffc705c261a2cab20c2331e6a3)
+---
+ PREUPLOAD.cfg | 11 ++---------
+ 1 file changed, 2 insertions(+), 9 deletions(-)
+
+diff --git a/PREUPLOAD.cfg b/PREUPLOAD.cfg
+index 75de4a7..50a5974 100644
+--- a/PREUPLOAD.cfg
++++ b/PREUPLOAD.cfg
+@@ -1,14 +1,7 @@
+ [Hook Scripts]
+ checkstyle_hook = ${REPO_ROOT}/prebuilts/checkstyle/checkstyle.py --sha ${PREUPLOAD_COMMIT}
+-                  -fw core/java/android/animation/
+-                      core/java/android/hardware/usb/
+-                      core/java/android/print/
+-                      core/java/android/printservice/
+-                      core/java/android/text/
+-                      core/java/android/transition/
+-                      core/java/android/view/
+-                      core/java/android/widget/
+-                      core/tests/coretests/src/android/print/
++                  -fw core/java/android/
++                      core/tests/coretests/src/android/
+                       packages/PrintRecommendationService/
+                       packages/PrintSpooler/
+                       services/print/
+-- 
+2.7.4
+

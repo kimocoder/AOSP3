@@ -1,0 +1,362 @@
+From 10df49258c98960b3705360a1b761d6b18a8738e Mon Sep 17 00:00:00 2001
+From: Adil Aliyev <adilaliev@gmail.com>
+Date: Wed, 6 Dec 2017 03:41:14 +0900
+Subject: [PATCH 0678/1018] Add Azerbaijani keyboard layout
+
+KCM for Azerbaijani keyboard is added.
+
+Change-Id: I6190607b4319a98f41d776b476b68e08ce4b07a2
+Signed-off-by: Adil Aliyev <adilaliev@gmail.com>
+---
+ .../res/raw/keyboard_layout_azerbaijani.kcm        | 312 +++++++++++++++++++++
+ packages/InputDevices/res/values/strings.xml       |   3 +
+ packages/InputDevices/res/xml/keyboard_layouts.xml |   4 +
+ 3 files changed, 319 insertions(+)
+ create mode 100644 packages/InputDevices/res/raw/keyboard_layout_azerbaijani.kcm
+
+diff --git a/packages/InputDevices/res/raw/keyboard_layout_azerbaijani.kcm b/packages/InputDevices/res/raw/keyboard_layout_azerbaijani.kcm
+new file mode 100644
+index 0000000..69490cc
+--- /dev/null
++++ b/packages/InputDevices/res/raw/keyboard_layout_azerbaijani.kcm
+@@ -0,0 +1,312 @@
++# Copyright (C) 2017 The Android Open Source Project
++#
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#
++#      http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS,
++# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++# See the License for the specific language governing permissions and
++# limitations under the License.
++
++#
++# Azerbaijan (AZ) keyboard layout.
++#
++
++type OVERLAY
++
++### ROW 1
++
++key GRAVE {
++    label:                              '`'
++    base:                               '`'
++    shift:                              '~'
++}
++
++key 1 {
++    label:                              '1'
++    base:                               '1'
++    shift:                              '!'
++}
++
++key 2 {
++    label:                              '2'
++    base:                               '2'
++    shift:                              '"'
++    ralt:                               '@'
++}
++
++key 3 {
++    label:                              '3'
++    base:                               '3'
++    shift:                              '\u2166'
++}
++
++key 4 {
++    label:                              '4'
++    base:                               '4'
++    shift:                              ';'
++}
++
++key 5 {
++    label:                              '5'
++    base:                               '5'
++    shift:                              '%'
++}
++
++key 6 {
++    label:                              '6'
++    base:                               '6'
++    shift:                              ':'
++    shift+ralt:                         '^'
++}
++
++key 7 {
++    label:                              '7'
++    base:                               '7'
++    shift:                              '?'
++    ralt:                               '&'
++}
++
++key 8 {
++    label:                              '8'
++    base:                               '8'
++    shift:                              '*'
++}
++
++key 9 {
++    label:                              '9'
++    base:                               '9'
++    shift:                              '('
++}
++
++key 0 {
++    label:                              '0'
++    base:                               '0'
++    shift:                              ')'
++}
++
++key MINUS {
++    label:                              '-'
++    base:                               '-'
++    shift:                              '_'
++}
++
++key EQUALS {
++    label:                              '='
++    base:                               '='
++    shift:                              '+'
++}
++
++### ROW 2
++
++key Q {
++    label:                              'Q'
++    base:                               'q'
++    shift, capslock:                    'Q'
++}
++
++key W {
++    label:                              '\u00dc'
++    base:                               '\u00fc'
++    shift, capslock:                    '\u00dc'
++}
++
++key E {
++    label:                              'E'
++    base:                               'e'
++    shift, capslock:                    'E'
++}
++
++key R {
++    label:                              'R'
++    base:                               'r'
++    shift, capslock:                    'R'
++}
++
++key T {
++    label:                              'T'
++    base:                               't'
++    shift, capslock:                    'T'
++}
++
++key Y {
++    label:                              'Y'
++    base:                               'y'
++    shift, capslock:                    'Y'
++}
++
++key U {
++    label:                              'U'
++    base:                               'u'
++    shift, capslock:                    'U'
++}
++
++key I {
++    label:                              '\u0130'
++    base:                               'i'
++    shift, capslock:                    '\u0130'
++}
++
++key O {
++    label:                              'O'
++    base:                               'o'
++    shift, capslock:                    'O'
++}
++
++key P {
++    label:                              'P'
++    base:                               'p'
++    shift, capslock:                    'P'
++}
++
++key LEFT_BRACKET {
++    label:                              '\u00d6'
++    base:                               '\u00f6'
++    shift:                              '\u00d6'
++}
++
++key RIGHT_BRACKET {
++    label:                              '\u011e'
++    base:                               '\u011f'
++    shift:                              '\u011e'
++}
++
++key BACKSLASH {
++    label:                              '\\'
++    base:                               '\\'
++    shift:                              '|'
++}
++
++### ROW 3
++
++key A {
++    label:                              'A'
++    base:                               'a'
++    shift, capslock:                    'A'
++}
++
++key S {
++    label:                              'S'
++    base:                               's'
++    shift, capslock:                    'S'
++}
++
++key D {
++    label:                              'D'
++    base:                               'd'
++    shift, capslock:                    'D'
++}
++
++key F {
++    label:                              'F'
++    base:                               'f'
++    shift, capslock:                    'F'
++}
++
++key G {
++    label:                              'G'
++    base:                               'g'
++    shift, capslock:                    'G'
++}
++
++key H {
++    label:                              'H'
++    base:                               'h'
++    shift, capslock:                    'H'
++}
++
++key J {
++    label:                              'J'
++    base:                               'j'
++    shift, capslock:                    'J'
++}
++
++key K {
++    label:                              'K'
++    base:                               'k'
++    shift, capslock:                    'K'
++}
++
++key L {
++    label:                              'L'
++    base:                               'l'
++    shift, capslock:                    'L'
++}
++
++key SEMICOLON {
++    label:                              'I'
++    base:                               '\u0131'
++    shift:                              'I'
++}
++
++key APOSTROPHE {
++    label:                              '\u018f'
++    base:                               '\u0259'
++    shift:                              '\u018f'
++}
++
++### ROW 4
++
++key Z {
++    label:                              'Z'
++    base:                               'z'
++    shift, capslock:                    'Z'
++}
++
++key X {
++    label:                              'X'
++    base:                               'x'
++    shift, capslock:                    'X'
++}
++
++key C {
++    label:                              'C'
++    base:                               'c'
++    shift, capslock:                    'C'
++}
++
++key V {
++    label:                              'V'
++    base:                               'v'
++    shift, capslock:                    'V'
++}
++
++key B {
++    label:                              'B'
++    base:                               'b'
++    shift, capslock:                    'B'
++}
++
++key N {
++    label:                              'N'
++    base:                               'n'
++    shift, capslock:                    'N'
++}
++
++key M {
++    label:                              'M'
++    base:                               'm'
++    shift, capslock:                    'M'
++}
++
++key COMMA {
++    label:                              '\u00c7'
++    base:                               '\u00e7'
++    shift:                              '\u00c7'
++}
++
++key PERIOD {
++    label:                              '\u015e'
++    base:                               '\u015f'
++    shift:                              '\u015e'
++}
++
++key SLASH {
++    label:                              '.'
++    base:                               '.'
++    shift:                              ','
++}
+diff --git a/packages/InputDevices/res/values/strings.xml b/packages/InputDevices/res/values/strings.xml
+index 1e26226..61d3234 100644
+--- a/packages/InputDevices/res/values/strings.xml
++++ b/packages/InputDevices/res/values/strings.xml
+@@ -122,4 +122,7 @@
+ 
+     <!-- Persian keyboard layout label. [CHAR LIMIT=35] -->
+     <string name="keyboard_layout_persian">Persian</string>
++
++    <!-- Azerbaijani keyboard layout label. [CHAR LIMIT=35] -->
++    <string name="keyboard_layout_azerbaijani">Azerbaijani</string>
+ </resources>
+diff --git a/packages/InputDevices/res/xml/keyboard_layouts.xml b/packages/InputDevices/res/xml/keyboard_layouts.xml
+index c55711a..c6bfc1f 100644
+--- a/packages/InputDevices/res/xml/keyboard_layouts.xml
++++ b/packages/InputDevices/res/xml/keyboard_layouts.xml
+@@ -155,4 +155,8 @@
+     <keyboard-layout android:name="keyboard_layout_persian"
+             android:label="@string/keyboard_layout_persian"
+             android:keyboardLayout="@raw/keyboard_layout_persian" />
++
++    <keyboard-layout android:name="keyboard_layout_azerbaijani"
++            android:label="@string/keyboard_layout_azerbaijani"
++            android:keyboardLayout="@raw/keyboard_layout_azerbaijani" />
+ </keyboard-layouts>
+-- 
+2.7.4
+

@@ -1,0 +1,28 @@
+From fd528886c4dea4fe0a2a5d474ed8282d5f5058dc Mon Sep 17 00:00:00 2001
+From: Amit Mahajan <amitmahajan@google.com>
+Date: Wed, 17 May 2017 15:36:30 -0700
+Subject: [PATCH 0135/1018] Make dun APNs as read-only by default.
+
+Test: Verified tethering manually for T-Mo and AT&T
+Bug: 38186417
+Change-Id: Iae2beede0e20810cba4d96f897756896adf77b30
+---
+ telephony/java/android/telephony/CarrierConfigManager.java | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/telephony/java/android/telephony/CarrierConfigManager.java b/telephony/java/android/telephony/CarrierConfigManager.java
+index 0ef266a..fe8774f 100644
+--- a/telephony/java/android/telephony/CarrierConfigManager.java
++++ b/telephony/java/android/telephony/CarrierConfigManager.java
+@@ -1585,7 +1585,7 @@ public class CarrierConfigManager {
+         sDefaults.putString(KEY_CI_ACTION_ON_SYS_UPDATE_EXTRA_VAL_STRING, "");
+         sDefaults.putBoolean(KEY_CSP_ENABLED_BOOL, false);
+         sDefaults.putBoolean(KEY_ALLOW_ADDING_APNS_BOOL, true);
+-        sDefaults.putStringArray(KEY_READ_ONLY_APN_TYPES_STRING_ARRAY, null);
++        sDefaults.putStringArray(KEY_READ_ONLY_APN_TYPES_STRING_ARRAY, new String[] {"dun"});
+         sDefaults.putStringArray(KEY_READ_ONLY_APN_FIELDS_STRING_ARRAY, null);
+         sDefaults.putBoolean(KEY_BROADCAST_EMERGENCY_CALL_STATE_CHANGES_BOOL, false);
+         sDefaults.putBoolean(KEY_ALWAYS_SHOW_EMERGENCY_ALERT_ONOFF_BOOL, false);
+-- 
+2.7.4
+

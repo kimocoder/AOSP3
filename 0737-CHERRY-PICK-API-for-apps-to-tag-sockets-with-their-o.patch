@@ -1,0 +1,127 @@
+From a4239cf7980ebf42d760afe0b60086d4d94e9cf8 Mon Sep 17 00:00:00 2001
+From: Jeff Sharkey <jsharkey@android.com>
+Date: Wed, 29 Nov 2017 11:18:23 -0700
+Subject: [PATCH 0737/1018] [CHERRY-PICK] API for apps to tag sockets with
+ their own UID.
+
+This enables app A to create a socket, pass it to app B, and have
+app B accept blame for the traffic performed on that socket.
+
+Also adds helpful public APIs for tagging raw FileDescriptor sockets
+instead of making developers go through shady SocketImpl wrappers.
+
+Test: cts-tradefed run commandAndExit cts-dev -m CtsAppSecurityHostTestCases -t android.appsecurity.cts.AppSecurityTests#testAppFailAccessPrivateData
+Bug: 63932076
+Change-Id: I08925c843974675fc82e4080cec2eaab9ab7cd41
+Merged-In: I08925c843974675fc82e4080cec2eaab9ab7cd41
+(cherry picked from commit 70dc4f4d16082c598cd1774d366c1e60c2016126)
+---
+ api/current.txt                         |  4 ++++
+ core/java/android/net/TrafficStats.java | 39 +++++++++++++++++++++++++++++++--
+ 2 files changed, 41 insertions(+), 2 deletions(-)
+
+diff --git a/api/current.txt b/api/current.txt
+index 0c8190f..8b1cf20 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -26035,6 +26035,7 @@ package android.net {
+   public class TrafficStats {
+     ctor public TrafficStats();
+     method public static void clearThreadStatsTag();
++    method public static void clearThreadStatsUid();
+     method public static int getAndSetThreadStatsTag(int);
+     method public static long getMobileRxBytes();
+     method public static long getMobileRxPackets();
+@@ -26060,9 +26061,12 @@ package android.net {
+     method public static void incrementOperationCount(int);
+     method public static void incrementOperationCount(int, int);
+     method public static void setThreadStatsTag(int);
++    method public static void setThreadStatsUidSelf();
+     method public static void tagDatagramSocket(java.net.DatagramSocket) throws java.net.SocketException;
++    method public static void tagFileDescriptor(java.io.FileDescriptor) throws java.io.IOException;
+     method public static void tagSocket(java.net.Socket) throws java.net.SocketException;
+     method public static void untagDatagramSocket(java.net.DatagramSocket) throws java.net.SocketException;
++    method public static void untagFileDescriptor(java.io.FileDescriptor) throws java.io.IOException;
+     method public static void untagSocket(java.net.Socket) throws java.net.SocketException;
+     field public static final int UNSUPPORTED = -1; // 0xffffffff
+   }
+diff --git a/core/java/android/net/TrafficStats.java b/core/java/android/net/TrafficStats.java
+index c339856..954e59c 100644
+--- a/core/java/android/net/TrafficStats.java
++++ b/core/java/android/net/TrafficStats.java
+@@ -17,6 +17,7 @@
+ package android.net;
+ 
+ import android.annotation.RequiresPermission;
++import android.annotation.SuppressLint;
+ import android.annotation.SystemApi;
+ import android.app.DownloadManager;
+ import android.app.backup.BackupManager;
+@@ -30,6 +31,8 @@ import com.android.server.NetworkManagementSocketTagger;
+ 
+ import dalvik.system.SocketTagger;
+ 
++import java.io.FileDescriptor;
++import java.io.IOException;
+ import java.net.DatagramSocket;
+ import java.net.Socket;
+ import java.net.SocketException;
+@@ -264,14 +267,25 @@ public class TrafficStats {
+     }
+ 
+     /**
++     * Set specific UID to use when accounting {@link Socket} traffic
++     * originating from the current thread as the calling UID. Designed for use
++     * when another application is performing operations on your behalf.
++     * <p>
++     * Changes only take effect during subsequent calls to
++     * {@link #tagSocket(Socket)}.
++     */
++    public static void setThreadStatsUidSelf() {
++        setThreadStatsUid(android.os.Process.myUid());
++    }
++
++    /**
+      * Clear any active UID set to account {@link Socket} traffic originating
+      * from the current thread.
+      *
+      * @see #setThreadStatsUid(int)
+-     * @hide
+      */
+     @SystemApi
+-    @RequiresPermission(android.Manifest.permission.UPDATE_DEVICE_STATS)
++    @SuppressLint("Doclava125")
+     public static void clearThreadStatsUid() {
+         NetworkManagementSocketTagger.setThreadSocketStatsUid(-1);
+     }
+@@ -316,6 +330,27 @@ public class TrafficStats {
+     }
+ 
+     /**
++     * Tag the given {@link FileDescriptor} socket with any statistics
++     * parameters active for the current thread. Subsequent calls always replace
++     * any existing parameters. When finished, call
++     * {@link #untagFileDescriptor(FileDescriptor)} to remove statistics
++     * parameters.
++     *
++     * @see #setThreadStatsTag(int)
++     */
++    public static void tagFileDescriptor(FileDescriptor fd) throws IOException {
++        SocketTagger.get().tag(fd);
++    }
++
++    /**
++     * Remove any statistics parameters from the given {@link FileDescriptor}
++     * socket.
++     */
++    public static void untagFileDescriptor(FileDescriptor fd) throws IOException {
++        SocketTagger.get().untag(fd);
++    }
++
++    /**
+      * Start profiling data usage for current UID. Only one profiling session
+      * can be active at a time.
+      *
+-- 
+2.7.4
+

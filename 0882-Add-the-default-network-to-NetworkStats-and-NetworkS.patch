@@ -1,0 +1,1541 @@
+From ada23ed56addb7c06a489c7464ae228a46588b95 Mon Sep 17 00:00:00 2001
+From: Lorenzo Colitti <lorenzo@google.com>
+Date: Fri, 19 Jan 2018 01:05:20 +0900
+Subject: [PATCH 0882/1018] Add the default network to NetworkStats and
+ NetworkStatsCollection.
+
+This allows us to maintain NetworkStats entries that track
+whether the traffic was on the default network.
+
+At the moment, the stats collection code always passes in
+DEFAULT_NETWORK_NO. However, this value is a no-op, since it is
+not persisted to disk. Only the ident, the uid/set/tag, and the
+packet/byte/operation counters are persisted.
+
+A future change will add defaultNetwork to the ident and start
+persisting it.
+
+Bug: 35142602
+Test: runtest frameworks-net
+Change-Id: Ifa291c62c0fa389b88e5561086a29dcd7cee2253
+---
+ core/java/android/net/NetworkStats.java            |  88 +++-
+ .../android/internal/net/NetworkStatsFactory.java  |   2 +-
+ ...om_android_internal_net_NetworkStatsFactory.cpp |   9 +-
+ .../android/server/net/NetworkStatsCollection.java |   2 +
+ .../android/server/net/NetworkStatsService.java    |   7 +-
+ tests/net/java/android/net/NetworkStatsTest.java   | 460 +++++++++++----------
+ .../internal/net/NetworkStatsFactoryTest.java      |   7 +-
+ .../server/net/NetworkStatsObserversTest.java      |  23 +-
+ .../server/net/NetworkStatsServiceTest.java        | 111 ++---
+ 9 files changed, 404 insertions(+), 305 deletions(-)
+
+diff --git a/core/java/android/net/NetworkStats.java b/core/java/android/net/NetworkStats.java
+index 171adc0..a85f80e 100644
+--- a/core/java/android/net/NetworkStats.java
++++ b/core/java/android/net/NetworkStats.java
+@@ -82,6 +82,13 @@ public class NetworkStats implements Parcelable {
+     /** {@link #roaming} value where roaming data is accounted. */
+     public static final int ROAMING_YES = 1;
+ 
++    /** {@link #onDefaultNetwork} value to account for all default network states. */
++    public static final int DEFAULT_NETWORK_ALL = -1;
++    /** {@link #onDefaultNetwork} value to account for usage while not the default network. */
++    public static final int DEFAULT_NETWORK_NO = 0;
++    /** {@link #onDefaultNetwork} value to account for usage while the default network. */
++    public static final int DEFAULT_NETWORK_YES = 1;
++
+     /** Denotes a request for stats at the interface level. */
+     public static final int STATS_PER_IFACE = 0;
+     /** Denotes a request for stats at the interface and UID level. */
+@@ -102,6 +109,7 @@ public class NetworkStats implements Parcelable {
+     private int[] tag;
+     private int[] metered;
+     private int[] roaming;
++    private int[] defaultNetwork;
+     private long[] rxBytes;
+     private long[] rxPackets;
+     private long[] txBytes;
+@@ -125,6 +133,12 @@ public class NetworkStats implements Parcelable {
+          * getSummary().
+          */
+         public int roaming;
++        /**
++         * Note that this is only populated w/ the default value when read from /proc or written
++         * to disk. We merge in the correct value when reporting this value to clients of
++         * getSummary().
++         */
++        public int defaultNetwork;
+         public long rxBytes;
+         public long rxPackets;
+         public long txBytes;
+@@ -142,18 +156,27 @@ public class NetworkStats implements Parcelable {
+ 
+         public Entry(String iface, int uid, int set, int tag, long rxBytes, long rxPackets,
+                 long txBytes, long txPackets, long operations) {
+-            this(iface, uid, set, tag, METERED_NO, ROAMING_NO, rxBytes, rxPackets, txBytes,
+-                    txPackets, operations);
++            this(iface, uid, set, tag, METERED_NO, ROAMING_NO, DEFAULT_NETWORK_NO,
++                    rxBytes, rxPackets, txBytes, txPackets, operations);
+         }
+ 
++        // TODO: fix the the telephony code to pass DEFAULT_NETWORK_YES and remove this constructor.
+         public Entry(String iface, int uid, int set, int tag, int metered, int roaming,
+                  long rxBytes, long rxPackets, long txBytes, long txPackets, long operations) {
++            this(iface, uid, set, tag, metered, roaming, DEFAULT_NETWORK_YES, rxBytes, rxPackets,
++                    txBytes, txPackets, operations);
++        }
++
++        public Entry(String iface, int uid, int set, int tag, int metered, int roaming,
++                 int defaultNetwork, long rxBytes, long rxPackets, long txBytes, long txPackets,
++                 long operations) {
+             this.iface = iface;
+             this.uid = uid;
+             this.set = set;
+             this.tag = tag;
+             this.metered = metered;
+             this.roaming = roaming;
++            this.defaultNetwork = defaultNetwork;
+             this.rxBytes = rxBytes;
+             this.rxPackets = rxPackets;
+             this.txBytes = txBytes;
+@@ -187,6 +210,7 @@ public class NetworkStats implements Parcelable {
+             builder.append(" tag=").append(tagToString(tag));
+             builder.append(" metered=").append(meteredToString(metered));
+             builder.append(" roaming=").append(roamingToString(roaming));
++            builder.append(" defaultNetwork=").append(defaultNetworkToString(defaultNetwork));
+             builder.append(" rxBytes=").append(rxBytes);
+             builder.append(" rxPackets=").append(rxPackets);
+             builder.append(" txBytes=").append(txBytes);
+@@ -200,7 +224,8 @@ public class NetworkStats implements Parcelable {
+             if (o instanceof Entry) {
+                 final Entry e = (Entry) o;
+                 return uid == e.uid && set == e.set && tag == e.tag && metered == e.metered
+-                        && roaming == e.roaming && rxBytes == e.rxBytes && rxPackets == e.rxPackets
++                        && roaming == e.roaming && defaultNetwork == e.defaultNetwork
++                        && rxBytes == e.rxBytes && rxPackets == e.rxPackets
+                         && txBytes == e.txBytes && txPackets == e.txPackets
+                         && operations == e.operations && iface.equals(e.iface);
+             }
+@@ -209,7 +234,7 @@ public class NetworkStats implements Parcelable {
+ 
+         @Override
+         public int hashCode() {
+-            return Objects.hash(uid, set, tag, metered, roaming, iface);
++            return Objects.hash(uid, set, tag, metered, roaming, defaultNetwork, iface);
+         }
+     }
+ 
+@@ -224,6 +249,7 @@ public class NetworkStats implements Parcelable {
+             this.tag = new int[initialSize];
+             this.metered = new int[initialSize];
+             this.roaming = new int[initialSize];
++            this.defaultNetwork = new int[initialSize];
+             this.rxBytes = new long[initialSize];
+             this.rxPackets = new long[initialSize];
+             this.txBytes = new long[initialSize];
+@@ -238,6 +264,7 @@ public class NetworkStats implements Parcelable {
+             this.tag = EmptyArray.INT;
+             this.metered = EmptyArray.INT;
+             this.roaming = EmptyArray.INT;
++            this.defaultNetwork = EmptyArray.INT;
+             this.rxBytes = EmptyArray.LONG;
+             this.rxPackets = EmptyArray.LONG;
+             this.txBytes = EmptyArray.LONG;
+@@ -256,6 +283,7 @@ public class NetworkStats implements Parcelable {
+         tag = parcel.createIntArray();
+         metered = parcel.createIntArray();
+         roaming = parcel.createIntArray();
++        defaultNetwork = parcel.createIntArray();
+         rxBytes = parcel.createLongArray();
+         rxPackets = parcel.createLongArray();
+         txBytes = parcel.createLongArray();
+@@ -274,6 +302,7 @@ public class NetworkStats implements Parcelable {
+         dest.writeIntArray(tag);
+         dest.writeIntArray(metered);
+         dest.writeIntArray(roaming);
++        dest.writeIntArray(defaultNetwork);
+         dest.writeLongArray(rxBytes);
+         dest.writeLongArray(rxPackets);
+         dest.writeLongArray(txBytes);
+@@ -308,10 +337,11 @@ public class NetworkStats implements Parcelable {
+ 
+     @VisibleForTesting
+     public NetworkStats addValues(String iface, int uid, int set, int tag, int metered, int roaming,
+-            long rxBytes, long rxPackets, long txBytes, long txPackets, long operations) {
++            int defaultNetwork, long rxBytes, long rxPackets, long txBytes, long txPackets,
++            long operations) {
+         return addValues(new Entry(
+-                iface, uid, set, tag, metered, roaming, rxBytes, rxPackets, txBytes, txPackets,
+-                operations));
++                iface, uid, set, tag, metered, roaming, defaultNetwork, rxBytes, rxPackets,
++                txBytes, txPackets, operations));
+     }
+ 
+     /**
+@@ -327,6 +357,7 @@ public class NetworkStats implements Parcelable {
+             tag = Arrays.copyOf(tag, newLength);
+             metered = Arrays.copyOf(metered, newLength);
+             roaming = Arrays.copyOf(roaming, newLength);
++            defaultNetwork = Arrays.copyOf(defaultNetwork, newLength);
+             rxBytes = Arrays.copyOf(rxBytes, newLength);
+             rxPackets = Arrays.copyOf(rxPackets, newLength);
+             txBytes = Arrays.copyOf(txBytes, newLength);
+@@ -341,6 +372,7 @@ public class NetworkStats implements Parcelable {
+         tag[size] = entry.tag;
+         metered[size] = entry.metered;
+         roaming[size] = entry.roaming;
++        defaultNetwork[size] = entry.defaultNetwork;
+         rxBytes[size] = entry.rxBytes;
+         rxPackets[size] = entry.rxPackets;
+         txBytes[size] = entry.txBytes;
+@@ -362,6 +394,7 @@ public class NetworkStats implements Parcelable {
+         entry.tag = tag[i];
+         entry.metered = metered[i];
+         entry.roaming = roaming[i];
++        entry.defaultNetwork = defaultNetwork[i];
+         entry.rxBytes = rxBytes[i];
+         entry.rxPackets = rxPackets[i];
+         entry.txBytes = txBytes[i];
+@@ -416,7 +449,7 @@ public class NetworkStats implements Parcelable {
+      */
+     public NetworkStats combineValues(Entry entry) {
+         final int i = findIndex(entry.iface, entry.uid, entry.set, entry.tag, entry.metered,
+-                entry.roaming);
++                entry.roaming, entry.defaultNetwork);
+         if (i == -1) {
+             // only create new entry when positive contribution
+             addValues(entry);
+@@ -444,10 +477,12 @@ public class NetworkStats implements Parcelable {
+     /**
+      * Find first stats index that matches the requested parameters.
+      */
+-    public int findIndex(String iface, int uid, int set, int tag, int metered, int roaming) {
++    public int findIndex(String iface, int uid, int set, int tag, int metered, int roaming,
++            int defaultNetwork) {
+         for (int i = 0; i < size; i++) {
+             if (uid == this.uid[i] && set == this.set[i] && tag == this.tag[i]
+                     && metered == this.metered[i] && roaming == this.roaming[i]
++                    && defaultNetwork == this.defaultNetwork[i]
+                     && Objects.equals(iface, this.iface[i])) {
+                 return i;
+             }
+@@ -461,7 +496,7 @@ public class NetworkStats implements Parcelable {
+      */
+     @VisibleForTesting
+     public int findIndexHinted(String iface, int uid, int set, int tag, int metered, int roaming,
+-            int hintIndex) {
++            int defaultNetwork, int hintIndex) {
+         for (int offset = 0; offset < size; offset++) {
+             final int halfOffset = offset / 2;
+ 
+@@ -475,6 +510,7 @@ public class NetworkStats implements Parcelable {
+ 
+             if (uid == this.uid[i] && set == this.set[i] && tag == this.tag[i]
+                     && metered == this.metered[i] && roaming == this.roaming[i]
++                    && defaultNetwork == this.defaultNetwork[i]
+                     && Objects.equals(iface, this.iface[i])) {
+                 return i;
+             }
+@@ -489,7 +525,8 @@ public class NetworkStats implements Parcelable {
+      */
+     public void spliceOperationsFrom(NetworkStats stats) {
+         for (int i = 0; i < size; i++) {
+-            final int j = stats.findIndex(iface[i], uid[i], set[i], tag[i], metered[i], roaming[i]);
++            final int j = stats.findIndex(iface[i], uid[i], set[i], tag[i], metered[i], roaming[i],
++                    defaultNetwork[i]);
+             if (j == -1) {
+                 operations[i] = 0;
+             } else {
+@@ -581,6 +618,7 @@ public class NetworkStats implements Parcelable {
+         entry.tag = TAG_NONE;
+         entry.metered = METERED_ALL;
+         entry.roaming = ROAMING_ALL;
++        entry.defaultNetwork = DEFAULT_NETWORK_ALL;
+         entry.rxBytes = 0;
+         entry.rxPackets = 0;
+         entry.txBytes = 0;
+@@ -677,6 +715,7 @@ public class NetworkStats implements Parcelable {
+             entry.tag = left.tag[i];
+             entry.metered = left.metered[i];
+             entry.roaming = left.roaming[i];
++            entry.defaultNetwork = left.defaultNetwork[i];
+             entry.rxBytes = left.rxBytes[i];
+             entry.rxPackets = left.rxPackets[i];
+             entry.txBytes = left.txBytes[i];
+@@ -685,7 +724,7 @@ public class NetworkStats implements Parcelable {
+ 
+             // find remote row that matches, and subtract
+             final int j = right.findIndexHinted(entry.iface, entry.uid, entry.set, entry.tag,
+-                    entry.metered, entry.roaming, i);
++                    entry.metered, entry.roaming, entry.defaultNetwork, i);
+             if (j != -1) {
+                 // Found matching row, subtract remote value.
+                 entry.rxBytes -= right.rxBytes[j];
+@@ -725,6 +764,7 @@ public class NetworkStats implements Parcelable {
+         entry.tag = TAG_NONE;
+         entry.metered = METERED_ALL;
+         entry.roaming = ROAMING_ALL;
++        entry.defaultNetwork = DEFAULT_NETWORK_ALL;
+         entry.operations = 0L;
+ 
+         for (int i = 0; i < size; i++) {
+@@ -755,6 +795,7 @@ public class NetworkStats implements Parcelable {
+         entry.tag = TAG_NONE;
+         entry.metered = METERED_ALL;
+         entry.roaming = ROAMING_ALL;
++        entry.defaultNetwork = DEFAULT_NETWORK_ALL;
+ 
+         for (int i = 0; i < size; i++) {
+             // skip specific tags, since already counted in TAG_NONE
+@@ -802,6 +843,7 @@ public class NetworkStats implements Parcelable {
+             pw.print(" tag="); pw.print(tagToString(tag[i]));
+             pw.print(" metered="); pw.print(meteredToString(metered[i]));
+             pw.print(" roaming="); pw.print(roamingToString(roaming[i]));
++            pw.print(" defaultNetwork="); pw.print(defaultNetworkToString(defaultNetwork[i]));
+             pw.print(" rxBytes="); pw.print(rxBytes[i]);
+             pw.print(" rxPackets="); pw.print(rxPackets[i]);
+             pw.print(" txBytes="); pw.print(txBytes[i]);
+@@ -900,6 +942,22 @@ public class NetworkStats implements Parcelable {
+         }
+     }
+ 
++    /**
++     * Return text description of {@link #defaultNetwork} value.
++     */
++    public static String defaultNetworkToString(int defaultNetwork) {
++        switch (defaultNetwork) {
++            case DEFAULT_NETWORK_ALL:
++                return "ALL";
++            case DEFAULT_NETWORK_NO:
++                return "NO";
++            case DEFAULT_NETWORK_YES:
++                return "YES";
++            default:
++                return "UNKNOWN";
++        }
++    }
++
+     @Override
+     public String toString() {
+         final CharArrayWriter writer = new CharArrayWriter();
+@@ -1055,6 +1113,7 @@ public class NetworkStats implements Parcelable {
+                 tmpEntry.set = set[i];
+                 tmpEntry.metered = metered[i];
+                 tmpEntry.roaming = roaming[i];
++                tmpEntry.defaultNetwork = defaultNetwork[i];
+                 combineValues(tmpEntry);
+                 if (tag[i] == TAG_NONE) {
+                     moved.add(tmpEntry);
+@@ -1075,6 +1134,7 @@ public class NetworkStats implements Parcelable {
+         moved.iface = underlyingIface;
+         moved.metered = METERED_ALL;
+         moved.roaming = ROAMING_ALL;
++        moved.defaultNetwork = DEFAULT_NETWORK_ALL;
+         combineValues(moved);
+ 
+         // Caveat: if the vpn software uses tag, the total tagged traffic may be greater than
+@@ -1085,13 +1145,13 @@ public class NetworkStats implements Parcelable {
+         // roaming data after applying these adjustments, by checking the NetworkIdentity of the
+         // underlying iface.
+         int idxVpnBackground = findIndex(underlyingIface, tunUid, SET_DEFAULT, TAG_NONE,
+-                METERED_NO, ROAMING_NO);
++                METERED_NO, ROAMING_NO, DEFAULT_NETWORK_NO);
+         if (idxVpnBackground != -1) {
+             tunSubtract(idxVpnBackground, this, moved);
+         }
+ 
+         int idxVpnForeground = findIndex(underlyingIface, tunUid, SET_FOREGROUND, TAG_NONE,
+-                METERED_NO, ROAMING_NO);
++                METERED_NO, ROAMING_NO, DEFAULT_NETWORK_NO);
+         if (idxVpnForeground != -1) {
+             tunSubtract(idxVpnForeground, this, moved);
+         }
+diff --git a/core/java/com/android/internal/net/NetworkStatsFactory.java b/core/java/com/android/internal/net/NetworkStatsFactory.java
+index 3d3e148..b576a20 100644
+--- a/core/java/com/android/internal/net/NetworkStatsFactory.java
++++ b/core/java/com/android/internal/net/NetworkStatsFactory.java
+@@ -217,7 +217,7 @@ public class NetworkStatsFactory {
+             }
+ 
+             NetworkStats.Entry adjust =
+-                    new NetworkStats.Entry(baseIface, 0, 0, 0, 0L, 0L, 0L, 0L, 0L);
++                    new NetworkStats.Entry(baseIface, 0, 0, 0, 0, 0, 0, 0L, 0L, 0L, 0L, 0L);
+             // Subtract any 464lat traffic seen for the root UID on the current base interface.
+             adjust.rxBytes -= (entry.rxBytes + entry.rxPackets * IPV4V6_HEADER_DELTA);
+             adjust.txBytes -= (entry.txBytes + entry.txPackets * IPV4V6_HEADER_DELTA);
+diff --git a/core/jni/com_android_internal_net_NetworkStatsFactory.cpp b/core/jni/com_android_internal_net_NetworkStatsFactory.cpp
+index 0cb6935..d254de6 100644
+--- a/core/jni/com_android_internal_net_NetworkStatsFactory.cpp
++++ b/core/jni/com_android_internal_net_NetworkStatsFactory.cpp
+@@ -45,6 +45,7 @@ static struct {
+     jfieldID tag;
+     jfieldID metered;
+     jfieldID roaming;
++    jfieldID defaultNetwork;
+     jfieldID rxBytes;
+     jfieldID rxPackets;
+     jfieldID txBytes;
+@@ -246,6 +247,9 @@ static int readNetworkStatsDetail(JNIEnv* env, jclass clazz, jobject stats,
+     ScopedIntArrayRW roaming(env, get_int_array(env, stats,
+             gNetworkStatsClassInfo.roaming, size, grow));
+     if (roaming.get() == NULL) return -1;
++    ScopedIntArrayRW defaultNetwork(env, get_int_array(env, stats,
++            gNetworkStatsClassInfo.defaultNetwork, size, grow));
++    if (defaultNetwork.get() == NULL) return -1;
+     ScopedLongArrayRW rxBytes(env, get_long_array(env, stats,
+             gNetworkStatsClassInfo.rxBytes, size, grow));
+     if (rxBytes.get() == NULL) return -1;
+@@ -269,7 +273,7 @@ static int readNetworkStatsDetail(JNIEnv* env, jclass clazz, jobject stats,
+         uid[i] = lines[i].uid;
+         set[i] = lines[i].set;
+         tag[i] = lines[i].tag;
+-        // Metered and Roaming are populated in Java-land by inspecting the iface properties.
++        // Metered, roaming and defaultNetwork are populated in Java-land.
+         rxBytes[i] = lines[i].rxBytes;
+         rxPackets[i] = lines[i].rxPackets;
+         txBytes[i] = lines[i].txBytes;
+@@ -285,6 +289,8 @@ static int readNetworkStatsDetail(JNIEnv* env, jclass clazz, jobject stats,
+         env->SetObjectField(stats, gNetworkStatsClassInfo.tag, tag.getJavaArray());
+         env->SetObjectField(stats, gNetworkStatsClassInfo.metered, metered.getJavaArray());
+         env->SetObjectField(stats, gNetworkStatsClassInfo.roaming, roaming.getJavaArray());
++        env->SetObjectField(stats, gNetworkStatsClassInfo.defaultNetwork,
++                defaultNetwork.getJavaArray());
+         env->SetObjectField(stats, gNetworkStatsClassInfo.rxBytes, rxBytes.getJavaArray());
+         env->SetObjectField(stats, gNetworkStatsClassInfo.rxPackets, rxPackets.getJavaArray());
+         env->SetObjectField(stats, gNetworkStatsClassInfo.txBytes, txBytes.getJavaArray());
+@@ -318,6 +324,7 @@ int register_com_android_internal_net_NetworkStatsFactory(JNIEnv* env) {
+     gNetworkStatsClassInfo.tag = GetFieldIDOrDie(env, clazz, "tag", "[I");
+     gNetworkStatsClassInfo.metered = GetFieldIDOrDie(env, clazz, "metered", "[I");
+     gNetworkStatsClassInfo.roaming = GetFieldIDOrDie(env, clazz, "roaming", "[I");
++    gNetworkStatsClassInfo.defaultNetwork = GetFieldIDOrDie(env, clazz, "defaultNetwork", "[I");
+     gNetworkStatsClassInfo.rxBytes = GetFieldIDOrDie(env, clazz, "rxBytes", "[J");
+     gNetworkStatsClassInfo.rxPackets = GetFieldIDOrDie(env, clazz, "rxPackets", "[J");
+     gNetworkStatsClassInfo.txBytes = GetFieldIDOrDie(env, clazz, "txBytes", "[J");
+diff --git a/services/core/java/com/android/server/net/NetworkStatsCollection.java b/services/core/java/com/android/server/net/NetworkStatsCollection.java
+index 4ceb592..5f79769 100644
+--- a/services/core/java/com/android/server/net/NetworkStatsCollection.java
++++ b/services/core/java/com/android/server/net/NetworkStatsCollection.java
+@@ -17,6 +17,7 @@
+ package com.android.server.net;
+ 
+ import static android.net.NetworkStats.IFACE_ALL;
++import static android.net.NetworkStats.DEFAULT_NETWORK_YES;
+ import static android.net.NetworkStats.METERED_NO;
+ import static android.net.NetworkStats.METERED_YES;
+ import static android.net.NetworkStats.ROAMING_NO;
+@@ -364,6 +365,7 @@ public class NetworkStatsCollection implements FileRotator.Reader {
+                 entry.uid = key.uid;
+                 entry.set = key.set;
+                 entry.tag = key.tag;
++                entry.defaultNetwork = DEFAULT_NETWORK_YES;
+                 entry.metered = key.ident.isAnyMemberMetered() ? METERED_YES : METERED_NO;
+                 entry.roaming = key.ident.isAnyMemberRoaming() ? ROAMING_YES : ROAMING_NO;
+                 entry.rxBytes = historyEntry.rxBytes;
+diff --git a/services/core/java/com/android/server/net/NetworkStatsService.java b/services/core/java/com/android/server/net/NetworkStatsService.java
+index 0b25573..84dd05d 100644
+--- a/services/core/java/com/android/server/net/NetworkStatsService.java
++++ b/services/core/java/com/android/server/net/NetworkStatsService.java
+@@ -25,6 +25,7 @@ import static android.content.Intent.ACTION_USER_REMOVED;
+ import static android.content.Intent.EXTRA_UID;
+ import static android.net.ConnectivityManager.ACTION_TETHER_STATE_CHANGED;
+ import static android.net.ConnectivityManager.isNetworkTypeMobile;
++import static android.net.NetworkStats.DEFAULT_NETWORK_ALL;
+ import static android.net.NetworkStats.IFACE_ALL;
+ import static android.net.NetworkStats.METERED_ALL;
+ import static android.net.NetworkStats.ROAMING_ALL;
+@@ -677,9 +678,9 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
+         final NetworkStatsHistory.Entry entry = history.getValues(start, end, now, null);
+ 
+         final NetworkStats stats = new NetworkStats(end - start, 1);
+-        stats.addValues(new NetworkStats.Entry(IFACE_ALL, UID_ALL, SET_ALL, TAG_NONE, METERED_ALL,
+-                ROAMING_ALL, entry.rxBytes, entry.rxPackets, entry.txBytes, entry.txPackets,
+-                entry.operations));
++        stats.addValues(new NetworkStats.Entry(IFACE_ALL, UID_ALL, SET_ALL, TAG_NONE,
++                METERED_ALL, ROAMING_ALL, DEFAULT_NETWORK_ALL, entry.rxBytes, entry.rxPackets,
++                entry.txBytes, entry.txPackets, entry.operations));
+         return stats;
+     }
+ 
+diff --git a/tests/net/java/android/net/NetworkStatsTest.java b/tests/net/java/android/net/NetworkStatsTest.java
+index 25289ba..035a4cd 100644
+--- a/tests/net/java/android/net/NetworkStatsTest.java
++++ b/tests/net/java/android/net/NetworkStatsTest.java
+@@ -16,6 +16,9 @@
+ 
+ package android.net;
+ 
++import static android.net.NetworkStats.DEFAULT_NETWORK_ALL;
++import static android.net.NetworkStats.DEFAULT_NETWORK_NO;
++import static android.net.NetworkStats.DEFAULT_NETWORK_YES;
+ import static android.net.NetworkStats.METERED_ALL;
+ import static android.net.NetworkStats.METERED_NO;
+ import static android.net.NetworkStats.METERED_YES;
+@@ -56,71 +59,75 @@ public class NetworkStatsTest {
+     @Test
+     public void testFindIndex() throws Exception {
+         final NetworkStats stats = new NetworkStats(TEST_START, 5)
+-                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 1024L,
+-                        8L, 0L, 0L, 10)
+-                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 0L, 0L,
+-                        1024L, 8L, 11)
+-                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO, 0L, 0L,
+-                        1024L, 8L, 11)
+-                .addValues(TEST_IFACE, 102, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 1024L,
+-                        8L, 1024L, 8L, 12)
+-                .addValues(TEST_IFACE, 102, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_YES, 1024L,
+-                        8L, 1024L, 8L, 12);
++                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 1024L, 8L, 0L, 0L, 10)
++                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_NO, 0L, 0L, 1024L, 8L, 11)
++                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 0L, 0L, 1024L, 8L, 11)
++                .addValues(TEST_IFACE, 102, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_NO, 1024L, 8L, 1024L, 8L, 12)
++                .addValues(TEST_IFACE, 102, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_YES,
++                        DEFAULT_NETWORK_YES, 1024L, 8L, 1024L, 8L, 12);
+ 
+         assertEquals(4, stats.findIndex(TEST_IFACE, 102, SET_DEFAULT, TAG_NONE, METERED_YES,
+-                ROAMING_YES));
++                ROAMING_YES, DEFAULT_NETWORK_YES));
+         assertEquals(3, stats.findIndex(TEST_IFACE, 102, SET_DEFAULT, TAG_NONE, METERED_NO,
+-                ROAMING_NO));
++                ROAMING_NO, DEFAULT_NETWORK_NO));
+         assertEquals(2, stats.findIndex(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_YES,
+-                ROAMING_NO));
++                ROAMING_NO, DEFAULT_NETWORK_YES));
+         assertEquals(1, stats.findIndex(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO,
+-                ROAMING_NO));
++                ROAMING_NO, DEFAULT_NETWORK_NO));
+         assertEquals(0, stats.findIndex(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO,
+-                ROAMING_NO));
++                ROAMING_NO, DEFAULT_NETWORK_YES));
+         assertEquals(-1, stats.findIndex(TEST_IFACE, 6, SET_DEFAULT, TAG_NONE, METERED_NO,
+-                ROAMING_NO));
++                ROAMING_NO, DEFAULT_NETWORK_NO));
++        assertEquals(-1, stats.findIndex(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO,
++                ROAMING_NO, DEFAULT_NETWORK_NO));
+     }
+ 
+     @Test
+     public void testFindIndexHinted() {
+         final NetworkStats stats = new NetworkStats(TEST_START, 3)
+-                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 1024L,
+-                        8L, 0L, 0L, 10)
+-                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 0L, 0L,
+-                        1024L, 8L, 11)
+-                .addValues(TEST_IFACE, 102, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 1024L,
+-                        8L, 1024L, 8L, 12)
++                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 1024L, 8L, 0L, 0L, 10)
++                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_NO, 0L, 0L, 1024L, 8L, 11)
++                .addValues(TEST_IFACE, 102, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 1024L, 8L, 1024L, 8L, 12)
+                 .addValues(TEST_IFACE2, 100, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO,
+-                        1024L, 8L, 0L, 0L, 10)
+-                .addValues(TEST_IFACE2, 101, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO, 0L, 0L,
+-                        1024L, 8L, 11)
+-                .addValues(TEST_IFACE2, 101, SET_DEFAULT, 0xF00D, METERED_YES, ROAMING_NO, 0L, 0L,
+-                        1024L, 8L, 11)
+-                .addValues(TEST_IFACE2, 102, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 1024L,
+-                        8L, 1024L, 8L, 12)
+-                .addValues(TEST_IFACE2, 102, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_YES, 1024L,
+-                        8L, 1024L, 8L, 12);
++                        DEFAULT_NETWORK_NO, 1024L, 8L, 0L, 0L, 10)
++                .addValues(TEST_IFACE2, 101, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 0L, 0L, 1024L, 8L, 11)
++                .addValues(TEST_IFACE2, 101, SET_DEFAULT, 0xF00D, METERED_YES, ROAMING_NO,
++                        DEFAULT_NETWORK_NO, 0L, 0L, 1024L, 8L, 11)
++                .addValues(TEST_IFACE2, 102, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 1024L, 8L, 1024L, 8L, 12)
++                .addValues(TEST_IFACE2, 102, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_YES,
++                        DEFAULT_NETWORK_NO, 1024L, 8L, 1024L, 8L, 12);
+ 
+         // verify that we correctly find across regardless of hinting
+         for (int hint = 0; hint < stats.size(); hint++) {
+             assertEquals(0, stats.findIndexHinted(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE,
+-                    METERED_NO, ROAMING_NO, hint));
++                    METERED_NO, ROAMING_NO, DEFAULT_NETWORK_YES, hint));
+             assertEquals(1, stats.findIndexHinted(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE,
+-                    METERED_NO, ROAMING_NO, hint));
++                    METERED_NO, ROAMING_NO, DEFAULT_NETWORK_NO, hint));
+             assertEquals(2, stats.findIndexHinted(TEST_IFACE, 102, SET_DEFAULT, TAG_NONE,
+-                    METERED_NO, ROAMING_NO, hint));
++                    METERED_NO, ROAMING_NO, DEFAULT_NETWORK_YES, hint));
+             assertEquals(3, stats.findIndexHinted(TEST_IFACE2, 100, SET_FOREGROUND, TAG_NONE,
+-                    METERED_NO, ROAMING_NO, hint));
++                    METERED_NO, ROAMING_NO, DEFAULT_NETWORK_NO, hint));
+             assertEquals(4, stats.findIndexHinted(TEST_IFACE2, 101, SET_DEFAULT, 0xF00D,
+-                    METERED_NO, ROAMING_NO, hint));
++                    METERED_NO, ROAMING_NO, DEFAULT_NETWORK_YES, hint));
+             assertEquals(5, stats.findIndexHinted(TEST_IFACE2, 101, SET_DEFAULT, 0xF00D,
+-                    METERED_YES, ROAMING_NO, hint));
++                    METERED_YES, ROAMING_NO, DEFAULT_NETWORK_NO, hint));
+             assertEquals(6, stats.findIndexHinted(TEST_IFACE2, 102, SET_DEFAULT, TAG_NONE,
+-                    METERED_NO, ROAMING_NO, hint));
++                    METERED_NO, ROAMING_NO, DEFAULT_NETWORK_YES, hint));
+             assertEquals(7, stats.findIndexHinted(TEST_IFACE2, 102, SET_DEFAULT, TAG_NONE,
+-                    METERED_YES, ROAMING_YES, hint));
++                    METERED_YES, ROAMING_YES, DEFAULT_NETWORK_NO, hint));
+             assertEquals(-1, stats.findIndexHinted(TEST_IFACE, 6, SET_DEFAULT, TAG_NONE,
+-                    METERED_NO, ROAMING_NO, hint));
++                    METERED_NO, ROAMING_NO, DEFAULT_NETWORK_YES, hint));
++            assertEquals(-1, stats.findIndexHinted(TEST_IFACE2, 102, SET_DEFAULT, TAG_NONE,
++                    METERED_YES, ROAMING_YES, DEFAULT_NETWORK_YES, hint));
+         }
+     }
+ 
+@@ -131,50 +138,50 @@ public class NetworkStatsTest {
+         assertEquals(0, stats.size());
+         assertEquals(4, stats.internalSize());
+ 
+-        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 1L, 1L,
+-                2L, 2L, 3);
+-        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 2L, 2L,
+-                2L, 2L, 4);
+-        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_YES, 3L,
+-                3L, 2L, 2L, 5);
+-        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_YES, 3L,
+-                3L, 2L, 2L, 5);
++        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_YES, 1L, 1L, 2L, 2L, 3);
++        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_NO, 2L, 2L, 2L, 2L, 4);
++        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_YES,
++                DEFAULT_NETWORK_YES, 3L, 3L, 2L, 2L, 5);
++        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_YES,
++                DEFAULT_NETWORK_NO, 3L, 3L, 2L, 2L, 5);
+ 
+         assertEquals(4, stats.size());
+         assertEquals(4, stats.internalSize());
+ 
+-        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 4L,
+-                40L, 4L, 40L, 7);
+-        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 5L,
+-                50L, 4L, 40L, 8);
+-        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 6L,
+-                60L, 5L, 50L, 10);
+-        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_YES, 7L,
+-                70L, 5L, 50L, 11);
+-        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_YES, 7L,
+-                70L, 5L, 50L, 11);
++        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_NO, 4L, 40L, 4L, 40L, 7);
++        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_YES, 5L, 50L, 4L, 40L, 8);
++        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_NO, 6L, 60L, 5L, 50L, 10);
++        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_YES,
++                DEFAULT_NETWORK_YES, 7L, 70L, 5L, 50L, 11);
++        stats.addValues(TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_YES,
++                DEFAULT_NETWORK_NO, 7L, 70L, 5L, 50L, 11);
+ 
+         assertEquals(9, stats.size());
+         assertTrue(stats.internalSize() >= 9);
+ 
+         assertValues(stats, 0, TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                1L, 1L, 2L, 2L, 3);
++                DEFAULT_NETWORK_YES, 1L, 1L, 2L, 2L, 3);
+         assertValues(stats, 1, TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                2L, 2L, 2L, 2L, 4);
++                DEFAULT_NETWORK_NO, 2L, 2L, 2L, 2L, 4);
+         assertValues(stats, 2, TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_YES,
+-                3L, 3L, 2L, 2L, 5);
++                DEFAULT_NETWORK_YES, 3L, 3L, 2L, 2L, 5);
+         assertValues(stats, 3, TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_YES,
+-                ROAMING_YES, 3L, 3L, 2L, 2L, 5);
++                ROAMING_YES, DEFAULT_NETWORK_NO, 3L, 3L, 2L, 2L, 5);
+         assertValues(stats, 4, TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                4L, 40L, 4L, 40L, 7);
++                DEFAULT_NETWORK_NO, 4L, 40L, 4L, 40L, 7);
+         assertValues(stats, 5, TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                5L, 50L, 4L, 40L, 8);
++                DEFAULT_NETWORK_YES, 5L, 50L, 4L, 40L, 8);
+         assertValues(stats, 6, TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                6L, 60L, 5L, 50L, 10);
++                DEFAULT_NETWORK_NO, 6L, 60L, 5L, 50L, 10);
+         assertValues(stats, 7, TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_YES,
+-                7L, 70L, 5L, 50L, 11);
++                DEFAULT_NETWORK_YES, 7L, 70L, 5L, 50L, 11);
+         assertValues(stats, 8, TEST_IFACE, TEST_UID, SET_DEFAULT, TAG_NONE, METERED_YES,
+-                ROAMING_YES, 7L, 70L, 5L, 50L, 11);
++                ROAMING_YES, DEFAULT_NETWORK_NO, 7L, 70L, 5L, 50L, 11);
+     }
+ 
+     @Test
+@@ -187,17 +194,17 @@ public class NetworkStatsTest {
+                 -128L, -1L, -1);
+ 
+         assertValues(stats, 0, TEST_IFACE, 1001, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                384L, 3L, 128L, 1L, 9);
+-        assertValues(stats, 1, TEST_IFACE, 1001, SET_DEFAULT, 0xff, METERED_NO, ROAMING_NO, 128L,
+-                1L, 128L, 1L, 2);
++                DEFAULT_NETWORK_NO, 384L, 3L, 128L, 1L, 9);
++        assertValues(stats, 1, TEST_IFACE, 1001, SET_DEFAULT, 0xff, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_NO, 128L, 1L, 128L, 1L, 2);
+ 
+         // now try combining that should create row
+         stats.combineValues(TEST_IFACE, 5005, SET_DEFAULT, TAG_NONE, 128L, 1L, 128L, 1L, 3);
+         assertValues(stats, 2, TEST_IFACE, 5005, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                128L, 1L, 128L, 1L, 3);
++                DEFAULT_NETWORK_NO, 128L, 1L, 128L, 1L, 3);
+         stats.combineValues(TEST_IFACE, 5005, SET_DEFAULT, TAG_NONE, 128L, 1L, 128L, 1L, 3);
+         assertValues(stats, 2, TEST_IFACE, 5005, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                256L, 2L, 256L, 2L, 6);
++                DEFAULT_NETWORK_NO, 256L, 2L, 256L, 2L, 6);
+     }
+ 
+     @Test
+@@ -213,10 +220,10 @@ public class NetworkStatsTest {
+         final NetworkStats result = after.subtract(before);
+ 
+         // identical data should result in zero delta
+-        assertValues(result, 0, TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 0L,
+-                0L, 0L, 0L, 0);
+-        assertValues(result, 1, TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 0L,
+-                0L, 0L, 0L, 0);
++        assertValues(result, 0, TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_NO, 0L, 0L, 0L, 0L, 0);
++        assertValues(result, 1, TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_NO, 0L, 0L, 0L, 0L, 0);
+     }
+ 
+     @Test
+@@ -232,10 +239,10 @@ public class NetworkStatsTest {
+         final NetworkStats result = after.subtract(before);
+ 
+         // expect delta between measurements
+-        assertValues(result, 0, TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 1L,
+-                1L, 2L, 1L, 4);
+-        assertValues(result, 1, TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 3L,
+-                1L, 4L, 1L, 8);
++        assertValues(result, 0, TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_NO, 1L, 1L, 2L, 1L, 4);
++        assertValues(result, 1, TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_NO, 3L, 1L, 4L, 1L, 8);
+     }
+ 
+     @Test
+@@ -252,12 +259,12 @@ public class NetworkStatsTest {
+         final NetworkStats result = after.subtract(before);
+ 
+         // its okay to have new rows
+-        assertValues(result, 0, TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 0L,
+-                0L, 0L, 0L, 0);
+-        assertValues(result, 1, TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 0L,
+-                0L, 0L, 0L, 0);
++        assertValues(result, 0, TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_NO, 0L, 0L, 0L, 0L, 0);
++        assertValues(result, 1, TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_NO, 0L, 0L, 0L, 0L, 0);
+         assertValues(result, 2, TEST_IFACE, 102, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                1024L, 8L, 1024L, 8L, 20);
++                DEFAULT_NETWORK_NO, 1024L, 8L, 1024L, 8L, 20);
+     }
+ 
+     @Test
+@@ -274,7 +281,7 @@ public class NetworkStatsTest {
+         // should silently drop omitted rows
+         assertEquals(1, result.size());
+         assertValues(result, 0, TEST_IFACE2, UID_ALL, SET_DEFAULT, TAG_NONE, METERED_NO,
+-                ROAMING_NO, 1L, 2L, 3L, 4L, 0);
++                ROAMING_NO, DEFAULT_NETWORK_NO, 1L, 2L, 3L, 4L, 0);
+         assertEquals(4L, result.getTotalBytes());
+     }
+ 
+@@ -301,21 +308,21 @@ public class NetworkStatsTest {
+         assertEquals(64L, uidTag.getTotalBytes());
+ 
+         final NetworkStats uidMetered = new NetworkStats(TEST_START, 3)
+-                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 32L, 0L,
+-                        0L, 0L, 0L)
+-                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO, 32L, 0L,
+-                        0L, 0L, 0L)
+-                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO, 32L, 0L,
+-                        0L, 0L, 0L);
++                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 32L, 0L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO,
++                        DEFAULT_NETWORK_NO, 32L, 0L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 32L, 0L, 0L, 0L, 0L);
+         assertEquals(96L, uidMetered.getTotalBytes());
+ 
+         final NetworkStats uidRoaming = new NetworkStats(TEST_START, 3)
+-                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 32L, 0L,
+-                        0L, 0L, 0L)
+-                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO, 32L, 0L,
+-                        0L, 0L, 0L)
+-                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_YES, 32L, 0L,
+-                        0L, 0L, 0L);
++                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 32L, 0L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO,
++                        DEFAULT_NETWORK_NO, 32L, 0L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_YES,
++                        DEFAULT_NETWORK_YES, 32L, 0L, 0L, 0L, 0L);
+         assertEquals(96L, uidRoaming.getTotalBytes());
+     }
+ 
+@@ -331,38 +338,38 @@ public class NetworkStatsTest {
+     @Test
+     public void testGroupedByIfaceAll() throws Exception {
+         final NetworkStats uidStats = new NetworkStats(TEST_START, 3)
+-                .addValues(IFACE_ALL, 100, SET_ALL, TAG_NONE, METERED_NO, ROAMING_NO, 128L, 8L, 0L,
+-                        2L, 20L)
+-                .addValues(IFACE_ALL, 101, SET_FOREGROUND, TAG_NONE, METERED_YES, ROAMING_NO, 128L,
+-                        8L, 0L, 2L, 20L)
+-                .addValues(IFACE_ALL, 101, SET_ALL, TAG_NONE, METERED_NO, ROAMING_YES, 128L, 8L, 0L,
+-                        2L, 20L);
++                .addValues(IFACE_ALL, 100, SET_ALL, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 128L, 8L, 0L, 2L, 20L)
++                .addValues(IFACE_ALL, 101, SET_FOREGROUND, TAG_NONE, METERED_YES, ROAMING_NO,
++                        DEFAULT_NETWORK_NO, 128L, 8L, 0L, 2L, 20L)
++                .addValues(IFACE_ALL, 101, SET_ALL, TAG_NONE, METERED_NO, ROAMING_YES,
++                        DEFAULT_NETWORK_YES, 128L, 8L, 0L, 2L, 20L);
+         final NetworkStats grouped = uidStats.groupedByIface();
+ 
+         assertEquals(3, uidStats.size());
+         assertEquals(1, grouped.size());
+ 
+         assertValues(grouped, 0, IFACE_ALL, UID_ALL, SET_ALL, TAG_NONE, METERED_ALL, ROAMING_ALL,
+-                384L, 24L, 0L, 6L, 0L);
++                DEFAULT_NETWORK_ALL, 384L, 24L, 0L, 6L, 0L);
+     }
+ 
+     @Test
+     public void testGroupedByIface() throws Exception {
+         final NetworkStats uidStats = new NetworkStats(TEST_START, 7)
+-                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 128L, 8L,
+-                        0L, 2L, 20L)
+-                .addValues(TEST_IFACE2, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 512L,
+-                        32L, 0L, 0L, 0L)
+-                .addValues(TEST_IFACE2, 100, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO, 64L, 4L,
+-                        0L, 0L, 0L)
+-                .addValues(TEST_IFACE2, 100, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO, 512L,
+-                        32L, 0L, 0L, 0L)
+-                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 128L, 8L,
+-                        0L, 0L, 0L)
+-                .addValues(TEST_IFACE, 101, SET_DEFAULT, 0xF00D, METERED_YES, ROAMING_NO, 128L, 8L,
+-                        0L, 0L, 0L)
+-                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_YES, 128L,
+-                        8L, 0L, 0L, 0L);
++                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 128L, 8L, 0L, 2L, 20L)
++                .addValues(TEST_IFACE2, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_NO, 512L, 32L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE2, 100, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 64L, 4L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE2, 100, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_NO, 512L, 32L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 128L, 8L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE, 101, SET_DEFAULT, 0xF00D, METERED_YES, ROAMING_NO,
++                        DEFAULT_NETWORK_NO, 128L, 8L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_YES,
++                        DEFAULT_NETWORK_YES, 128L, 8L, 0L, 0L, 0L);
+ 
+         final NetworkStats grouped = uidStats.groupedByIface();
+ 
+@@ -370,59 +377,59 @@ public class NetworkStatsTest {
+ 
+         assertEquals(2, grouped.size());
+         assertValues(grouped, 0, TEST_IFACE, UID_ALL, SET_ALL, TAG_NONE, METERED_ALL, ROAMING_ALL,
+-                384L, 24L, 0L, 2L, 0L);
++                DEFAULT_NETWORK_ALL, 384L, 24L, 0L, 2L, 0L);
+         assertValues(grouped, 1, TEST_IFACE2, UID_ALL, SET_ALL, TAG_NONE, METERED_ALL, ROAMING_ALL,
+-                1024L, 64L, 0L, 0L, 0L);
++                DEFAULT_NETWORK_ALL, 1024L, 64L, 0L, 0L, 0L);
+     }
+ 
+     @Test
+     public void testAddAllValues() {
+         final NetworkStats first = new NetworkStats(TEST_START, 5)
+-                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO, 32L, 0L,
+-                        0L, 0L, 0L)
+-                .addValues(TEST_IFACE, 100, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO, 32L,
+-                        0L, 0L, 0L, 0L)
+-                .addValues(TEST_IFACE, 100, SET_FOREGROUND, TAG_NONE, METERED_YES, ROAMING_YES, 32L,
+-                        0L, 0L, 0L, 0L);
++                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 32L, 0L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE, 100, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_NO, 32L, 0L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE, 100, SET_FOREGROUND, TAG_NONE, METERED_YES, ROAMING_YES,
++                        DEFAULT_NETWORK_YES, 32L, 0L, 0L, 0L, 0L);
+ 
+         final NetworkStats second = new NetworkStats(TEST_START, 2)
+-                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO, 32L, 0L,
+-                        0L, 0L, 0L)
+-                .addValues(TEST_IFACE2, UID_ALL, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 32L,
+-                        0L, 0L, 0L, 0L)
+-                .addValues(TEST_IFACE, 100, SET_FOREGROUND, TAG_NONE, METERED_YES, ROAMING_YES, 32L,
+-                        0L, 0L, 0L, 0L);
++                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 32L, 0L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE2, UID_ALL, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_NO, 32L, 0L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE, 100, SET_FOREGROUND, TAG_NONE, METERED_YES, ROAMING_YES,
++                        DEFAULT_NETWORK_YES, 32L, 0L, 0L, 0L, 0L);
+ 
+         first.combineAllValues(second);
+ 
+         assertEquals(4, first.size());
+-        assertValues(first, 0, TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO, 64L,
+-                0L, 0L, 0L, 0L);
++        assertValues(first, 0, TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO,
++                DEFAULT_NETWORK_YES, 64L, 0L, 0L, 0L, 0L);
+         assertValues(first, 1, TEST_IFACE, 100, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO,
+-                32L, 0L, 0L, 0L, 0L);
++                DEFAULT_NETWORK_NO, 32L, 0L, 0L, 0L, 0L);
+         assertValues(first, 2, TEST_IFACE, 100, SET_FOREGROUND, TAG_NONE, METERED_YES, ROAMING_YES,
+-                64L, 0L, 0L, 0L, 0L);
++                DEFAULT_NETWORK_YES, 64L, 0L, 0L, 0L, 0L);
+         assertValues(first, 3, TEST_IFACE2, UID_ALL, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                32L, 0L, 0L, 0L, 0L);
++                DEFAULT_NETWORK_NO, 32L, 0L, 0L, 0L, 0L);
+     }
+ 
+     @Test
+     public void testGetTotal() {
+         final NetworkStats stats = new NetworkStats(TEST_START, 7)
+-                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 128L, 8L,
+-                        0L, 2L, 20L)
+-                .addValues(TEST_IFACE2, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 512L,
+-                        32L, 0L, 0L, 0L)
+-                .addValues(TEST_IFACE2, 100, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO, 64L, 4L,
+-                        0L, 0L, 0L)
+-                .addValues(TEST_IFACE2, 100, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO, 512L,
+-                        32L, 0L, 0L, 0L)
+-                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO, 128L,
+-                        8L, 0L, 0L, 0L)
+-                .addValues(TEST_IFACE, 101, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO, 128L, 8L,
+-                        0L, 0L, 0L)
+-                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_YES, 128L,
+-                        8L, 0L, 0L, 0L);
++                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 128L, 8L, 0L, 2L, 20L)
++                .addValues(TEST_IFACE2, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_NO, 512L, 32L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE2, 100, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 64L, 4L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE2, 100, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_NO, 512L,32L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 128L, 8L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE, 101, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_NO, 128L, 8L, 0L, 0L, 0L)
++                .addValues(TEST_IFACE, 100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_YES,
++                        DEFAULT_NETWORK_NO, 128L, 8L, 0L, 0L, 0L);
+ 
+         assertValues(stats.getTotal(null), 1408L, 88L, 0L, 2L, 20L);
+         assertValues(stats.getTotal(null, 100), 1280L, 80L, 0L, 2L, 20L);
+@@ -449,9 +456,9 @@ public class NetworkStatsTest {
+         assertEquals(6, before.size());
+         assertEquals(2, after.size());
+         assertValues(after, 0, TEST_IFACE, 101, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                128L, 8L, 0L, 0L, 0L);
+-        assertValues(after, 1, TEST_IFACE, 101, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO, 128L,
+-                8L, 0L, 0L, 0L);
++                DEFAULT_NETWORK_NO, 128L, 8L, 0L, 0L, 0L);
++        assertValues(after, 1, TEST_IFACE, 101, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_NO, 128L, 8L, 0L, 0L, 0L);
+     }
+ 
+     @Test
+@@ -489,90 +496,90 @@ public class NetworkStatsTest {
+         final String underlyingIface = "wlan0";
+         final int testTag1 = 8888;
+         NetworkStats delta = new NetworkStats(TEST_START, 17)
+-            .addValues(tunIface, 10100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 39605L, 46L,
+-                    12259L, 55L, 0L)
+-            .addValues(tunIface, 10100, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO, 0L, 0L,
+-                    0L, 0L, 0L)
+-            .addValues(tunIface, 10120, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 72667L, 197L,
+-                    43909L, 241L, 0L)
+-            .addValues(tunIface, 10120, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO, 9297L,
+-                    17L, 4128L, 21L, 0L)
++            .addValues(tunIface, 10100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                    DEFAULT_NETWORK_NO, 39605L, 46L, 12259L, 55L, 0L)
++            .addValues(tunIface, 10100, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO,
++                    DEFAULT_NETWORK_NO, 0L, 0L, 0L, 0L, 0L)
++            .addValues(tunIface, 10120, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                    DEFAULT_NETWORK_NO, 72667L, 197L, 43909L, 241L, 0L)
++            .addValues(tunIface, 10120, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO,
++                    DEFAULT_NETWORK_NO, 9297L, 17L, 4128L, 21L, 0L)
+             // VPN package also uses some traffic through unprotected network.
+-            .addValues(tunIface, tunUid, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 4983L, 10L,
+-                    1801L, 12L, 0L)
+-            .addValues(tunIface, tunUid, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO, 0L, 0L,
+-                    0L, 0L, 0L)
++            .addValues(tunIface, tunUid, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                    DEFAULT_NETWORK_NO, 4983L, 10L, 1801L, 12L, 0L)
++            .addValues(tunIface, tunUid, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO,
++                    DEFAULT_NETWORK_NO, 0L, 0L, 0L, 0L, 0L)
+             // Tag entries
+-            .addValues(tunIface, 10120, SET_DEFAULT, testTag1, METERED_NO, ROAMING_NO, 21691L, 41L,
+-                    13820L, 51L, 0L)
+-            .addValues(tunIface, 10120, SET_FOREGROUND, testTag1, METERED_NO, ROAMING_NO, 1281L, 2L,
+-                    665L, 2L, 0L)
++            .addValues(tunIface, 10120, SET_DEFAULT, testTag1, METERED_NO, ROAMING_NO,
++                    DEFAULT_NETWORK_NO, 21691L, 41L, 13820L, 51L, 0L)
++            .addValues(tunIface, 10120, SET_FOREGROUND, testTag1, METERED_NO, ROAMING_NO,
++                    DEFAULT_NETWORK_NO, 1281L, 2L, 665L, 2L, 0L)
+             // Irrelevant entries
+-            .addValues(TEST_IFACE, 10100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 1685L, 5L,
+-                    2070L, 6L, 0L)
++            .addValues(TEST_IFACE, 10100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                    DEFAULT_NETWORK_NO, 1685L, 5L, 2070L, 6L, 0L)
+             // Underlying Iface entries
+-            .addValues(underlyingIface, 10100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 5178L,
+-                    8L, 2139L, 11L, 0L)
+-            .addValues(underlyingIface, 10100, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO, 0L,
+-                    0L, 0L, 0L, 0L)
++            .addValues(underlyingIface, 10100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                    DEFAULT_NETWORK_NO, 5178L, 8L, 2139L, 11L, 0L)
++            .addValues(underlyingIface, 10100, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO,
++                    DEFAULT_NETWORK_NO, 0L, 0L, 0L, 0L, 0L)
+             .addValues(underlyingIface, tunUid, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                    149873L, 287L, 59217L /* smaller than sum(tun0) */,
++                    DEFAULT_NETWORK_NO, 149873L, 287L, 59217L /* smaller than sum(tun0) */,
+                     299L /* smaller than sum(tun0) */, 0L)
+             .addValues(underlyingIface, tunUid, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO,
+-                    0L, 0L, 0L, 0L, 0L);
++                    DEFAULT_NETWORK_NO, 0L, 0L, 0L, 0L, 0L);
+ 
+-        assertTrue(delta.migrateTun(tunUid, tunIface, underlyingIface));
++        assertTrue(delta.toString(), delta.migrateTun(tunUid, tunIface, underlyingIface));
+         assertEquals(20, delta.size());
+ 
+         // tunIface and TEST_IFACE entries are not changed.
+         assertValues(delta, 0, tunIface, 10100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                39605L, 46L, 12259L, 55L, 0L);
++                DEFAULT_NETWORK_NO, 39605L, 46L, 12259L, 55L, 0L);
+         assertValues(delta, 1, tunIface, 10100, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO,
+-                0L, 0L, 0L, 0L, 0L);
++                DEFAULT_NETWORK_NO, 0L, 0L, 0L, 0L, 0L);
+         assertValues(delta, 2, tunIface, 10120, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                72667L, 197L, 43909L, 241L, 0L);
++                DEFAULT_NETWORK_NO, 72667L, 197L, 43909L, 241L, 0L);
+         assertValues(delta, 3, tunIface, 10120, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO,
+-                9297L, 17L, 4128L, 21L, 0L);
++                DEFAULT_NETWORK_NO, 9297L, 17L, 4128L, 21L, 0L);
+         assertValues(delta, 4, tunIface, tunUid, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                4983L, 10L, 1801L, 12L, 0L);
++                DEFAULT_NETWORK_NO, 4983L, 10L, 1801L, 12L, 0L);
+         assertValues(delta, 5, tunIface, tunUid, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO,
+-                0L, 0L, 0L, 0L, 0L);
++                DEFAULT_NETWORK_NO, 0L, 0L, 0L, 0L, 0L);
+         assertValues(delta, 6, tunIface, 10120, SET_DEFAULT, testTag1, METERED_NO, ROAMING_NO,
+-                21691L, 41L, 13820L, 51L, 0L);
++                DEFAULT_NETWORK_NO, 21691L, 41L, 13820L, 51L, 0L);
+         assertValues(delta, 7, tunIface, 10120, SET_FOREGROUND, testTag1, METERED_NO, ROAMING_NO,
+-                1281L, 2L, 665L, 2L, 0L);
++                DEFAULT_NETWORK_NO, 1281L, 2L, 665L, 2L, 0L);
+         assertValues(delta, 8, TEST_IFACE, 10100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                1685L, 5L, 2070L, 6L, 0L);
++                DEFAULT_NETWORK_NO, 1685L, 5L, 2070L, 6L, 0L);
+ 
+         // Existing underlying Iface entries are updated
+         assertValues(delta, 9, underlyingIface, 10100, SET_DEFAULT, TAG_NONE, METERED_NO,
+-                ROAMING_NO, 44783L, 54L, 14178L, 62L, 0L);
++                ROAMING_NO, DEFAULT_NETWORK_NO, 44783L, 54L, 14178L, 62L, 0L);
+         assertValues(delta, 10, underlyingIface, 10100, SET_FOREGROUND, TAG_NONE, METERED_NO,
+-                ROAMING_NO, 0L, 0L, 0L, 0L, 0L);
++                ROAMING_NO, DEFAULT_NETWORK_NO, 0L, 0L, 0L, 0L, 0L);
+ 
+         // VPN underlying Iface entries are updated
+         assertValues(delta, 11, underlyingIface, tunUid, SET_DEFAULT, TAG_NONE, METERED_NO,
+-                ROAMING_NO, 28304L, 27L, 1L, 2L, 0L);
++                ROAMING_NO, DEFAULT_NETWORK_NO, 28304L, 27L, 1L, 2L, 0L);
+         assertValues(delta, 12, underlyingIface, tunUid, SET_FOREGROUND, TAG_NONE, METERED_NO,
+-                ROAMING_NO, 0L, 0L, 0L, 0L, 0L);
++                ROAMING_NO, DEFAULT_NETWORK_NO, 0L, 0L, 0L, 0L, 0L);
+ 
+         // New entries are added for new application's underlying Iface traffic
+         assertContains(delta, underlyingIface, 10120, SET_DEFAULT, TAG_NONE, METERED_NO,
+-                ROAMING_NO, 72667L, 197L, 43123L, 227L, 0L);
++                ROAMING_NO, DEFAULT_NETWORK_NO, 72667L, 197L, 43123L, 227L, 0L);
+         assertContains(delta, underlyingIface, 10120, SET_FOREGROUND, TAG_NONE, METERED_NO,
+-                ROAMING_NO, 9297L, 17L, 4054, 19L, 0L);
++                ROAMING_NO, DEFAULT_NETWORK_NO, 9297L, 17L, 4054, 19L, 0L);
+         assertContains(delta, underlyingIface, 10120, SET_DEFAULT, testTag1, METERED_NO,
+-                ROAMING_NO, 21691L, 41L, 13572L, 48L, 0L);
++                ROAMING_NO, DEFAULT_NETWORK_NO, 21691L, 41L, 13572L, 48L, 0L);
+         assertContains(delta, underlyingIface, 10120, SET_FOREGROUND, testTag1, METERED_NO,
+-                ROAMING_NO, 1281L, 2L, 653L, 1L, 0L);
++                ROAMING_NO, DEFAULT_NETWORK_NO, 1281L, 2L, 653L, 1L, 0L);
+ 
+         // New entries are added for debug purpose
+         assertContains(delta, underlyingIface, 10100, SET_DBG_VPN_IN, TAG_NONE, METERED_NO,
+-                ROAMING_NO, 39605L, 46L, 12039, 51, 0);
++                ROAMING_NO, DEFAULT_NETWORK_NO, 39605L, 46L, 12039, 51, 0);
+         assertContains(delta, underlyingIface, 10120, SET_DBG_VPN_IN, TAG_NONE, METERED_NO,
+-                ROAMING_NO, 81964, 214, 47177, 246, 0);
++                ROAMING_NO, DEFAULT_NETWORK_NO, 81964, 214, 47177, 246, 0);
+         assertContains(delta, underlyingIface, tunUid, SET_DBG_VPN_OUT, TAG_NONE, METERED_ALL,
+-                ROAMING_ALL, 121569, 260, 59216, 297, 0);
++                ROAMING_ALL, DEFAULT_NETWORK_ALL, 121569, 260, 59216, 297, 0);
+ 
+     }
+ 
+@@ -587,79 +594,80 @@ public class NetworkStatsTest {
+         final String underlyingIface = "wlan0";
+         NetworkStats delta = new NetworkStats(TEST_START, 9)
+             // 2 different apps sent/receive data via tun0.
+-            .addValues(tunIface, 10100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 50000L, 25L,
+-                    100000L, 50L, 0L)
+-            .addValues(tunIface, 20100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 500L, 2L,
+-                    200L, 5L, 0L)
++            .addValues(tunIface, 10100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                    DEFAULT_NETWORK_NO, 50000L, 25L, 100000L, 50L, 0L)
++            .addValues(tunIface, 20100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                    DEFAULT_NETWORK_NO, 500L, 2L, 200L, 5L, 0L)
+             // VPN package resends data through the tunnel (with exaggerated overhead)
+-            .addValues(tunIface, tunUid, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 240000,
+-                    100L, 120000L, 60L, 0L)
++            .addValues(tunIface, tunUid, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                    DEFAULT_NETWORK_NO, 240000, 100L, 120000L, 60L, 0L)
+             // 1 app already has some traffic on the underlying interface, the other doesn't yet
+-            .addValues(underlyingIface, 10100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 1000L,
+-                    10L, 2000L, 20L, 0L)
++            .addValues(underlyingIface, 10100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                    DEFAULT_NETWORK_NO, 1000L, 10L, 2000L, 20L, 0L)
+             // Traffic through the underlying interface via the vpn app.
+             // This test should redistribute this data correctly.
+             .addValues(underlyingIface, tunUid, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                    75500L, 37L, 130000L, 70L, 0L);
++                    DEFAULT_NETWORK_NO,  75500L, 37L, 130000L, 70L, 0L);
+ 
+         assertTrue(delta.migrateTun(tunUid, tunIface, underlyingIface));
+         assertEquals(9, delta.size());
+ 
+         // tunIface entries should not be changed.
+         assertValues(delta, 0, tunIface, 10100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                50000L, 25L, 100000L, 50L, 0L);
++                DEFAULT_NETWORK_NO, 50000L, 25L, 100000L, 50L, 0L);
+         assertValues(delta, 1, tunIface, 20100, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                500L, 2L, 200L, 5L, 0L);
++                DEFAULT_NETWORK_NO, 500L, 2L, 200L, 5L, 0L);
+         assertValues(delta, 2, tunIface, tunUid, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                240000L, 100L, 120000L, 60L, 0L);
++                DEFAULT_NETWORK_NO, 240000L, 100L, 120000L, 60L, 0L);
+ 
+         // Existing underlying Iface entries are updated
+         assertValues(delta, 3, underlyingIface, 10100, SET_DEFAULT, TAG_NONE, METERED_NO,
+-                ROAMING_NO, 51000L, 35L, 102000L, 70L, 0L);
++                ROAMING_NO, DEFAULT_NETWORK_NO, 51000L, 35L, 102000L, 70L, 0L);
+ 
+         // VPN underlying Iface entries are updated
+         assertValues(delta, 4, underlyingIface, tunUid, SET_DEFAULT, TAG_NONE, METERED_NO,
+-                ROAMING_NO, 25000L, 10L, 29800L, 15L, 0L);
++                ROAMING_NO, DEFAULT_NETWORK_NO, 25000L, 10L, 29800L, 15L, 0L);
+ 
+         // New entries are added for new application's underlying Iface traffic
+         assertContains(delta, underlyingIface, 20100, SET_DEFAULT, TAG_NONE, METERED_NO,
+-                ROAMING_NO, 500L, 2L, 200L, 5L, 0L);
++                ROAMING_NO, DEFAULT_NETWORK_NO, 500L, 2L, 200L, 5L, 0L);
+ 
+         // New entries are added for debug purpose
+         assertContains(delta, underlyingIface, 10100, SET_DBG_VPN_IN, TAG_NONE, METERED_NO,
+-                ROAMING_NO, 50000L, 25L, 100000L, 50L, 0L);
++                ROAMING_NO, DEFAULT_NETWORK_NO, 50000L, 25L, 100000L, 50L, 0L);
+         assertContains(delta, underlyingIface, 20100, SET_DBG_VPN_IN, TAG_NONE, METERED_NO,
+-                ROAMING_NO, 500, 2L, 200L, 5L, 0L);
++                ROAMING_NO, DEFAULT_NETWORK_NO, 500, 2L, 200L, 5L, 0L);
+         assertContains(delta, underlyingIface, tunUid, SET_DBG_VPN_OUT, TAG_NONE, METERED_ALL,
+-                ROAMING_ALL, 50500L, 27L, 100200L, 55, 0);
++                ROAMING_ALL, DEFAULT_NETWORK_ALL, 50500L, 27L, 100200L, 55, 0);
+     }
+ 
+     private static void assertContains(NetworkStats stats,  String iface, int uid, int set,
+-            int tag, int metered, int roaming, long rxBytes, long rxPackets, long txBytes,
+-            long txPackets, long operations) {
+-        int index = stats.findIndex(iface, uid, set, tag, metered, roaming);
++            int tag, int metered, int roaming, int defaultNetwork, long rxBytes, long rxPackets,
++            long txBytes, long txPackets, long operations) {
++        int index = stats.findIndex(iface, uid, set, tag, metered, roaming, defaultNetwork);
+         assertTrue(index != -1);
+-        assertValues(stats, index, iface, uid, set, tag, metered, roaming,
++        assertValues(stats, index, iface, uid, set, tag, metered, roaming, defaultNetwork,
+                 rxBytes, rxPackets, txBytes, txPackets, operations);
+     }
+ 
+     private static void assertValues(NetworkStats stats, int index, String iface, int uid, int set,
+-            int tag, int metered, int roaming, long rxBytes, long rxPackets, long txBytes,
+-            long txPackets, long operations) {
++            int tag, int metered, int roaming, int defaultNetwork, long rxBytes, long rxPackets,
++            long txBytes, long txPackets, long operations) {
+         final NetworkStats.Entry entry = stats.getValues(index, null);
+-        assertValues(entry, iface, uid, set, tag, metered, roaming);
++        assertValues(entry, iface, uid, set, tag, metered, roaming, defaultNetwork);
+         assertValues(entry, rxBytes, rxPackets, txBytes, txPackets, operations);
+     }
+ 
+     private static void assertValues(
+             NetworkStats.Entry entry, String iface, int uid, int set, int tag, int metered,
+-            int roaming) {
++            int roaming, int defaultNetwork) {
+         assertEquals(iface, entry.iface);
+         assertEquals(uid, entry.uid);
+         assertEquals(set, entry.set);
+         assertEquals(tag, entry.tag);
+         assertEquals(metered, entry.metered);
+         assertEquals(roaming, entry.roaming);
++        assertEquals(defaultNetwork, entry.defaultNetwork);
+     }
+ 
+     private static void assertValues(NetworkStats.Entry entry, long rxBytes, long rxPackets,
+diff --git a/tests/net/java/com/android/internal/net/NetworkStatsFactoryTest.java b/tests/net/java/com/android/internal/net/NetworkStatsFactoryTest.java
+index fb2bd79..56b8e60 100644
+--- a/tests/net/java/com/android/internal/net/NetworkStatsFactoryTest.java
++++ b/tests/net/java/com/android/internal/net/NetworkStatsFactoryTest.java
+@@ -16,6 +16,7 @@
+ 
+ package com.android.internal.net;
+ 
++import static android.net.NetworkStats.DEFAULT_NETWORK_NO;
+ import static android.net.NetworkStats.METERED_NO;
+ import static android.net.NetworkStats.ROAMING_NO;
+ import static android.net.NetworkStats.SET_ALL;
+@@ -240,7 +241,8 @@ public class NetworkStatsFactoryTest {
+ 
+     private static void assertStatsEntry(NetworkStats stats, String iface, int uid, int set,
+             int tag, long rxBytes, long txBytes) {
+-        final int i = stats.findIndex(iface, uid, set, tag, METERED_NO, ROAMING_NO);
++        final int i = stats.findIndex(iface, uid, set, tag, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_NO);
+         if (i < 0) {
+             fail(String.format("no NetworkStats for (iface: %s, uid: %d, set: %d, tag: %d)",
+                     iface, uid, set, tag));
+@@ -252,7 +254,8 @@ public class NetworkStatsFactoryTest {
+ 
+     private static void assertStatsEntry(NetworkStats stats, String iface, int uid, int set,
+             int tag, long rxBytes, long rxPackets, long txBytes, long txPackets) {
+-        final int i = stats.findIndex(iface, uid, set, tag, METERED_NO, ROAMING_NO);
++        final int i = stats.findIndex(iface, uid, set, tag, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_NO);
+         if (i < 0) {
+             fail(String.format("no NetworkStats for (iface: %s, uid: %d, set: %d, tag: %d)",
+                     iface, uid, set, tag));
+diff --git a/tests/net/java/com/android/server/net/NetworkStatsObserversTest.java b/tests/net/java/com/android/server/net/NetworkStatsObserversTest.java
+index 2be5dae..b12cfd1 100644
+--- a/tests/net/java/com/android/server/net/NetworkStatsObserversTest.java
++++ b/tests/net/java/com/android/server/net/NetworkStatsObserversTest.java
+@@ -18,6 +18,8 @@ package com.android.server.net;
+ 
+ import static android.net.ConnectivityManager.TYPE_MOBILE;
+ import static android.net.ConnectivityManager.TYPE_WIFI;
++import static android.net.NetworkStats.DEFAULT_NETWORK_NO;
++import static android.net.NetworkStats.DEFAULT_NETWORK_YES;
+ import static android.net.NetworkStats.METERED_NO;
+ import static android.net.NetworkStats.ROAMING_NO;
+ import static android.net.NetworkStats.SET_DEFAULT;
+@@ -344,7 +346,7 @@ public class NetworkStatsObserversTest {
+         NetworkStats xtSnapshot = null;
+         NetworkStats uidSnapshot = new NetworkStats(TEST_START, 2 /* initialSize */)
+                 .addValues(TEST_IFACE, UID_RED, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                        BASE_BYTES, 2L, BASE_BYTES, 2L, 0L);
++                        DEFAULT_NETWORK_YES, BASE_BYTES, 2L, BASE_BYTES, 2L, 0L);
+         mStatsObservers.updateStats(
+                 xtSnapshot, uidSnapshot, mActiveIfaces, mActiveUidIfaces,
+                 VPN_INFO, TEST_START);
+@@ -352,7 +354,8 @@ public class NetworkStatsObserversTest {
+         // Delta
+         uidSnapshot = new NetworkStats(TEST_START + 2 * MINUTE_IN_MILLIS, 2 /* initialSize */)
+                 .addValues(TEST_IFACE, UID_RED, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                        BASE_BYTES + THRESHOLD_BYTES, 2L, BASE_BYTES + THRESHOLD_BYTES, 2L, 0L);
++                        DEFAULT_NETWORK_NO, BASE_BYTES + THRESHOLD_BYTES, 2L,
++                        BASE_BYTES + THRESHOLD_BYTES, 2L, 0L);
+         mStatsObservers.updateStats(
+                 xtSnapshot, uidSnapshot, mActiveIfaces, mActiveUidIfaces,
+                 VPN_INFO, TEST_START);
+@@ -381,7 +384,7 @@ public class NetworkStatsObserversTest {
+         NetworkStats xtSnapshot = null;
+         NetworkStats uidSnapshot = new NetworkStats(TEST_START, 2 /* initialSize */)
+                 .addValues(TEST_IFACE, UID_RED, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                        BASE_BYTES, 2L, BASE_BYTES, 2L, 0L);
++                        DEFAULT_NETWORK_NO, BASE_BYTES, 2L, BASE_BYTES, 2L, 0L);
+         mStatsObservers.updateStats(
+                 xtSnapshot, uidSnapshot, mActiveIfaces, mActiveUidIfaces,
+                 VPN_INFO, TEST_START);
+@@ -389,7 +392,8 @@ public class NetworkStatsObserversTest {
+         // Delta
+         uidSnapshot = new NetworkStats(TEST_START + 2 * MINUTE_IN_MILLIS, 2 /* initialSize */)
+                 .addValues(TEST_IFACE, UID_RED, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                        BASE_BYTES + THRESHOLD_BYTES, 2L, BASE_BYTES + THRESHOLD_BYTES, 2L, 0L);
++                        DEFAULT_NETWORK_NO, BASE_BYTES + THRESHOLD_BYTES, 2L,
++                        BASE_BYTES + THRESHOLD_BYTES, 2L, 0L);
+         mStatsObservers.updateStats(
+                 xtSnapshot, uidSnapshot, mActiveIfaces, mActiveUidIfaces,
+                 VPN_INFO, TEST_START);
+@@ -417,7 +421,7 @@ public class NetworkStatsObserversTest {
+         NetworkStats xtSnapshot = null;
+         NetworkStats uidSnapshot = new NetworkStats(TEST_START, 2 /* initialSize */)
+                 .addValues(TEST_IFACE, UID_RED, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                        BASE_BYTES, 2L, BASE_BYTES, 2L, 0L);
++                        DEFAULT_NETWORK_YES, BASE_BYTES, 2L, BASE_BYTES, 2L, 0L);
+         mStatsObservers.updateStats(
+                 xtSnapshot, uidSnapshot, mActiveIfaces, mActiveUidIfaces,
+                 VPN_INFO, TEST_START);
+@@ -425,7 +429,8 @@ public class NetworkStatsObserversTest {
+         // Delta
+         uidSnapshot = new NetworkStats(TEST_START + 2 * MINUTE_IN_MILLIS, 2 /* initialSize */)
+                 .addValues(TEST_IFACE, UID_RED, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                        BASE_BYTES + THRESHOLD_BYTES, 2L, BASE_BYTES + THRESHOLD_BYTES, 2L, 0L);
++                        DEFAULT_NETWORK_YES, BASE_BYTES + THRESHOLD_BYTES, 2L,
++                        BASE_BYTES + THRESHOLD_BYTES, 2L, 0L);
+         mStatsObservers.updateStats(
+                 xtSnapshot, uidSnapshot, mActiveIfaces, mActiveUidIfaces,
+                 VPN_INFO, TEST_START);
+@@ -454,7 +459,7 @@ public class NetworkStatsObserversTest {
+         NetworkStats xtSnapshot = null;
+         NetworkStats uidSnapshot = new NetworkStats(TEST_START, 2 /* initialSize */)
+                 .addValues(TEST_IFACE, UID_ANOTHER_USER, SET_DEFAULT, TAG_NONE, METERED_NO,
+-                        ROAMING_NO, BASE_BYTES, 2L, BASE_BYTES, 2L, 0L);
++                        ROAMING_NO, DEFAULT_NETWORK_YES, BASE_BYTES, 2L, BASE_BYTES, 2L, 0L);
+         mStatsObservers.updateStats(
+                 xtSnapshot, uidSnapshot, mActiveIfaces, mActiveUidIfaces,
+                 VPN_INFO, TEST_START);
+@@ -462,8 +467,8 @@ public class NetworkStatsObserversTest {
+         // Delta
+         uidSnapshot = new NetworkStats(TEST_START + 2 * MINUTE_IN_MILLIS, 2 /* initialSize */)
+                 .addValues(TEST_IFACE, UID_ANOTHER_USER, SET_DEFAULT, TAG_NONE, METERED_NO,
+-                        ROAMING_NO, BASE_BYTES + THRESHOLD_BYTES, 2L, BASE_BYTES + THRESHOLD_BYTES,
+-                        2L, 0L);
++                        ROAMING_NO, DEFAULT_NETWORK_NO, BASE_BYTES + THRESHOLD_BYTES, 2L,
++                        BASE_BYTES + THRESHOLD_BYTES, 2L, 0L);
+         mStatsObservers.updateStats(
+                 xtSnapshot, uidSnapshot, mActiveIfaces, mActiveUidIfaces,
+                 VPN_INFO, TEST_START);
+diff --git a/tests/net/java/com/android/server/net/NetworkStatsServiceTest.java b/tests/net/java/com/android/server/net/NetworkStatsServiceTest.java
+index 1f2309d..47c3455 100644
+--- a/tests/net/java/com/android/server/net/NetworkStatsServiceTest.java
++++ b/tests/net/java/com/android/server/net/NetworkStatsServiceTest.java
+@@ -21,6 +21,9 @@ import static android.content.Intent.EXTRA_UID;
+ import static android.net.ConnectivityManager.TYPE_MOBILE;
+ import static android.net.ConnectivityManager.TYPE_WIFI;
+ import static android.net.ConnectivityManager.TYPE_WIMAX;
++import static android.net.NetworkStats.DEFAULT_NETWORK_ALL;
++import static android.net.NetworkStats.DEFAULT_NETWORK_NO;
++import static android.net.NetworkStats.DEFAULT_NETWORK_YES;
+ import static android.net.NetworkStats.IFACE_ALL;
+ import static android.net.NetworkStats.METERED_ALL;
+ import static android.net.NetworkStats.METERED_NO;
+@@ -313,10 +316,10 @@ public class NetworkStatsServiceTest {
+         // verify service recorded history
+         assertNetworkTotal(sTemplateWifi, 1024L, 8L, 2048L, 16L, 0);
+         assertUidTotal(sTemplateWifi, UID_RED, 1024L, 8L, 512L, 4L, 10);
+-        assertUidTotal(sTemplateWifi, UID_RED, SET_DEFAULT, METERED_NO, ROAMING_NO, 512L, 4L, 256L,
+-                2L, 4);
+-        assertUidTotal(sTemplateWifi, UID_RED, SET_FOREGROUND, METERED_NO, ROAMING_NO, 512L, 4L,
+-                256L, 2L, 6);
++        assertUidTotal(sTemplateWifi, UID_RED, SET_DEFAULT, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_YES, 512L, 4L, 256L, 2L, 4);
++        assertUidTotal(sTemplateWifi, UID_RED, SET_FOREGROUND, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_YES, 512L, 4L, 256L, 2L, 6);
+         assertUidTotal(sTemplateWifi, UID_BLUE, 128L, 1L, 128L, 1L, 0);
+ 
+ 
+@@ -338,10 +341,10 @@ public class NetworkStatsServiceTest {
+         // after systemReady(), we should have historical stats loaded again
+         assertNetworkTotal(sTemplateWifi, 1024L, 8L, 2048L, 16L, 0);
+         assertUidTotal(sTemplateWifi, UID_RED, 1024L, 8L, 512L, 4L, 10);
+-        assertUidTotal(sTemplateWifi, UID_RED, SET_DEFAULT, METERED_NO, ROAMING_NO, 512L, 4L, 256L,
+-                2L, 4);
+-        assertUidTotal(sTemplateWifi, UID_RED, SET_FOREGROUND, METERED_NO, ROAMING_NO, 512L, 4L,
+-                256L, 2L, 6);
++        assertUidTotal(sTemplateWifi, UID_RED, SET_DEFAULT, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_YES, 512L, 4L, 256L, 2L, 4);
++        assertUidTotal(sTemplateWifi, UID_RED, SET_FOREGROUND, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_YES, 512L, 4L, 256L, 2L, 6);
+         assertUidTotal(sTemplateWifi, UID_BLUE, 128L, 1L, 128L, 1L, 0);
+ 
+     }
+@@ -648,12 +651,12 @@ public class NetworkStatsServiceTest {
+         NetworkStats stats = mSession.getSummaryForAllUid(
+                 sTemplateWifi, Long.MIN_VALUE, Long.MAX_VALUE, true);
+         assertEquals(3, stats.size());
+-        assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 50L,
+-                5L, 50L, 5L, 1);
+-        assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO, 10L,
+-                1L, 10L, 1L, 1);
++        assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_YES, 50L, 5L, 50L, 5L, 1);
++        assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_YES, 10L, 1L, 10L, 1L, 1);
+         assertValues(stats, IFACE_ALL, UID_BLUE, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                2048L, 16L, 1024L, 8L, 0);
++                DEFAULT_NETWORK_YES, 2048L, 16L, 1024L, 8L, 0);
+ 
+         // now verify that recent history only contains one uid
+         final long currentTime = currentTimeMillis();
+@@ -661,7 +664,7 @@ public class NetworkStatsServiceTest {
+                 sTemplateWifi, currentTime - HOUR_IN_MILLIS, currentTime, true);
+         assertEquals(1, stats.size());
+         assertValues(stats, IFACE_ALL, UID_BLUE, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+-                1024L, 8L, 512L, 4L, 0);
++                DEFAULT_NETWORK_YES, 1024L, 8L, 512L, 4L, 0);
+     }
+ 
+     @Test
+@@ -715,14 +718,14 @@ public class NetworkStatsServiceTest {
+         final NetworkStats stats = mSession.getSummaryForAllUid(
+                 sTemplateWifi, Long.MIN_VALUE, Long.MAX_VALUE, true);
+         assertEquals(4, stats.size());
+-        assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 128L,
+-                2L, 128L, 2L, 1);
+-        assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO, 64L,
+-                1L, 64L, 1L, 1);
++        assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_YES, 128L, 2L, 128L, 2L, 1);
++        assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_YES, 64L, 1L, 64L, 1L, 1);
+         assertValues(stats, IFACE_ALL, UID_RED, SET_FOREGROUND, TAG_NONE, METERED_NO, ROAMING_NO,
+-                32L, 2L, 32L, 2L, 1);
+-        assertValues(stats, IFACE_ALL, UID_RED, SET_FOREGROUND, 0xFAAD, METERED_NO, ROAMING_NO, 1L,
+-                1L, 1L, 1L, 1);
++                DEFAULT_NETWORK_YES, 32L, 2L, 32L, 2L, 1);
++        assertValues(stats, IFACE_ALL, UID_RED, SET_FOREGROUND, 0xFAAD, METERED_NO, ROAMING_NO,
++                DEFAULT_NETWORK_YES, 1L, 1L, 1L, 1L, 1);
+     }
+ 
+     @Test
+@@ -743,14 +746,14 @@ public class NetworkStatsServiceTest {
+         expectCurrentTime();
+         expectDefaultSettings();
+         expectNetworkStatsSummary(buildEmptyStats());
+-        // Note that all traffic from NetworkManagementService is tagged as METERED_NO and
+-        // ROAMING_NO, because metered and roaming isn't tracked at that layer. We layer it
+-        // on top by inspecting the iface properties.
++        // Note that all traffic from NetworkManagementService is tagged as METERED_NO, ROAMING_NO
++        // and DEFAULT_NETWORK_YES, because these three properties aren't tracked at that layer.
++        // We layer them on top by inspecting the iface properties.
+         expectNetworkStatsUidDetail(new NetworkStats(getElapsedRealtime(), 1)
+-                .addValues(TEST_IFACE, UID_RED, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO, 128L,
+-                        2L, 128L, 2L, 0L)
+-                .addValues(TEST_IFACE, UID_RED, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO, 64L,
+-                        1L, 64L, 1L, 0L));
++                .addValues(TEST_IFACE, UID_RED, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 128L, 2L, 128L, 2L, 0L)
++                .addValues(TEST_IFACE, UID_RED, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 64L, 1L, 64L, 1L, 0L));
+         mService.incrementOperationCount(UID_RED, 0xF00D, 1);
+ 
+         forcePollAndWaitForIdle();
+@@ -762,9 +765,9 @@ public class NetworkStatsServiceTest {
+                 sTemplateWifi, Long.MIN_VALUE, Long.MAX_VALUE, true);
+         assertEquals(2, stats.size());
+         assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, TAG_NONE, METERED_YES, ROAMING_NO,
+-                128L, 2L, 128L, 2L, 1);
+-        assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, 0xF00D, METERED_YES, ROAMING_NO, 64L,
+-                1L, 64L, 1L, 1);
++                DEFAULT_NETWORK_YES,  128L, 2L, 128L, 2L, 1);
++        assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, 0xF00D, METERED_YES, ROAMING_NO,
++                DEFAULT_NETWORK_YES, 64L, 1L, 64L, 1L, 1);
+     }
+ 
+     @Test
+@@ -790,9 +793,9 @@ public class NetworkStatsServiceTest {
+         // on top by inspecting the iface properties.
+         expectNetworkStatsUidDetail(new NetworkStats(getElapsedRealtime(), 1)
+                 .addValues(TEST_IFACE, UID_RED, SET_DEFAULT, TAG_NONE, METERED_ALL, ROAMING_NO,
+-                        128L, 2L, 128L, 2L, 0L)
+-                .addValues(TEST_IFACE, UID_RED, SET_DEFAULT, 0xF00D, METERED_ALL, ROAMING_NO, 64L,
+-                        1L, 64L, 1L, 0L));
++                        DEFAULT_NETWORK_YES,  128L, 2L, 128L, 2L, 0L)
++                .addValues(TEST_IFACE, UID_RED, SET_DEFAULT, 0xF00D, METERED_ALL, ROAMING_NO,
++                        DEFAULT_NETWORK_YES, 64L, 1L, 64L, 1L, 0L));
+         forcePollAndWaitForIdle();
+ 
+         // verify service recorded history
+@@ -803,9 +806,9 @@ public class NetworkStatsServiceTest {
+                 sTemplateImsi1, Long.MIN_VALUE, Long.MAX_VALUE, true);
+         assertEquals(2, stats.size());
+         assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, TAG_NONE, METERED_ALL, ROAMING_YES,
+-                128L, 2L, 128L, 2L, 0);
+-        assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, 0xF00D, METERED_ALL, ROAMING_YES, 64L,
+-                1L, 64L, 1L, 0);
++                DEFAULT_NETWORK_YES, 128L, 2L, 128L, 2L, 0);
++        assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, 0xF00D, METERED_ALL, ROAMING_YES,
++                DEFAULT_NETWORK_YES, 64L, 1L, 64L, 1L, 0);
+     }
+ 
+     @Test
+@@ -984,18 +987,18 @@ public class NetworkStatsServiceTest {
+         // verify summary API
+         final NetworkStats stats = mSession.getSummaryForNetwork(template, start, end);
+         assertValues(stats, IFACE_ALL, UID_ALL, SET_ALL, TAG_NONE, METERED_ALL, ROAMING_ALL,
+-                rxBytes, rxPackets, txBytes, txPackets, operations);
++                DEFAULT_NETWORK_ALL,  rxBytes, rxPackets, txBytes, txPackets, operations);
+     }
+ 
+     private void assertUidTotal(NetworkTemplate template, int uid, long rxBytes, long rxPackets,
+             long txBytes, long txPackets, int operations) throws Exception {
+-        assertUidTotal(template, uid, SET_ALL, METERED_ALL, ROAMING_ALL, rxBytes, rxPackets,
+-                txBytes, txPackets, operations);
++        assertUidTotal(template, uid, SET_ALL, METERED_ALL, ROAMING_ALL, DEFAULT_NETWORK_ALL,
++                rxBytes, rxPackets, txBytes, txPackets, operations);
+     }
+ 
+     private void assertUidTotal(NetworkTemplate template, int uid, int set, int metered,
+-            int roaming, long rxBytes, long rxPackets, long txBytes, long txPackets, int operations)
+-            throws Exception {
++            int roaming, int defaultNetwork, long rxBytes, long rxPackets, long txBytes,
++            long txPackets, int operations) throws Exception {
+         // verify history API
+         final NetworkStatsHistory history = mSession.getHistoryForUid(
+                 template, uid, set, TAG_NONE, FIELD_ALL);
+@@ -1005,8 +1008,8 @@ public class NetworkStatsServiceTest {
+         // verify summary API
+         final NetworkStats stats = mSession.getSummaryForAllUid(
+                 template, Long.MIN_VALUE, Long.MAX_VALUE, false);
+-        assertValues(stats, IFACE_ALL, uid, set, TAG_NONE, metered, roaming, rxBytes, rxPackets,
+-                txBytes, txPackets, operations);
++        assertValues(stats, IFACE_ALL, uid, set, TAG_NONE, metered, roaming, defaultNetwork,
++                rxBytes, rxPackets, txBytes, txPackets, operations);
+     }
+ 
+     private void expectSystemReady() throws Exception {
+@@ -1104,8 +1107,8 @@ public class NetworkStatsServiceTest {
+     }
+ 
+     private static void assertValues(NetworkStats stats, String iface, int uid, int set,
+-            int tag, int metered, int roaming, long rxBytes, long rxPackets, long txBytes,
+-            long txPackets, int operations) {
++            int tag, int metered, int roaming, int defaultNetwork, long rxBytes, long rxPackets,
++            long txBytes, long txPackets, int operations) {
+         final NetworkStats.Entry entry = new NetworkStats.Entry();
+         final int[] sets;
+         if (set == SET_ALL) {
+@@ -1128,12 +1131,22 @@ public class NetworkStatsServiceTest {
+             meterings = new int[] { metered };
+         }
+ 
++        final int[] defaultNetworks;
++        if (defaultNetwork == DEFAULT_NETWORK_ALL) {
++            defaultNetworks = new int[] { DEFAULT_NETWORK_ALL, DEFAULT_NETWORK_YES,
++                    DEFAULT_NETWORK_NO };
++        } else {
++            defaultNetworks = new int[] { defaultNetwork };
++        }
++
+         for (int s : sets) {
+             for (int r : roamings) {
+                 for (int m : meterings) {
+-                    final int i = stats.findIndex(iface, uid, s, tag, m, r);
+-                    if (i != -1) {
+-                        entry.add(stats.getValues(i, null));
++                    for (int d : defaultNetworks) {
++                        final int i = stats.findIndex(iface, uid, s, tag, m, r, d);
++                        if (i != -1) {
++                            entry.add(stats.getValues(i, null));
++                        }
+                     }
+                 }
+             }
+-- 
+2.7.4
+

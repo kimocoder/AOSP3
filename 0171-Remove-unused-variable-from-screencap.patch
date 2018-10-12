@@ -1,0 +1,30 @@
+From 8b3ed84fc3dafa299c824b524fe570070921b80f Mon Sep 17 00:00:00 2001
+From: Steven Moreland <smoreland@google.com>
+Date: Wed, 30 Aug 2017 17:03:53 -0700
+Subject: [PATCH 0171/1018] Remove unused variable from screencap.
+
+Noticed while working on b/65206688.
+
+Test: links
+Change-Id: Ia4d67022eb5c500372090c0e025e340989c41643
+---
+ cmds/screencap/screencap.cpp | 3 ---
+ 1 file changed, 3 deletions(-)
+
+diff --git a/cmds/screencap/screencap.cpp b/cmds/screencap/screencap.cpp
+index e5c2466..445665e 100644
+--- a/cmds/screencap/screencap.cpp
++++ b/cmds/screencap/screencap.cpp
+@@ -69,9 +69,6 @@ static SkColorType flinger2skia(PixelFormat f)
+ 
+ static status_t notifyMediaScanner(const char* fileName) {
+     String8 cmd("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://");
+-    String8 fileUrl("\"");
+-    fileUrl.append(fileName);
+-    fileUrl.append("\"");
+     cmd.append(fileName);
+     cmd.append(" > /dev/null");
+     int result = system(cmd.string());
+-- 
+2.7.4
+

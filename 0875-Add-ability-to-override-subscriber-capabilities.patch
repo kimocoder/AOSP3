@@ -1,0 +1,167 @@
+From 75d3189444ac05f6fcb5570932aa8585f008e59c Mon Sep 17 00:00:00 2001
+From: Jeff Sharkey <jsharkey@android.com>
+Date: Thu, 18 Jan 2018 22:01:59 +0900
+Subject: [PATCH 0875/1018] Add ability to override subscriber capabilities.
+
+In a future set of CLs, NPMS will offer to override a handful of
+capabilities on a per-subId basis.  Define a no-op version of the
+interface to make it easier to add new methods in the future.
+
+Test: bit FrameworksNetTests:android.net.,com.android.server.net.
+Test: bit FrameworksTelephonyTests:com.android.internal.telephony.dataconnection.DataConnectionTest
+Bug: 64133169
+Change-Id: I03dfd98463861f0338c4174e8d8a88c300ea5b55
+---
+ core/java/android/net/INetworkPolicyListener.aidl        |  3 +--
+ core/java/android/net/NetworkPolicyManager.java          | 12 ++++++++++++
+ .../statusbar/policy/DataSaverControllerImpl.java        | 16 ++--------------
+ .../java/com/android/server/ConnectivityService.java     |  9 ++-------
+ .../server/job/controllers/ConnectivityController.java   |  7 +------
+ 5 files changed, 18 insertions(+), 29 deletions(-)
+
+diff --git a/core/java/android/net/INetworkPolicyListener.aidl b/core/java/android/net/INetworkPolicyListener.aidl
+index 005dd6e..10667ae 100644
+--- a/core/java/android/net/INetworkPolicyListener.aidl
++++ b/core/java/android/net/INetworkPolicyListener.aidl
+@@ -18,10 +18,9 @@ package android.net;
+ 
+ /** {@hide} */
+ oneway interface INetworkPolicyListener {
+-
+     void onUidRulesChanged(int uid, int uidRules);
+     void onMeteredIfacesChanged(in String[] meteredIfaces);
+     void onRestrictBackgroundChanged(boolean restrictBackground);
+     void onUidPoliciesChanged(int uid, int uidPolicies);
+-
++    void onSubscriptionOverride(int subId, int overrideMask, int overrideValue);
+ }
+diff --git a/core/java/android/net/NetworkPolicyManager.java b/core/java/android/net/NetworkPolicyManager.java
+index 81c49a3..763338f 100644
+--- a/core/java/android/net/NetworkPolicyManager.java
++++ b/core/java/android/net/NetworkPolicyManager.java
+@@ -114,6 +114,9 @@ public class NetworkPolicyManager {
+      */
+     public static final String EXTRA_NETWORK_TEMPLATE = "android.net.NETWORK_TEMPLATE";
+ 
++    public static final int OVERRIDE_UNMETERED = 1 << 0;
++    public static final int OVERRIDE_CONGESTED = 1 << 1;
++
+     private final Context mContext;
+     private INetworkPolicyManager mService;
+ 
+@@ -348,4 +351,13 @@ public class NetworkPolicyManager {
+     public static String resolveNetworkId(String ssid) {
+         return WifiInfo.removeDoubleQuotes(ssid);
+     }
++
++    /** {@hide} */
++    public static class Listener extends INetworkPolicyListener.Stub {
++        @Override public void onUidRulesChanged(int uid, int uidRules) { }
++        @Override public void onMeteredIfacesChanged(String[] meteredIfaces) { }
++        @Override public void onRestrictBackgroundChanged(boolean restrictBackground) { }
++        @Override public void onUidPoliciesChanged(int uid, int uidPolicies) { }
++        @Override public void onSubscriptionOverride(int subId, int overrideMask, int overrideValue) { }
++    }
+ }
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/policy/DataSaverControllerImpl.java b/packages/SystemUI/src/com/android/systemui/statusbar/policy/DataSaverControllerImpl.java
+index 2951943..2ede327 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/policy/DataSaverControllerImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/policy/DataSaverControllerImpl.java
+@@ -74,17 +74,9 @@ public class DataSaverControllerImpl implements DataSaverController {
+         }
+     }
+ 
+-    private final INetworkPolicyListener mPolicyListener = new INetworkPolicyListener.Stub() {
++    private final INetworkPolicyListener mPolicyListener = new NetworkPolicyManager.Listener() {
+         @Override
+-        public void onUidRulesChanged(int uid, int uidRules) throws RemoteException {
+-        }
+-
+-        @Override
+-        public void onMeteredIfacesChanged(String[] strings) throws RemoteException {
+-        }
+-
+-        @Override
+-        public void onRestrictBackgroundChanged(final boolean isDataSaving) throws RemoteException {
++        public void onRestrictBackgroundChanged(final boolean isDataSaving) {
+             mHandler.post(new Runnable() {
+                 @Override
+                 public void run() {
+@@ -92,10 +84,6 @@ public class DataSaverControllerImpl implements DataSaverController {
+                 }
+             });
+         }
+-
+-        @Override
+-        public void onUidPoliciesChanged(int uid, int uidPolicies) throws RemoteException {
+-        }
+     };
+ 
+ }
+diff --git a/services/core/java/com/android/server/ConnectivityService.java b/services/core/java/com/android/server/ConnectivityService.java
+index 56d7e7b..10f8293 100644
+--- a/services/core/java/com/android/server/ConnectivityService.java
++++ b/services/core/java/com/android/server/ConnectivityService.java
+@@ -63,6 +63,7 @@ import android.net.NetworkConfig;
+ import android.net.NetworkInfo;
+ import android.net.NetworkInfo.DetailedState;
+ import android.net.NetworkMisc;
++import android.net.NetworkPolicyManager;
+ import android.net.NetworkQuotaInfo;
+ import android.net.NetworkRequest;
+ import android.net.NetworkSpecifier;
+@@ -1478,15 +1479,12 @@ public class ConnectivityService extends IConnectivityManager.Stub
+         return true;
+     }
+ 
+-    private final INetworkPolicyListener mPolicyListener = new INetworkPolicyListener.Stub() {
++    private final INetworkPolicyListener mPolicyListener = new NetworkPolicyManager.Listener() {
+         @Override
+         public void onUidRulesChanged(int uid, int uidRules) {
+             // TODO: notify UID when it has requested targeted updates
+         }
+         @Override
+-        public void onMeteredIfacesChanged(String[] meteredIfaces) {
+-        }
+-        @Override
+         public void onRestrictBackgroundChanged(boolean restrictBackground) {
+             // TODO: relocate this specific callback in Tethering.
+             if (restrictBackground) {
+@@ -1494,9 +1492,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
+                 mTethering.untetherAll();
+             }
+         }
+-        @Override
+-        public void onUidPoliciesChanged(int uid, int uidPolicies) {
+-        }
+     };
+ 
+     /**
+diff --git a/services/core/java/com/android/server/job/controllers/ConnectivityController.java b/services/core/java/com/android/server/job/controllers/ConnectivityController.java
+index 78367fe..1644956 100644
+--- a/services/core/java/com/android/server/job/controllers/ConnectivityController.java
++++ b/services/core/java/com/android/server/job/controllers/ConnectivityController.java
+@@ -201,7 +201,7 @@ public final class ConnectivityController extends StateController implements
+         }
+     };
+ 
+-    private final INetworkPolicyListener mNetPolicyListener = new INetworkPolicyListener.Stub() {
++    private final INetworkPolicyListener mNetPolicyListener = new NetworkPolicyManager.Listener() {
+         @Override
+         public void onUidRulesChanged(int uid, int uidRules) {
+             if (DEBUG) {
+@@ -211,11 +211,6 @@ public final class ConnectivityController extends StateController implements
+         }
+ 
+         @Override
+-        public void onMeteredIfacesChanged(String[] meteredIfaces) {
+-            // We track this via our NetworkCallback
+-        }
+-
+-        @Override
+         public void onRestrictBackgroundChanged(boolean restrictBackground) {
+             if (DEBUG) {
+                 Slog.v(TAG, "Background restriction change to " + restrictBackground);
+-- 
+2.7.4
+

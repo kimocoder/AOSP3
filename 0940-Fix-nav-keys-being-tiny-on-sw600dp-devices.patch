@@ -1,0 +1,59 @@
+From 0e7d94fb2741bee988856c1b8c5207bef351e418 Mon Sep 17 00:00:00 2001
+From: Jason Monk <jmonk@google.com>
+Date: Wed, 24 Jan 2018 19:19:20 -0500
+Subject: [PATCH 0940/1018] Fix nav keys being tiny on sw600dp devices
+
+Test: visual
+Change-Id: I4e7ce2e7d102c980a0953a3f8f8422933a4b1923
+Fixes: 68268902
+---
+ packages/SystemUI/res/layout/back.xml           | 4 ++--
+ packages/SystemUI/res/layout/recent_apps.xml    | 4 ++--
+ packages/SystemUI/res/values-sw600dp/dimens.xml | 3 +++
+ 3 files changed, 7 insertions(+), 4 deletions(-)
+
+diff --git a/packages/SystemUI/res/layout/back.xml b/packages/SystemUI/res/layout/back.xml
+index 43bec91..6843db9 100644
+--- a/packages/SystemUI/res/layout/back.xml
++++ b/packages/SystemUI/res/layout/back.xml
+@@ -24,8 +24,8 @@
+     systemui:keyCode="4"
+     android:scaleType="fitCenter"
+     android:contentDescription="@string/accessibility_back"
+-    android:paddingTop="15dp"
+-    android:paddingBottom="15dp"
++    android:paddingTop="@dimen/home_padding"
++    android:paddingBottom="@dimen/home_padding"
+     android:paddingStart="@dimen/navigation_key_padding"
+     android:paddingEnd="@dimen/navigation_key_padding"
+     />
+diff --git a/packages/SystemUI/res/layout/recent_apps.xml b/packages/SystemUI/res/layout/recent_apps.xml
+index c84d280..6b08cea 100644
+--- a/packages/SystemUI/res/layout/recent_apps.xml
++++ b/packages/SystemUI/res/layout/recent_apps.xml
+@@ -23,8 +23,8 @@
+     android:layout_weight="0"
+     android:scaleType="fitCenter"
+     android:contentDescription="@string/accessibility_recent"
+-    android:paddingTop="15dp"
+-    android:paddingBottom="15dp"
++    android:paddingTop="@dimen/home_padding"
++    android:paddingBottom="@dimen/home_padding"
+     android:paddingStart="@dimen/navigation_key_padding"
+     android:paddingEnd="@dimen/navigation_key_padding"
+     />
+diff --git a/packages/SystemUI/res/values-sw600dp/dimens.xml b/packages/SystemUI/res/values-sw600dp/dimens.xml
+index c8ffe8f..a16ea70 100644
+--- a/packages/SystemUI/res/values-sw600dp/dimens.xml
++++ b/packages/SystemUI/res/values-sw600dp/dimens.xml
+@@ -98,4 +98,7 @@
+ 
+     <!-- The offsets the tasks animate from when recents is launched while docking -->
+     <dimen name="recents_task_stack_animation_launched_while_docking_offset">192dp</dimen>
++
++    <!-- Home button padding for sizing -->
++    <dimen name="home_padding">0dp</dimen>
+ </resources>
+-- 
+2.7.4
+

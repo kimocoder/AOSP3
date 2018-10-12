@@ -1,0 +1,47 @@
+From 28e5c86b6103a6877634945a538d3125b87eddfe Mon Sep 17 00:00:00 2001
+From: Beverly <beverlyt@google.com>
+Date: Thu, 1 Feb 2018 13:24:23 -0500
+Subject: [PATCH 1017/1018] DO NOT MERGE volume shows when status bar is null
+
+Bug: 72627648
+Test: VolumeDialogControllerImplTest
+Change-Id: Ia766d19190d623aecad8d78ba7cbcd9dfbe01218
+---
+ .../android/systemui/volume/VolumeDialogControllerImpl.java | 13 ++++++++-----
+ 1 file changed, 8 insertions(+), 5 deletions(-)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/volume/VolumeDialogControllerImpl.java b/packages/SystemUI/src/com/android/systemui/volume/VolumeDialogControllerImpl.java
+index b08b26d..e467903 100644
+--- a/packages/SystemUI/src/com/android/systemui/volume/VolumeDialogControllerImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/volume/VolumeDialogControllerImpl.java
+@@ -49,7 +49,6 @@ import com.android.internal.annotations.GuardedBy;
+ import com.android.systemui.Dumpable;
+ import com.android.systemui.R;
+ import com.android.systemui.SysUiServiceProvider;
+-import com.android.systemui.keyguard.ScreenLifecycle;
+ import com.android.systemui.keyguard.WakefulnessLifecycle;
+ import com.android.systemui.plugins.VolumeDialogController;
+ import com.android.systemui.qs.tiles.DndTile;
+@@ -340,11 +339,15 @@ public class VolumeDialogControllerImpl implements VolumeDialogController, Dumpa
+ 
+     private boolean shouldShowUI(int flags) {
+         updateStatusBar();
+-        return mStatusBar != null
+-                && mStatusBar.getWakefulnessState() != WakefulnessLifecycle.WAKEFULNESS_ASLEEP
+-                && mStatusBar.getWakefulnessState() != WakefulnessLifecycle.WAKEFULNESS_GOING_TO_SLEEP
++        // if status bar isn't null, check if phone is in AOD, else check flags
++        // since we could be using a different status bar
++        return mStatusBar != null ?
++                mStatusBar.getWakefulnessState() != WakefulnessLifecycle.WAKEFULNESS_ASLEEP
++                && mStatusBar.getWakefulnessState() !=
++                        WakefulnessLifecycle.WAKEFULNESS_GOING_TO_SLEEP
+                 && mStatusBar.isDeviceInteractive()
+-                && (flags & AudioManager.FLAG_SHOW_UI) != 0;
++                && (flags & AudioManager.FLAG_SHOW_UI) != 0
++                : (flags & AudioManager.FLAG_SHOW_UI) != 0;
+     }
+ 
+     boolean onVolumeChangedW(int stream, int flags) {
+-- 
+2.7.4
+

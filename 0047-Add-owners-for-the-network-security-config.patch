@@ -1,0 +1,36 @@
+From 1ec48fc770165a7404f86cfde76c115ad8edefd9 Mon Sep 17 00:00:00 2001
+From: Chad Brubaker <cbrubaker@google.com>
+Date: Tue, 1 Aug 2017 13:03:06 -0700
+Subject: [PATCH 0047/1018] Add owners for the network security config
+
+Test: build/make/tools/checkowners.py -c -v OWNERS
+Change-Id: I9bb8f5ceaae4a1af8c93f5416a6a5cea42915c62
+---
+ core/java/android/security/OWNERS            | 4 ++++
+ core/java/android/security/net/config/OWNERS | 3 +++
+ 2 files changed, 7 insertions(+)
+ create mode 100644 core/java/android/security/OWNERS
+ create mode 100644 core/java/android/security/net/config/OWNERS
+
+diff --git a/core/java/android/security/OWNERS b/core/java/android/security/OWNERS
+new file mode 100644
+index 0000000..7120376
+--- /dev/null
++++ b/core/java/android/security/OWNERS
+@@ -0,0 +1,4 @@
++per-file NetworkSecurityPolicy.java = cbrubaker@google.com
++per-file NetworkSecurityPolicy.java = klyubin@google.com
++per-file FrameworkNetworkSecurityPolicy.java = cbrubaker@google.com
++per-file FrameworkNetworkSecurityPolicy.java = klyubin@google.com
+diff --git a/core/java/android/security/net/config/OWNERS b/core/java/android/security/net/config/OWNERS
+new file mode 100644
+index 0000000..5350373
+--- /dev/null
++++ b/core/java/android/security/net/config/OWNERS
+@@ -0,0 +1,3 @@
++set noparent
++cbrubaker@google.com
++klyubin@google.com
+-- 
+2.7.4
+

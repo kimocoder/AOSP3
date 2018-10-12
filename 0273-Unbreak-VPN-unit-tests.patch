@@ -1,0 +1,52 @@
+From c17f50f83d3e35f338095df6065426f2f304a1dc Mon Sep 17 00:00:00 2001
+From: Charles He <qiurui@google.com>
+Date: Wed, 16 Aug 2017 13:14:13 +0100
+Subject: [PATCH 0273/1018] Unbreak VPN unit tests.
+
+VpnTest was broken earlier due to a change to always-on VPN
+notifications. This CL adds the corresponding mocks to the unit test to
+fix it.
+
+Bug: 36650087
+Bug: 65439160
+Test: runtest frameworks-net
+Change-Id: Icff57c7e927c135d75a7d70ff347a579c5d45134
+Merged-In: Icff57c7e927c135d75a7d70ff347a579c5d45134
+(cherry picked from commit 3da6a1fc82b7e0c7adc88b92e50cceec8173672e)
+---
+ tests/net/java/com/android/server/connectivity/VpnTest.java | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/tests/net/java/com/android/server/connectivity/VpnTest.java b/tests/net/java/com/android/server/connectivity/VpnTest.java
+index 506d9e5..dedbb3d 100644
+--- a/tests/net/java/com/android/server/connectivity/VpnTest.java
++++ b/tests/net/java/com/android/server/connectivity/VpnTest.java
+@@ -31,6 +31,7 @@ import android.content.Intent;
+ import android.content.pm.ApplicationInfo;
+ import android.content.pm.PackageManager;
+ import android.content.pm.UserInfo;
++import android.content.res.Resources;
+ import android.net.NetworkInfo.DetailedState;
+ import android.net.UidRange;
+ import android.os.Build;
+@@ -43,6 +44,7 @@ import android.test.suitebuilder.annotation.SmallTest;
+ import android.util.ArrayMap;
+ import android.util.ArraySet;
+ 
++import com.android.internal.R;
+ import com.android.internal.net.VpnConfig;
+ 
+ import java.util.ArrayList;
+@@ -113,6 +115,9 @@ public class VpnTest extends AndroidTestCase {
+         when(mContext.getSystemService(eq(Context.APP_OPS_SERVICE))).thenReturn(mAppOps);
+         when(mContext.getSystemService(eq(Context.NOTIFICATION_SERVICE)))
+                 .thenReturn(mNotificationManager);
++        when(mContext.getString(R.string.config_customVpnAlwaysOnDisconnectedDialogComponent))
++                .thenReturn(Resources.getSystem().getString(
++                        R.string.config_customVpnAlwaysOnDisconnectedDialogComponent));
+ 
+         // Used by {@link Notification.Builder}
+         ApplicationInfo applicationInfo = new ApplicationInfo();
+-- 
+2.7.4
+

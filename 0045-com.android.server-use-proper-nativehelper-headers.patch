@@ -1,0 +1,114 @@
+From c95dca8ce1bc58a015a938afcfc3e595d1bca16b Mon Sep 17 00:00:00 2001
+From: Steven Moreland <smoreland@google.com>
+Date: Tue, 1 Aug 2017 10:18:40 -0700
+Subject: [PATCH 0045/1018] com.android.server: use proper nativehelper headers
+
+libnativehelper exports headers under nativehelper. These were
+available before incorrectly as global headers in order to give
+access to jni.h.
+
+Test: com.android.server finds headers
+Bug: 63762847
+Change-Id: Icb3018f520004f65e8dd565d6e1d563551548eba
+---
+ cmds/hid/jni/com_android_commands_hid_Device.cpp                      | 4 ++--
+ services/core/jni/com_android_server_ConsumerIrService.cpp            | 4 ++--
+ services/core/jni/com_android_server_GraphicsStatsService.cpp         | 4 ++--
+ services/core/jni/com_android_server_location_ContextHubService.cpp   | 2 +-
+ .../core/jni/com_android_server_location_GnssLocationProvider.cpp     | 2 +-
+ services/core/jni/com_android_server_power_PowerManagerService.cpp    | 2 +-
+ 6 files changed, 9 insertions(+), 9 deletions(-)
+
+diff --git a/cmds/hid/jni/com_android_commands_hid_Device.cpp b/cmds/hid/jni/com_android_commands_hid_Device.cpp
+index 1ea33ce..f9458a7 100644
+--- a/cmds/hid/jni/com_android_commands_hid_Device.cpp
++++ b/cmds/hid/jni/com_android_commands_hid_Device.cpp
+@@ -31,8 +31,8 @@
+ #include <android_os_MessageQueue.h>
+ #include <core_jni_helpers.h>
+ #include <jni.h>
+-#include <JNIHelp.h>
+-#include <ScopedPrimitiveArray.h>
++#include <nativehelper/JNIHelp.h>
++#include <nativehelper/ScopedPrimitiveArray.h>
+ #include <ScopedUtfChars.h>
+ #include <utils/Log.h>
+ #include <utils/Looper.h>
+diff --git a/services/core/jni/com_android_server_ConsumerIrService.cpp b/services/core/jni/com_android_server_ConsumerIrService.cpp
+index e9c944d..2ca348b 100644
+--- a/services/core/jni/com_android_server_ConsumerIrService.cpp
++++ b/services/core/jni/com_android_server_ConsumerIrService.cpp
+@@ -17,14 +17,14 @@
+ #define LOG_TAG "ConsumerIrService"
+ 
+ #include "jni.h"
+-#include "JNIHelp.h"
++#include <nativehelper/JNIHelp.h>
+ #include "android_runtime/AndroidRuntime.h"
+ 
+ #include <stdlib.h>
+ #include <utils/misc.h>
+ #include <utils/Log.h>
+ #include <android/hardware/ir/1.0/IConsumerIr.h>
+-#include <ScopedPrimitiveArray.h>
++#include <nativehelper/ScopedPrimitiveArray.h>
+ 
+ using ::android::hardware::ir::V1_0::IConsumerIr;
+ using ::android::hardware::ir::V1_0::ConsumerIrFreqRange;
+diff --git a/services/core/jni/com_android_server_GraphicsStatsService.cpp b/services/core/jni/com_android_server_GraphicsStatsService.cpp
+index 5d5728d..7d779a6 100644
+--- a/services/core/jni/com_android_server_GraphicsStatsService.cpp
++++ b/services/core/jni/com_android_server_GraphicsStatsService.cpp
+@@ -19,8 +19,8 @@
+ #include <jni.h>
+ #include <log/log.h>
+ #include <nativehelper/JNIHelp.h>
+-#include <ScopedPrimitiveArray.h>
+-#include <ScopedUtfChars.h>
++#include <nativehelper/ScopedPrimitiveArray.h>
++#include <nativehelper/ScopedUtfChars.h>
+ #include <JankTracker.h>
+ #include <service/GraphicsStatsService.h>
+ 
+diff --git a/services/core/jni/com_android_server_location_ContextHubService.cpp b/services/core/jni/com_android_server_location_ContextHubService.cpp
+index 20466eb..09ccf6b 100644
+--- a/services/core/jni/com_android_server_location_ContextHubService.cpp
++++ b/services/core/jni/com_android_server_location_ContextHubService.cpp
+@@ -38,7 +38,7 @@
+ #include <cutils/log.h>
+ 
+ #include "core_jni_helpers.h"
+-#include "JNIHelp.h"
++#include <nativehelper/JNIHelp.h>
+ 
+ using android::hardware::contexthub::V1_0::AsyncEventType;
+ using android::hardware::contexthub::V1_0::ContextHub;
+diff --git a/services/core/jni/com_android_server_location_GnssLocationProvider.cpp b/services/core/jni/com_android_server_location_GnssLocationProvider.cpp
+index edd7d53..2b1225c 100644
+--- a/services/core/jni/com_android_server_location_GnssLocationProvider.cpp
++++ b/services/core/jni/com_android_server_location_GnssLocationProvider.cpp
+@@ -20,7 +20,7 @@
+ 
+ #include <android/hardware/gnss/1.0/IGnss.h>
+ 
+-#include "JNIHelp.h"
++#include <nativehelper/JNIHelp.h>
+ #include "jni.h"
+ #include "hardware_legacy/power.h"
+ #include "utils/Log.h"
+diff --git a/services/core/jni/com_android_server_power_PowerManagerService.cpp b/services/core/jni/com_android_server_power_PowerManagerService.cpp
+index 29924dd..935ced9 100644
+--- a/services/core/jni/com_android_server_power_PowerManagerService.cpp
++++ b/services/core/jni/com_android_server_power_PowerManagerService.cpp
+@@ -22,7 +22,7 @@
+ #include "JNIHelp.h"
+ #include "jni.h"
+ 
+-#include <ScopedUtfChars.h>
++#include <nativehelper/ScopedUtfChars.h>
+ 
+ #include <limits.h>
+ 
+-- 
+2.7.4
+

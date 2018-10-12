@@ -1,0 +1,124 @@
+From fcbda454986bc35a4cd19962e97b0901bee8068d Mon Sep 17 00:00:00 2001
+From: Jack Yu <jackyu@google.com>
+Date: Thu, 1 Feb 2018 14:50:53 -0800
+Subject: [PATCH 1012/1018] Added data service configuration support
+
+Added the resource overlay and carrier config support for
+data service binding package configuration.
+
+Test: Telephony sanity tests
+Bug: 64132030
+Change-Id: I3d64e6c0a5f86b6a4953eb611ee6828153a8b12d
+---
+ core/res/res/values/config.xml                           |  8 ++++++++
+ core/res/res/values/symbols.xml                          |  2 ++
+ .../java/android/telephony/CarrierConfigManager.java     | 16 ++++++++++++++++
+ telephony/java/android/telephony/data/DataService.java   |  6 +++++-
+ .../com/android/internal/telephony/DctConstants.java     |  1 +
+ 5 files changed, 32 insertions(+), 1 deletion(-)
+
+diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
+index 5cc727d..7642756 100644
+--- a/core/res/res/values/config.xml
++++ b/core/res/res/values/config.xml
+@@ -2468,6 +2468,14 @@
+     <!-- Flag specifying whether or not IMS will use the dynamic ImsResolver -->
+     <bool name="config_dynamic_bind_ims">false</bool>
+ 
++    <!-- Cellular data service package name to bind to by default. If none is specified in an overlay, an
++         empty string is passed in -->
++    <string name="config_wwan_data_service_package" translatable="false">com.android.phone</string>
++
++    <!-- IWLAN data service package name to bind to by default. If none is specified in an overlay, an
++         empty string is passed in -->
++    <string name="config_wlan_data_service_package" translatable="false"></string>
++
+     <bool name="config_networkSamplingWakesDevice">true</bool>
+ 
+     <!-- Home (non-roaming) values for CDMA roaming indicator.
+diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
+index fb755a1..d8df46e 100644
+--- a/core/res/res/values/symbols.xml
++++ b/core/res/res/values/symbols.xml
+@@ -264,6 +264,8 @@
+   <java-symbol type="bool" name="config_mms_content_disposition_support" />
+   <java-symbol type="string" name="config_ims_package" />
+   <java-symbol type="bool" name="config_dynamic_bind_ims" />
++  <java-symbol type="string" name="config_wwan_data_service_package" />
++  <java-symbol type="string" name="config_wlan_data_service_package" />
+   <java-symbol type="bool" name="config_networkSamplingWakesDevice" />
+   <java-symbol type="bool" name="config_showMenuShortcutsWhenKeyboardPresent" />
+   <java-symbol type="bool" name="config_sip_wifi_only" />
+diff --git a/telephony/java/android/telephony/CarrierConfigManager.java b/telephony/java/android/telephony/CarrierConfigManager.java
+index 94ed218..95b6d3f 100644
+--- a/telephony/java/android/telephony/CarrierConfigManager.java
++++ b/telephony/java/android/telephony/CarrierConfigManager.java
+@@ -491,6 +491,20 @@ public class CarrierConfigManager {
+     public static final String KEY_CARRIER_VOLTE_OVERRIDE_WFC_PROVISIONING_BOOL
+             = "carrier_volte_override_wfc_provisioning_bool";
+ 
++    /**
++     * Override the device's configuration for the cellular data service to use for this SIM card.
++     * @hide
++     */
++    public static final String KEY_CARRIER_DATA_SERVICE_WWAN_PACKAGE_OVERRIDE_STRING
++            = "carrier_data_service_wwan_package_override_string";
++
++    /**
++     * Override the device's configuration for the IWLAN data service to use for this SIM card.
++     * @hide
++     */
++    public static final String KEY_CARRIER_DATA_SERVICE_WLAN_PACKAGE_OVERRIDE_STRING
++            = "carrier_data_service_wlan_package_override_string";
++
+     /** Flag specifying whether VoLTE TTY is supported. */
+     public static final String KEY_CARRIER_VOLTE_TTY_SUPPORTED_BOOL
+             = "carrier_volte_tty_supported_bool";
+@@ -1797,6 +1811,8 @@ public class CarrierConfigManager {
+         sDefaults.putBoolean(KEY_CARRIER_IMS_GBA_REQUIRED_BOOL, false);
+         sDefaults.putBoolean(KEY_CARRIER_INSTANT_LETTERING_AVAILABLE_BOOL, false);
+         sDefaults.putBoolean(KEY_CARRIER_USE_IMS_FIRST_FOR_EMERGENCY_BOOL, true);
++        sDefaults.putString(KEY_CARRIER_DATA_SERVICE_WWAN_PACKAGE_OVERRIDE_STRING, "");
++        sDefaults.putString(KEY_CARRIER_DATA_SERVICE_WLAN_PACKAGE_OVERRIDE_STRING, "");
+         sDefaults.putString(KEY_CARRIER_INSTANT_LETTERING_INVALID_CHARS_STRING, "");
+         sDefaults.putString(KEY_CARRIER_INSTANT_LETTERING_ESCAPED_CHARS_STRING, "");
+         sDefaults.putString(KEY_CARRIER_INSTANT_LETTERING_ENCODING_STRING, "");
+diff --git a/telephony/java/android/telephony/data/DataService.java b/telephony/java/android/telephony/data/DataService.java
+index 63e8c3b..e8c1cb1 100644
+--- a/telephony/java/android/telephony/data/DataService.java
++++ b/telephony/java/android/telephony/data/DataService.java
+@@ -34,6 +34,8 @@ import android.telephony.AccessNetworkConstants;
+ import android.telephony.Rlog;
+ import android.util.SparseArray;
+ 
++import com.android.internal.annotations.VisibleForTesting;
++
+ import java.lang.annotation.Retention;
+ import java.lang.annotation.RetentionPolicy;
+ import java.util.ArrayList;
+@@ -105,7 +107,9 @@ public abstract class DataService extends Service {
+ 
+     private final SparseArray<DataServiceProvider> mServiceMap = new SparseArray<>();
+ 
+-    private final IBinder mBinder = new IDataServiceWrapper();
++    /** @hide */
++    @VisibleForTesting
++    public final IDataServiceWrapper mBinder = new IDataServiceWrapper();
+ 
+     /**
+      * The abstract class of the actual data service implementation. The data service provider
+diff --git a/telephony/java/com/android/internal/telephony/DctConstants.java b/telephony/java/com/android/internal/telephony/DctConstants.java
+index 91032f3..d999c13 100644
+--- a/telephony/java/com/android/internal/telephony/DctConstants.java
++++ b/telephony/java/com/android/internal/telephony/DctConstants.java
+@@ -108,6 +108,7 @@ public class DctConstants {
+     public static final int EVENT_SET_CARRIER_DATA_ENABLED = BASE + 46;
+     public static final int EVENT_DATA_RECONNECT = BASE + 47;
+     public static final int EVENT_ROAMING_SETTING_CHANGE = BASE + 48;
++    public static final int EVENT_DATA_SERVICE_BINDING_CHANGED = BASE + 49;
+ 
+     /***** Constants *****/
+ 
+-- 
+2.7.4
+

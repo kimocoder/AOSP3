@@ -1,0 +1,88 @@
+From 35496c27b81bdb7b47c9a7086c53c0c8a9479cd1 Mon Sep 17 00:00:00 2001
+From: Hall Liu <hallliu@google.com>
+Date: Fri, 13 Oct 2017 16:51:21 -0700
+Subject: [PATCH 0373/1018] Add null checks to EMBMS AIDL impls
+
+Add null checks for things that the user passes in so that they don't
+inadvertently cause NPEs for the middleware later on.
+
+Change-Id: I09392a2ac9adec494fcbeeba889ce7fca6708323
+Fixes: 67785040
+Test: manual
+---
+ .../telephony/mbms/vendor/MbmsDownloadServiceBase.java | 18 ++++++++++++++++++
+ .../mbms/vendor/MbmsStreamingServiceBase.java          |  8 ++++++++
+ 2 files changed, 26 insertions(+)
+
+diff --git a/telephony/java/android/telephony/mbms/vendor/MbmsDownloadServiceBase.java b/telephony/java/android/telephony/mbms/vendor/MbmsDownloadServiceBase.java
+index 2f85a1d..c3b2c48 100644
+--- a/telephony/java/android/telephony/mbms/vendor/MbmsDownloadServiceBase.java
++++ b/telephony/java/android/telephony/mbms/vendor/MbmsDownloadServiceBase.java
+@@ -113,6 +113,10 @@ public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
+     @Override
+     public final int initialize(final int subscriptionId,
+             final IMbmsDownloadSessionCallback callback) throws RemoteException {
++        if (callback == null) {
++            throw new NullPointerException("Callback must not be null");
++        }
++
+         final int uid = Binder.getCallingUid();
+         callback.asBinder().linkToDeath(new DeathRecipient() {
+             @Override
+@@ -240,6 +244,13 @@ public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
+     public final int registerStateCallback(final DownloadRequest downloadRequest,
+             final IDownloadStateCallback callback, int flags) throws RemoteException {
+         final int uid = Binder.getCallingUid();
++        if (downloadRequest == null) {
++            throw new NullPointerException("Download request must not be null");
++        }
++        if (callback == null) {
++            throw new NullPointerException("Callback must not be null");
++        }
++
+         DeathRecipient deathRecipient = new DeathRecipient() {
+             @Override
+             public void binderDied() {
+@@ -292,6 +303,13 @@ public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
+     public final int unregisterStateCallback(
+             final DownloadRequest downloadRequest, final IDownloadStateCallback callback)
+             throws RemoteException {
++        if (downloadRequest == null) {
++            throw new NullPointerException("Download request must not be null");
++        }
++        if (callback == null) {
++            throw new NullPointerException("Callback must not be null");
++        }
++
+         DeathRecipient deathRecipient =
+                 mDownloadCallbackDeathRecipients.remove(callback.asBinder());
+         if (deathRecipient == null) {
+diff --git a/telephony/java/android/telephony/mbms/vendor/MbmsStreamingServiceBase.java b/telephony/java/android/telephony/mbms/vendor/MbmsStreamingServiceBase.java
+index f8f370a..65b726d 100644
+--- a/telephony/java/android/telephony/mbms/vendor/MbmsStreamingServiceBase.java
++++ b/telephony/java/android/telephony/mbms/vendor/MbmsStreamingServiceBase.java
+@@ -65,6 +65,10 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+     @Override
+     public final int initialize(final IMbmsStreamingSessionCallback callback,
+             final int subscriptionId) throws RemoteException {
++        if (callback == null) {
++            throw new NullPointerException("Callback must not be null");
++        }
++
+         final int uid = Binder.getCallingUid();
+         callback.asBinder().linkToDeath(new DeathRecipient() {
+             @Override
+@@ -152,6 +156,10 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+     @Override
+     public int startStreaming(final int subscriptionId, String serviceId,
+             final IStreamingServiceCallback callback) throws RemoteException {
++        if (callback == null) {
++            throw new NullPointerException("Callback must not be null");
++        }
++
+         final int uid = Binder.getCallingUid();
+         callback.asBinder().linkToDeath(new DeathRecipient() {
+             @Override
+-- 
+2.7.4
+

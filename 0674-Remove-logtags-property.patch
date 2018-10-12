@@ -1,0 +1,36 @@
+From af4e47892db7d5a607d6827ae2baff92e590d6ce Mon Sep 17 00:00:00 2001
+From: Colin Cross <ccross@android.com>
+Date: Thu, 7 Dec 2017 17:55:05 -0800
+Subject: [PATCH 0674/1018] Remove logtags property
+
+logtags previously needed to be listed in logtags and srcs, now
+they only need to be listed in logtags.
+
+Test: m checkbuild
+Change-Id: I7750116675d9497782642a9b8c86288d42bf0a54
+---
+ Android.bp | 8 --------
+ 1 file changed, 8 deletions(-)
+
+diff --git a/Android.bp b/Android.bp
+index e0e5ed9..e77835c 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -531,14 +531,6 @@ java_library {
+         "core/java/android/webkit/EventLogTags.logtags",
+         "core/java/com/android/internal/logging/EventLogTags.logtags",
+     ],
+-    logtags: [
+-        "core/java/android/app/admin/SecurityLogTags.logtags",
+-        "core/java/android/content/EventLogTags.logtags",
+-        "core/java/android/speech/tts/EventLogTags.logtags",
+-        "core/java/android/net/EventLogTags.logtags",
+-        "core/java/android/webkit/EventLogTags.logtags",
+-        "core/java/com/android/internal/logging/EventLogTags.logtags",
+-    ],
+ 
+     aidl: {
+         local_include_dirs: [
+-- 
+2.7.4
+

@@ -1,0 +1,230 @@
+From c47eaccf7c09541c6dd3d3ebedcb2e224346d903 Mon Sep 17 00:00:00 2001
+From: Nathan Harold <nharold@google.com>
+Date: Wed, 17 Jan 2018 16:09:24 -0800
+Subject: [PATCH 0870/1018] Add Tunnel Interface APIs to IpSecManager
+
+Add a new interface and a new management object,
+IpSecTunnelInterface to the IpSecManager surface.
+This object will be used to control IPsec tunnels.
+
+-Add IpSecTunnelInterface object
+-Add methods to create and use an IpSecTunnelInterface
+-Update the IpSecTransform builder to create Tunnel
+ mode IpSecTransform objects (usable with an IpSecTunnel)
+
+Bug: 36033193
+Test: compilation
+Change-Id: Ib6948b12c15c93674234dc36288058ae44435b90
+---
+ api/system-current.txt                    |  11 ++-
+ core/java/android/net/IpSecManager.java   | 128 ++++++++++++++++++++++++++++++
+ core/java/android/net/IpSecTransform.java |  16 +---
+ 3 files changed, 139 insertions(+), 16 deletions(-)
+
+diff --git a/api/system-current.txt b/api/system-current.txt
+index aa84f32..26b37bb 100644
+--- a/api/system-current.txt
++++ b/api/system-current.txt
+@@ -2577,9 +2577,18 @@ package android.net {
+     method public void onTetheringStarted();
+   }
+ 
++  public final class IpSecManager {
++    method public android.net.IpSecManager.IpSecTunnelInterface createIpSecTunnelInterface(java.net.InetAddress, java.net.InetAddress, android.net.Network) throws java.io.IOException, android.net.IpSecManager.ResourceUnavailableException;
++  }
++
++  public static final class IpSecManager.IpSecTunnelInterface implements java.lang.AutoCloseable {
++    method public void close();
++    method public java.lang.String getInterfaceName();
++  }
++
+   public static class IpSecTransform.Builder {
++    method public android.net.IpSecTransform buildTunnelModeTransform(java.net.InetAddress, android.net.IpSecManager.SecurityParameterIndex) throws java.io.IOException, android.net.IpSecManager.ResourceUnavailableException, android.net.IpSecManager.SpiUnavailableException;
+     method public android.net.IpSecTransform.Builder setNattKeepalive(int);
+-    method public android.net.IpSecTransform.Builder setUnderlyingNetwork(android.net.Network);
+   }
+ 
+   public class NetworkKey implements android.os.Parcelable {
+diff --git a/core/java/android/net/IpSecManager.java b/core/java/android/net/IpSecManager.java
+index 2cda58c..f04f03f 100644
+--- a/core/java/android/net/IpSecManager.java
++++ b/core/java/android/net/IpSecManager.java
+@@ -19,6 +19,7 @@ import static com.android.internal.util.Preconditions.checkNotNull;
+ 
+ import android.annotation.IntDef;
+ import android.annotation.NonNull;
++import android.annotation.SystemApi;
+ import android.annotation.SystemService;
+ import android.annotation.TestApi;
+ import android.content.Context;
+@@ -625,6 +626,133 @@ public final class IpSecManager {
+     }
+ 
+     /**
++     * This class represents an IpSecTunnelInterface
++     *
++     * <p>IpSecTunnelInterface objects track tunnel interfaces that serve as
++     * local endpoints for IPsec tunnels.
++     *
++     * <p>Creating an IpSecTunnelInterface creates a device to which IpSecTransforms may be
++     * applied to provide IPsec security to packets sent through the tunnel. While a tunnel
++     * cannot be used in standalone mode within Android, the higher layers may use the tunnel
++     * to create Network objects which are accessible to the Android system.
++     * @hide
++     */
++    @SystemApi
++    public static final class IpSecTunnelInterface implements AutoCloseable {
++        private final IIpSecService mService;
++        private final InetAddress mRemoteAddress;
++        private final InetAddress mLocalAddress;
++        private final Network mUnderlyingNetwork;
++        private final CloseGuard mCloseGuard = CloseGuard.get();
++        private String mInterfaceName;
++        private int mResourceId = INVALID_RESOURCE_ID;
++
++        /** Get the underlying SPI held by this object. */
++        public String getInterfaceName() {
++            return mInterfaceName;
++        }
++
++        /**
++         * Add an address to the IpSecTunnelInterface
++         *
++         * <p>Add an address which may be used as the local inner address for
++         * tunneled traffic.
++         *
++         * @param address the local address for traffic inside the tunnel
++         * @throws IOException if the address could not be added
++         * @hide
++         */
++        public void addAddress(LinkAddress address) throws IOException {
++        }
++
++        /**
++         * Remove an address from the IpSecTunnelInterface
++         *
++         * <p>Remove an address which was previously added to the IpSecTunnelInterface
++         *
++         * @param address to be removed
++         * @throws IOException if the address could not be removed
++         * @hide
++         */
++        public void removeAddress(LinkAddress address) throws IOException {
++        }
++
++        private IpSecTunnelInterface(@NonNull IIpSecService service,
++                @NonNull InetAddress localAddress, @NonNull InetAddress remoteAddress,
++                @NonNull Network underlyingNetwork)
++                throws ResourceUnavailableException, IOException {
++            mService = service;
++            mLocalAddress = localAddress;
++            mRemoteAddress = remoteAddress;
++            mUnderlyingNetwork = underlyingNetwork;
++            // TODO: Call IpSecService
++        }
++
++        /**
++         * Delete an IpSecTunnelInterface
++         *
++         * <p>Calling close will deallocate the IpSecTunnelInterface and all of its system
++         * resources. Any packets bound for this interface either inbound or outbound will
++         * all be lost.
++         */
++        @Override
++        public void close() {
++            // try {
++            // TODO: Call IpSecService
++            mResourceId = INVALID_RESOURCE_ID;
++            // } catch (RemoteException e) {
++            //    throw e.rethrowFromSystemServer();
++            // }
++            mCloseGuard.close();
++        }
++
++        /** Check that the Interface was closed properly. */
++        @Override
++        protected void finalize() throws Throwable {
++            if (mCloseGuard != null) {
++                mCloseGuard.warnIfOpen();
++            }
++            close();
++        }
++    }
++
++    /**
++     * Create a new IpSecTunnelInterface as a local endpoint for tunneled IPsec traffic.
++     *
++     * @param localAddress The local addres of the tunnel
++     * @param remoteAddress The local addres of the tunnel
++     * @param underlyingNetwork the {@link Network} that will carry traffic for this tunnel.
++     *        This network should almost certainly be a network such as WiFi with an L2 address.
++     * @return a new {@link IpSecManager#IpSecTunnelInterface} with the specified properties
++     * @throws IOException indicating that the socket could not be opened or bound
++     * @throws ResourceUnavailableException indicating that too many encapsulation sockets are open
++     * @hide
++     */
++    @SystemApi
++    public IpSecTunnelInterface createIpSecTunnelInterface(@NonNull InetAddress localAddress,
++            @NonNull InetAddress remoteAddress, @NonNull Network underlyingNetwork)
++            throws ResourceUnavailableException, IOException {
++        return new IpSecTunnelInterface(mService, localAddress, remoteAddress, underlyingNetwork);
++    }
++
++    /**
++     * Apply a transform to the IpSecTunnelInterface
++     *
++     * @param tunnel The {@link IpSecManager#IpSecTunnelInterface} that will use the supplied
++     *        transform.
++     * @param direction the direction, {@link DIRECTION_OUT} or {@link #DIRECTION_IN} in which
++     *        the transform will be used.
++     * @param transform an {@link IpSecTransform} created in tunnel mode
++     * @throws IOException indicating that the transform could not be applied due to a lower
++     *         layer failure.
++     * @hide
++     */
++    @SystemApi
++    void applyTunnelModeTransform(IpSecTunnelInterface tunnel, int direction,
++            IpSecTransform transform) throws IOException {
++        // TODO: call IpSecService
++    }
++    /**
+      * Construct an instance of IpSecManager within an application context.
+      *
+      * @param context the application context for this manager
+diff --git a/core/java/android/net/IpSecTransform.java b/core/java/android/net/IpSecTransform.java
+index 7b9b483..be6026f 100644
+--- a/core/java/android/net/IpSecTransform.java
++++ b/core/java/android/net/IpSecTransform.java
+@@ -300,21 +300,6 @@ public final class IpSecTransform implements AutoCloseable {
+         }
+ 
+         /**
+-         * Set the {@link Network} which will carry tunneled traffic.
+-         *
+-         * <p>Restricts the transformed traffic to a particular {@link Network}. This is required
+-         * for tunnel mode, otherwise tunneled traffic would be sent on the default network.
+-         *
+-         * @hide
+-         */
+-        @SystemApi
+-        public IpSecTransform.Builder setUnderlyingNetwork(@NonNull Network net) {
+-            Preconditions.checkNotNull(net);
+-            mConfig.setNetwork(net);
+-            return this;
+-        }
+-
+-        /**
+          * Add UDP encapsulation to an IPv4 transform.
+          *
+          * <p>This allows IPsec traffic to pass through a NAT.
+@@ -415,6 +400,7 @@ public final class IpSecTransform implements AutoCloseable {
+          * @throws IOException indicating other errors
+          * @hide
+          */
++        @SystemApi
+         public IpSecTransform buildTunnelModeTransform(
+                 @NonNull InetAddress sourceAddress,
+                 @NonNull IpSecManager.SecurityParameterIndex spi)
+-- 
+2.7.4
+

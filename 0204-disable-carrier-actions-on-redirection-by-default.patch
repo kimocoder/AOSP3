@@ -1,0 +1,35 @@
+From d9c7e1bd215a3ace325aae877e960d2bacfca498 Mon Sep 17 00:00:00 2001
+From: fionaxu <fionaxu@google.com>
+Date: Wed, 6 Sep 2017 14:19:16 -0700
+Subject: [PATCH 0204/1018] disable carrier actions on redirection by default
+
+    1. the assumption of "carrier will redirect users to their captive
+    portal page when users dont have data plan" might not be true for all
+    carriers. We have seem issues like carriers random redirect users when
+    they still have balance left.
+    2. turn this off by default and turn it on if the carrier is
+    behaving correctly and agree with it.
+
+Merged-in: I6bc2d8ba45958eaf09e09e3ea2e57c79e0ac461e
+Bug: 65113738
+Test: Manual
+Change-Id: I60be2de3aa227298e60ea7eb9535bad8967b1fe3
+---
+ telephony/java/android/telephony/CarrierConfigManager.java | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/telephony/java/android/telephony/CarrierConfigManager.java b/telephony/java/android/telephony/CarrierConfigManager.java
+index 2b52810..5b2892b 100644
+--- a/telephony/java/android/telephony/CarrierConfigManager.java
++++ b/telephony/java/android/telephony/CarrierConfigManager.java
+@@ -1697,7 +1697,6 @@ public class CarrierConfigManager {
+         sDefaults.putStringArray(KEY_CARRIER_APP_WAKE_SIGNAL_CONFIG_STRING_ARRAY,
+                 new String[]{
+                         "com.android.carrierdefaultapp/.CarrierDefaultBroadcastReceiver:" +
+-                                "com.android.internal.telephony.CARRIER_SIGNAL_REDIRECTED," +
+                                 "com.android.internal.telephony.CARRIER_SIGNAL_RESET"
+                 });
+         sDefaults.putStringArray(KEY_CARRIER_APP_NO_WAKE_SIGNAL_CONFIG_STRING_ARRAY, null);
+-- 
+2.7.4
+

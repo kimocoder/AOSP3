@@ -1,0 +1,217 @@
+From b577d65825e623a9868664486482ed137b98b504 Mon Sep 17 00:00:00 2001
+From: Hugo Benichi <hugobenichi@google.com>
+Date: Tue, 27 Jun 2017 15:13:20 +0900
+Subject: [PATCH 0156/1018] Nat464Xlat: clat management cleanup
+
+This patch does some minor refactoring of clat starting/stopping code:
+ - remove unused LinkProperties arguments in updateClat
+ - remove unused Context argument in Nat464Xlat ctor
+ - introduce ensureClatIsStarted and ensureClatIsStopped methods and
+   simplify updateClat
+ - add clatd to NetworkAgentInfo toString() method
+ - clarify some comments
+
+This changes prepare for moving BaseNetworkObserver callbacks to
+ConnectivityService.
+
+Bug: 62997041
+Bug: 64571917
+Test: runtest frameworks-net
+      manually connected to IPv6 only network and went to test-ipv6.com
+Change-Id: Idb204784614cfe700f73255a7a7b78c5e9ee6eca
+---
+ .../com/android/server/ConnectivityService.java    | 39 +++++++++++++++-------
+ .../android/server/connectivity/Nat464Xlat.java    | 29 +++++++++-------
+ .../server/connectivity/NetworkAgentInfo.java      |  4 +--
+ 3 files changed, 46 insertions(+), 26 deletions(-)
+
+diff --git a/services/core/java/com/android/server/ConnectivityService.java b/services/core/java/com/android/server/ConnectivityService.java
+index e184288..aa878ef 100644
+--- a/services/core/java/com/android/server/ConnectivityService.java
++++ b/services/core/java/com/android/server/ConnectivityService.java
+@@ -52,10 +52,10 @@ import android.net.INetworkPolicyManager;
+ import android.net.INetworkStatsService;
+ import android.net.LinkProperties;
+ import android.net.LinkProperties.CompareResult;
++import android.net.MatchAllNetworkSpecifier;
+ import android.net.Network;
+ import android.net.NetworkAgent;
+ import android.net.NetworkCapabilities;
+-import android.net.MatchAllNetworkSpecifier;
+ import android.net.NetworkConfig;
+ import android.net.NetworkInfo;
+ import android.net.NetworkInfo.DetailedState;
+@@ -139,8 +139,8 @@ import com.android.server.connectivity.NetworkNotificationManager.NotificationTy
+ import com.android.server.connectivity.PacManager;
+ import com.android.server.connectivity.PermissionMonitor;
+ import com.android.server.connectivity.Tethering;
+-import com.android.server.connectivity.tethering.TetheringDependencies;
+ import com.android.server.connectivity.Vpn;
++import com.android.server.connectivity.tethering.TetheringDependencies;
+ import com.android.server.net.BaseNetworkObserver;
+ import com.android.server.net.LockdownVpnTracker;
+ import com.android.server.net.NetworkPolicyManagerInternal;
+@@ -2281,7 +2281,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
+             }
+             nai.networkMonitor.sendMessage(NetworkMonitor.CMD_NETWORK_DISCONNECTED);
+             mNetworkAgentInfos.remove(msg.replyTo);
+-            updateClat(null, nai.linkProperties, nai);
++            maybeStopClat(nai);
+             synchronized (mNetworkForNetId) {
+                 // Remove the NetworkAgent, but don't mark the netId as
+                 // available until we've told netd to delete it below.
+@@ -4374,7 +4374,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
+         updateRoutes(newLp, oldLp, netId);
+         updateDnses(newLp, oldLp, netId);
+ 
+-        updateClat(newLp, oldLp, networkAgent);
++        // Start or stop clat accordingly to network state.
++        updateClat(networkAgent);
+         if (isDefaultNetwork(networkAgent)) {
+             handleApplyDefaultProxy(newLp.getHttpProxy());
+         } else {
+@@ -4389,16 +4390,30 @@ public class ConnectivityService extends IConnectivityManager.Stub
+         mKeepaliveTracker.handleCheckKeepalivesStillValid(networkAgent);
+     }
+ 
+-    private void updateClat(LinkProperties newLp, LinkProperties oldLp, NetworkAgentInfo nai) {
+-        final boolean wasRunningClat = nai.clatd != null && nai.clatd.isStarted();
+-        final boolean shouldRunClat = Nat464Xlat.requiresClat(nai);
++    private void updateClat(NetworkAgentInfo nai) {
++        if (Nat464Xlat.requiresClat(nai)) {
++            maybeStartClat(nai);
++        } else {
++            maybeStopClat(nai);
++        }
++    }
++
++    /** Ensure clat has started for this network. */
++    private void maybeStartClat(NetworkAgentInfo nai) {
++        if (nai.clatd != null && nai.clatd.isStarted()) {
++            return;
++        }
++        nai.clatd = new Nat464Xlat(mNetd, mTrackerHandler, nai);
++        nai.clatd.start();
++    }
+ 
+-        if (!wasRunningClat && shouldRunClat) {
+-            nai.clatd = new Nat464Xlat(mContext, mNetd, mTrackerHandler, nai);
+-            nai.clatd.start();
+-        } else if (wasRunningClat && !shouldRunClat) {
+-            nai.clatd.stop();
++    /** Ensure clat has stopped for this network. */
++    private void maybeStopClat(NetworkAgentInfo nai) {
++        if (nai.clatd == null) {
++            return;
+         }
++        nai.clatd.stop();
++        nai.clatd = null;
+     }
+ 
+     private void wakeupModifyInterface(String iface, NetworkCapabilities caps, boolean add) {
+diff --git a/services/core/java/com/android/server/connectivity/Nat464Xlat.java b/services/core/java/com/android/server/connectivity/Nat464Xlat.java
+index b390884..27426d7 100644
+--- a/services/core/java/com/android/server/connectivity/Nat464Xlat.java
++++ b/services/core/java/com/android/server/connectivity/Nat464Xlat.java
+@@ -18,7 +18,6 @@ package com.android.server.connectivity;
+ 
+ import java.net.Inet4Address;
+ 
+-import android.content.Context;
+ import android.net.InterfaceConfiguration;
+ import android.net.ConnectivityManager;
+ import android.net.LinkAddress;
+@@ -35,17 +34,18 @@ import com.android.server.net.BaseNetworkObserver;
+ import com.android.internal.util.ArrayUtils;
+ 
+ /**
+- * @hide
+- *
+  * Class to manage a 464xlat CLAT daemon.
++ *
++ * @hide
+  */
+ public class Nat464Xlat extends BaseNetworkObserver {
+-    private static final String TAG = "Nat464Xlat";
++    private static final String TAG = Nat464Xlat.class.getSimpleName();
+ 
+     // This must match the interface prefix in clatd.c.
+     private static final String CLAT_PREFIX = "v4-";
+ 
+-    // The network types we will start clatd on.
++    // The network types we will start clatd on,
++    // allowing clat only on networks for which we can support IPv6-only.
+     private static final int[] NETWORK_TYPES = {
+             ConnectivityManager.TYPE_MOBILE,
+             ConnectivityManager.TYPE_WIFI,
+@@ -76,9 +76,7 @@ public class Nat464Xlat extends BaseNetworkObserver {
+     private String mIface;
+     private boolean mIsRunning;
+ 
+-    public Nat464Xlat(
+-            Context context, INetworkManagementService nmService,
+-            Handler handler, NetworkAgentInfo nai) {
++    public Nat464Xlat(INetworkManagementService nmService, Handler handler, NetworkAgentInfo nai) {
+         mNMService = nmService;
+         mHandler = handler;
+         mNetwork = nai;
+@@ -90,13 +88,14 @@ public class Nat464Xlat extends BaseNetworkObserver {
+      * @return true if the network requires clat, false otherwise.
+      */
+     public static boolean requiresClat(NetworkAgentInfo nai) {
++        // TODO: migrate to NetworkCapabilities.TRANSPORT_*.
+         final int netType = nai.networkInfo.getType();
++        final boolean supported = ArrayUtils.contains(NETWORK_TYPES, nai.networkInfo.getType());
+         final boolean connected = nai.networkInfo.isConnected();
++        // We only run clat on networks that don't have a native IPv4 address.
+         final boolean hasIPv4Address =
+-                (nai.linkProperties != null) ? nai.linkProperties.hasIPv4Address() : false;
+-        // Only support clat on mobile and wifi for now, because these are the only IPv6-only
+-        // networks we can connect to.
+-        return connected && !hasIPv4Address && ArrayUtils.contains(NETWORK_TYPES, netType);
++                (nai.linkProperties != null) && nai.linkProperties.hasIPv4Address();
++        return supported && connected && !hasIPv4Address;
+     }
+ 
+     /**
+@@ -227,6 +226,7 @@ public class Nat464Xlat extends BaseNetworkObserver {
+     }
+ 
+     private void maybeSetIpv6NdOffload(String iface, boolean on) {
++        // TODO: migrate to NetworkCapabilities.TRANSPORT_*.
+         if (mNetwork.networkInfo.getType() != ConnectivityManager.TYPE_WIFI) {
+             return;
+         }
+@@ -286,4 +286,9 @@ public class Nat464Xlat extends BaseNetworkObserver {
+             }
+         }
+     }
++
++    @Override
++    public String toString() {
++        return "mBaseIface: " + mBaseIface + ", mIface: " + mIface + ", mIsRunning: " + mIsRunning;
++    }
+ }
+diff --git a/services/core/java/com/android/server/connectivity/NetworkAgentInfo.java b/services/core/java/com/android/server/connectivity/NetworkAgentInfo.java
+index 2a618bc..872923a 100644
+--- a/services/core/java/com/android/server/connectivity/NetworkAgentInfo.java
++++ b/services/core/java/com/android/server/connectivity/NetworkAgentInfo.java
+@@ -562,13 +562,13 @@ public class NetworkAgentInfo implements Comparable<NetworkAgentInfo> {
+                 "acceptUnvalidated{" + networkMisc.acceptUnvalidated + "} " +
+                 "everCaptivePortalDetected{" + everCaptivePortalDetected + "} " +
+                 "lastCaptivePortalDetected{" + lastCaptivePortalDetected + "} " +
++                "clat{" + clatd + "} " +
+                 "}";
+     }
+ 
+     public String name() {
+         return "NetworkAgentInfo [" + networkInfo.getTypeName() + " (" +
+-                networkInfo.getSubtypeName() + ") - " +
+-                (network == null ? "null" : network.toString()) + "]";
++                networkInfo.getSubtypeName() + ") - " + Objects.toString(network) + "]";
+     }
+ 
+     // Enables sorting in descending order of score.
+-- 
+2.7.4
+

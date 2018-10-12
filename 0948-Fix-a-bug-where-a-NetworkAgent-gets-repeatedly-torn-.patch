@@ -1,0 +1,47 @@
+From cf8c3fe19c7d7dfebb03f853eab1af91a00d5888 Mon Sep 17 00:00:00 2001
+From: Chalard Jean <jchalard@google.com>
+Date: Thu, 25 Jan 2018 09:41:51 +0900
+Subject: [PATCH 0948/1018] Fix a bug where a NetworkAgent gets repeatedly torn
+ down
+
+mUids is not marshalled correctly when null so if the
+NetworkAgent runs in another process and is not a VPN then
+the system will see its allowed Uids as being the empty
+list (= nobody can use this network) instead of a null
+list (= everybody can use this network). This breaks
+emulator networking.
+
+Bug: 72436966
+Test: runtests frameworks-net
+Test: also manual testing, this does fix emulator networking
+      and seems not to break phone networking
+Change-Id: Id2bbf3808e80b19cd055c832c11cf72372710942
+---
+ core/java/android/net/NetworkCapabilities.java | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/core/java/android/net/NetworkCapabilities.java b/core/java/android/net/NetworkCapabilities.java
+index 31516fd..e81ed9a 100644
+--- a/core/java/android/net/NetworkCapabilities.java
++++ b/core/java/android/net/NetworkCapabilities.java
+@@ -892,7 +892,7 @@ public final class NetworkCapabilities implements Parcelable {
+      *
+      * @hide
+      */
+-    private Set<UidRange> mUids = null;
++    private ArraySet<UidRange> mUids = null;
+ 
+     /**
+      * Convenience method to set the UIDs this network applies to to a single UID.
+@@ -1180,7 +1180,7 @@ public final class NetworkCapabilities implements Parcelable {
+         dest.writeInt(mLinkDownBandwidthKbps);
+         dest.writeParcelable((Parcelable) mNetworkSpecifier, flags);
+         dest.writeInt(mSignalStrength);
+-        dest.writeArraySet(new ArraySet<>(mUids));
++        dest.writeArraySet(mUids);
+     }
+ 
+     public static final Creator<NetworkCapabilities> CREATOR =
+-- 
+2.7.4
+

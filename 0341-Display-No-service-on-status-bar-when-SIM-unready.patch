@@ -1,0 +1,42 @@
+From fea9238bc7ead22d9afe54b89c90b545bbd39eed Mon Sep 17 00:00:00 2001
+From: Wenting Xiong <wenting.xa.xiong@sonymobile.com>
+Date: Thu, 13 Oct 2016 17:38:16 +0800
+Subject: [PATCH 0341/1018] Display "No service" on status bar when SIM unready
+
+Introduce carrier config to forcibly display "No Service" instead of
+"Emergency calls only" when SIM is unready.
+
+Test: manual - checked displaying "No service" on status bar
+Bug: 29191964
+Change-Id: Ic99cd465fca5989adf71171c2dad47561b3005f4
+---
+ core/res/res/values/config.xml  | 4 ++++
+ core/res/res/values/symbols.xml | 1 +
+ 2 files changed, 5 insertions(+)
+
+diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
+index 9cdfd7d..dc18682 100644
+--- a/core/res/res/values/config.xml
++++ b/core/res/res/values/config.xml
+@@ -3090,4 +3090,8 @@
+          booted.  -->
+     <integer name="config_stableDeviceDisplayWidth">-1</integer>
+     <integer name="config_stableDeviceDisplayHeight">-1</integer>
++
++    <!-- Decide whether to display 'No service' on status bar instead of 'Emergency calls only'
++         when SIM is unready. -->
++    <bool name="config_display_no_service_when_sim_unready">false</bool>
+ </resources>
+diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
+index 2379e04..7e242b0 100644
+--- a/core/res/res/values/symbols.xml
++++ b/core/res/res/values/symbols.xml
+@@ -3082,4 +3082,5 @@
+ 
+   <java-symbol type="integer" name="config_stableDeviceDisplayWidth" />
+   <java-symbol type="integer" name="config_stableDeviceDisplayHeight" />
++  <java-symbol type="bool" name="config_display_no_service_when_sim_unready" />
+ </resources>
+-- 
+2.7.4
+

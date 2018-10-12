@@ -1,0 +1,65 @@
+From 379128e5c2fb5f5dbf9171d2ff56571eee83d5e1 Mon Sep 17 00:00:00 2001
+From: Jonathan Basseri <misterikkit@google.com>
+Date: Wed, 2 Aug 2017 01:10:47 +0000
+Subject: [PATCH 0051/1018] Revert "Move getNetworkCountryIso impl from TM to
+ PIM."
+
+This reverts commit 6f4657363cac93ddcc718d9716e3b138f770f2e2.
+
+Change-Id: Ie0062369198af03441c531cd2181ed9c12b8f012
+---
+ telephony/java/android/telephony/TelephonyManager.java       | 12 +++---------
+ .../java/com/android/internal/telephony/ITelephony.aidl      |  7 -------
+ 2 files changed, 3 insertions(+), 16 deletions(-)
+
+diff --git a/telephony/java/android/telephony/TelephonyManager.java b/telephony/java/android/telephony/TelephonyManager.java
+index d77168f..add4f03 100644
+--- a/telephony/java/android/telephony/TelephonyManager.java
++++ b/telephony/java/android/telephony/TelephonyManager.java
+@@ -1613,7 +1613,8 @@ public class TelephonyManager {
+      * @hide
+      */
+     public String getNetworkCountryIso(int subId) {
+-        return getNetworkCountryIsoForPhone(getPhoneId(subId));
++        int phoneId = SubscriptionManager.getPhoneId(subId);
++        return getNetworkCountryIsoForPhone(phoneId);
+     }
+ 
+     /**
+@@ -1628,14 +1629,7 @@ public class TelephonyManager {
+      */
+     /** {@hide} */
+     public String getNetworkCountryIsoForPhone(int phoneId) {
+-        try {
+-            ITelephony telephony = getITelephony();
+-            if (telephony != null)
+-                return "";
+-            return telephony.getNetworkCountryIsoForPhone(phoneId);
+-        } catch (RemoteException ex) {
+-                return "";
+-        }
++        return getTelephonyProperty(phoneId, TelephonyProperties.PROPERTY_OPERATOR_ISO_COUNTRY, "");
+     }
+ 
+     /** Network type is unknown */
+diff --git a/telephony/java/com/android/internal/telephony/ITelephony.aidl b/telephony/java/com/android/internal/telephony/ITelephony.aidl
+index 1493fe2..63e7abf 100644
+--- a/telephony/java/com/android/internal/telephony/ITelephony.aidl
++++ b/telephony/java/com/android/internal/telephony/ITelephony.aidl
+@@ -377,13 +377,6 @@ interface ITelephony {
+     Bundle getCellLocation(String callingPkg);
+ 
+     /**
+-     * Returns the ISO country code equivalent of the current registered
+-     * operator's MCC (Mobile Country Code).
+-     * @see android.telephony.TelephonyManager#getNetworkCountryIso
+-     */
+-    String getNetworkCountryIsoForPhone(int phoneId);
+-
+-    /**
+      * Returns the neighboring cell information of the device.
+      */
+     List<NeighboringCellInfo> getNeighboringCellInfo(String callingPkg);
+-- 
+2.7.4
+

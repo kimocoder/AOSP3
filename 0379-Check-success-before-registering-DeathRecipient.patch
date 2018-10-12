@@ -1,0 +1,174 @@
+From 8374e75d47940552c724c5bb15b3b2f309972fa1 Mon Sep 17 00:00:00 2001
+From: Hall Liu <hallliu@google.com>
+Date: Mon, 16 Oct 2017 15:25:31 -0700
+Subject: [PATCH 0379/1018] Check success before registering DeathRecipient
+
+Before registering a DeathRecipient for EMBMS frontend apps, make sure
+that whatever operation that they requested actually reported as
+successful from the middleware.
+
+Change-Id: I33605dc0a31d827248bed8c7ae6da22096732238
+Fixes: 67864414
+Test: manual, with testapps
+---
+ .../mbms/vendor/MbmsDownloadServiceBase.java       | 48 +++++++++++++---------
+ .../mbms/vendor/MbmsStreamingServiceBase.java      | 38 ++++++++++-------
+ 2 files changed, 52 insertions(+), 34 deletions(-)
+
+diff --git a/telephony/java/android/telephony/mbms/vendor/MbmsDownloadServiceBase.java b/telephony/java/android/telephony/mbms/vendor/MbmsDownloadServiceBase.java
+index c3b2c48..9ccdd56 100644
+--- a/telephony/java/android/telephony/mbms/vendor/MbmsDownloadServiceBase.java
++++ b/telephony/java/android/telephony/mbms/vendor/MbmsDownloadServiceBase.java
+@@ -118,14 +118,8 @@ public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
+         }
+ 
+         final int uid = Binder.getCallingUid();
+-        callback.asBinder().linkToDeath(new DeathRecipient() {
+-            @Override
+-            public void binderDied() {
+-                onAppCallbackDied(uid, subscriptionId);
+-            }
+-        }, 0);
+ 
+-        return initialize(subscriptionId, new MbmsDownloadSessionCallback() {
++        int result = initialize(subscriptionId, new MbmsDownloadSessionCallback() {
+             @Override
+             public void onError(int errorCode, String message) {
+                 try {
+@@ -153,6 +147,17 @@ public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
+                 }
+             }
+         });
++
++        if (result == MbmsErrors.SUCCESS) {
++            callback.asBinder().linkToDeath(new DeathRecipient() {
++                @Override
++                public void binderDied() {
++                    onAppCallbackDied(uid, subscriptionId);
++                }
++            }, 0);
++        }
++
++        return result;
+     }
+ 
+     /**
+@@ -251,17 +256,6 @@ public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
+             throw new NullPointerException("Callback must not be null");
+         }
+ 
+-        DeathRecipient deathRecipient = new DeathRecipient() {
+-            @Override
+-            public void binderDied() {
+-                onAppCallbackDied(uid, downloadRequest.getSubscriptionId());
+-                mDownloadCallbackBinderMap.remove(callback.asBinder());
+-                mDownloadCallbackDeathRecipients.remove(callback.asBinder());
+-            }
+-        };
+-        mDownloadCallbackDeathRecipients.put(callback.asBinder(), deathRecipient);
+-        callback.asBinder().linkToDeath(deathRecipient, 0);
+-
+         DownloadStateCallback exposedCallback = new FilteredDownloadStateCallback(callback, flags) {
+             @Override
+             protected void onRemoteException(RemoteException e) {
+@@ -269,9 +263,23 @@ public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
+             }
+         };
+ 
+-        mDownloadCallbackBinderMap.put(callback.asBinder(), exposedCallback);
++        int result = registerStateCallback(downloadRequest, exposedCallback);
++
++        if (result == MbmsErrors.SUCCESS) {
++            DeathRecipient deathRecipient = new DeathRecipient() {
++                @Override
++                public void binderDied() {
++                    onAppCallbackDied(uid, downloadRequest.getSubscriptionId());
++                    mDownloadCallbackBinderMap.remove(callback.asBinder());
++                    mDownloadCallbackDeathRecipients.remove(callback.asBinder());
++                }
++            };
++            mDownloadCallbackDeathRecipients.put(callback.asBinder(), deathRecipient);
++            callback.asBinder().linkToDeath(deathRecipient, 0);
++            mDownloadCallbackBinderMap.put(callback.asBinder(), exposedCallback);
++        }
+ 
+-        return registerStateCallback(downloadRequest, exposedCallback);
++        return result;
+     }
+ 
+     /**
+diff --git a/telephony/java/android/telephony/mbms/vendor/MbmsStreamingServiceBase.java b/telephony/java/android/telephony/mbms/vendor/MbmsStreamingServiceBase.java
+index 65b726d..a238153 100644
+--- a/telephony/java/android/telephony/mbms/vendor/MbmsStreamingServiceBase.java
++++ b/telephony/java/android/telephony/mbms/vendor/MbmsStreamingServiceBase.java
+@@ -70,14 +70,8 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+         }
+ 
+         final int uid = Binder.getCallingUid();
+-        callback.asBinder().linkToDeath(new DeathRecipient() {
+-            @Override
+-            public void binderDied() {
+-                onAppCallbackDied(uid, subscriptionId);
+-            }
+-        }, 0);
+ 
+-        return initialize(new MbmsStreamingSessionCallback() {
++        int result = initialize(new MbmsStreamingSessionCallback() {
+             @Override
+             public void onError(final int errorCode, final String message) {
+                 try {
+@@ -105,6 +99,17 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+                 }
+             }
+         }, subscriptionId);
++
++        if (result == MbmsErrors.SUCCESS) {
++            callback.asBinder().linkToDeath(new DeathRecipient() {
++                @Override
++                public void binderDied() {
++                    onAppCallbackDied(uid, subscriptionId);
++                }
++            }, 0);
++        }
++
++        return result;
+     }
+ 
+ 
+@@ -161,14 +166,8 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+         }
+ 
+         final int uid = Binder.getCallingUid();
+-        callback.asBinder().linkToDeath(new DeathRecipient() {
+-            @Override
+-            public void binderDied() {
+-                onAppCallbackDied(uid, subscriptionId);
+-            }
+-        }, 0);
+ 
+-        return startStreaming(subscriptionId, serviceId, new StreamingServiceCallback() {
++        int result = startStreaming(subscriptionId, serviceId, new StreamingServiceCallback() {
+             @Override
+             public void onError(final int errorCode, final String message) {
+                 try {
+@@ -215,6 +214,17 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
+                 }
+             }
+         });
++
++        if (result == MbmsErrors.SUCCESS) {
++            callback.asBinder().linkToDeath(new DeathRecipient() {
++                @Override
++                public void binderDied() {
++                    onAppCallbackDied(uid, subscriptionId);
++                }
++            }, 0);
++        }
++
++        return result;
+     }
+ 
+     /**
+-- 
+2.7.4
+

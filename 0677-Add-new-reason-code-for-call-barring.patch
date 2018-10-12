@@ -1,0 +1,33 @@
+From 1dfbf4380ee13a28c21d459a1a0df662417db71e Mon Sep 17 00:00:00 2001
+From: "kouji.x.nakamura" <kouji.x.nakamura@sonymobile.com>
+Date: Thu, 5 Feb 2015 14:51:55 +0900
+Subject: [PATCH 0677/1018] Add new reason code for call barring
+
+New reason code is used when call is blocked by call barring.
+
+Test: manual - Checked that DisconnectCause.CALL_BARRED is notified
+when call is barred.
+Bug: 70369741
+
+Change-Id: Ia5e76ce9363a93a93d24991797da1c6bbb33f520
+---
+ telephony/java/com/android/ims/ImsReasonInfo.java | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/telephony/java/com/android/ims/ImsReasonInfo.java b/telephony/java/com/android/ims/ImsReasonInfo.java
+index 6ad54c1..4f6f68c 100644
+--- a/telephony/java/com/android/ims/ImsReasonInfo.java
++++ b/telephony/java/com/android/ims/ImsReasonInfo.java
+@@ -104,6 +104,9 @@ public class ImsReasonInfo implements Parcelable {
+     // MT : No action from user after alerting the call
+     public static final int CODE_TIMEOUT_NO_ANSWER_CALL_UPDATE = 203;
+ 
++    //Call was blocked by call barring
++    public static final int CODE_CALL_BARRED = 240;
++
+     //Call failures for FDN
+     public static final int CODE_FDN_BLOCKED = 241;
+ 
+-- 
+2.7.4
+

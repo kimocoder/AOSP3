@@ -1,0 +1,58 @@
+From b6108d621002d4de708ae526e7c2bc95dabef080 Mon Sep 17 00:00:00 2001
+From: Chad Brubaker <cbrubaker@google.com>
+Date: Sat, 23 Dec 2017 20:06:44 -0800
+Subject: [PATCH 0759/1018] Relax Instant Apps Settings whitelist enforcement
+
+The strict whitelist of settings for Instant Apps is leading to too much
+unintended breakage, remove the enforcement until better infrastructure
+can be added to make sure settings that should be whitelisted are.
+
+Bug: 71009655
+Test: Coming in a follow up
+Change-Id: Ie089dc26cec87207515d15ba881e1a0aa49a9c51
+---
+ .../providers/settings/SettingsProvider.java        | 21 +++++++--------------
+ 1 file changed, 7 insertions(+), 14 deletions(-)
+
+diff --git a/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java b/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java
+index 7d7f9ae..04be92e 100644
+--- a/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java
++++ b/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java
+@@ -1687,18 +1687,9 @@ public class SettingsProvider extends ContentProvider {
+     }
+ 
+     private List<String> getSettingsNamesLocked(int settingsType, int userId) {
+-        boolean instantApp;
+-        if (UserHandle.getAppId(Binder.getCallingUid()) < Process.FIRST_APPLICATION_UID) {
+-            instantApp = false;
+-        } else {
+-            ApplicationInfo ai = getCallingApplicationInfoOrThrow();
+-            instantApp = ai.isInstantApp();
+-        }
+-        if (instantApp) {
+-            return new ArrayList<String>(getInstantAppAccessibleSettings(settingsType));
+-        } else {
+-            return mSettingsRegistry.getSettingsNamesLocked(settingsType, userId);
+-        }
++        // Don't enforce the instant app whitelist for now -- its too prone to unintended breakage
++        // in the current form.
++        return mSettingsRegistry.getSettingsNamesLocked(settingsType, userId);
+     }
+ 
+     private void enforceSettingReadable(String settingName, int settingsType, int userId) {
+@@ -1711,8 +1702,10 @@ public class SettingsProvider extends ContentProvider {
+         }
+         if (!getInstantAppAccessibleSettings(settingsType).contains(settingName)
+                 && !getOverlayInstantAppAccessibleSettings(settingsType).contains(settingName)) {
+-            throw new SecurityException("Setting " + settingName + " is not accessible from"
+-                    + " ephemeral package " + getCallingPackage());
++            // Don't enforce the instant app whitelist for now -- its too prone to unintended
++            // breakage in the current form.
++            Slog.w(LOG_TAG, "Instant App " + ai.packageName
++                    + " trying to access unexposed setting, this will be an error in the future.");
+         }
+     }
+ 
+-- 
+2.7.4
+

@@ -1,0 +1,44 @@
+From 875d27e45e48c6774de3bbaa42b1e0da2f647675 Mon Sep 17 00:00:00 2001
+From: Vinay Kalia <vinaykalia@google.com>
+Date: Fri, 1 Sep 2017 12:18:10 -0700
+Subject: [PATCH 0196/1018] Update documentation for startScan
+
+With change c4a1e1, unfiltered BLE scans are stopped on screen off
+and resumed when screen is turned back on. This is done to save power.
+This change updates the documentation accordingly.
+
+BUG: 62264269
+Test: Documentation update.
+Change-Id: I2d8e9f9f122f978c4d4f59d4139cb51cd4e4a123
+---
+ core/java/android/bluetooth/le/BluetoothLeScanner.java | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/core/java/android/bluetooth/le/BluetoothLeScanner.java b/core/java/android/bluetooth/le/BluetoothLeScanner.java
+index ad9e20b..dd1a61c 100644
+--- a/core/java/android/bluetooth/le/BluetoothLeScanner.java
++++ b/core/java/android/bluetooth/le/BluetoothLeScanner.java
+@@ -99,7 +99,9 @@ public final class BluetoothLeScanner {
+ 
+     /**
+      * Start Bluetooth LE scan with default parameters and no filters. The scan results will be
+-     * delivered through {@code callback}.
++     * delivered through {@code callback}. For unfiltered scans, scanning is stopped on screen
++     * off to save power. Scanning is resumed when screen is turned on again. To avoid this, use
++     * {@link #startScan(List, ScanSettings, ScanCallback)} with desired {@link ScanFilter}.
+      * <p>
+      * An app must hold
+      * {@link android.Manifest.permission#ACCESS_COARSE_LOCATION ACCESS_COARSE_LOCATION} or
+@@ -116,6 +118,9 @@ public final class BluetoothLeScanner {
+ 
+     /**
+      * Start Bluetooth LE scan. The scan results will be delivered through {@code callback}.
++     * For unfiltered scans, scanning is stopped on screen off to save power. Scanning is
++     * resumed when screen is turned on again. To avoid this, do filetered scanning by
++     * using proper {@link ScanFilter}.
+      * <p>
+      * An app must hold
+      * {@link android.Manifest.permission#ACCESS_COARSE_LOCATION ACCESS_COARSE_LOCATION} or
+-- 
+2.7.4
+

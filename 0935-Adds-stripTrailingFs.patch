@@ -1,0 +1,35 @@
+From b40a26c43d30f475682b59dbbe404bae932b68b0 Mon Sep 17 00:00:00 2001
+From: Jun Yin <junyin@google.com>
+Date: Wed, 24 Jan 2018 12:13:37 -0800
+Subject: [PATCH 0935/1018] Adds stripTrailingFs
+
+This function removes padding 'F' characters in a string (e.g., ICCID).
+
+Bug: 38206971
+Test: unit test in another cl
+Change-Id: If77604576c5bd26404cdc436f8297191664325a4
+---
+ telephony/java/com/android/internal/telephony/uicc/IccUtils.java | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/telephony/java/com/android/internal/telephony/uicc/IccUtils.java b/telephony/java/com/android/internal/telephony/uicc/IccUtils.java
+index 9f8b3a8..c095438 100644
+--- a/telephony/java/com/android/internal/telephony/uicc/IccUtils.java
++++ b/telephony/java/com/android/internal/telephony/uicc/IccUtils.java
+@@ -837,6 +837,13 @@ public class IccUtils {
+     }
+ 
+     /**
++     * Strip all the trailing 'F' characters of a string, e.g., an ICCID.
++     */
++    public static String stripTrailingFs(String s) {
++        return s == null ? null : s.replaceAll("(?i)f*$", "");
++    }
++
++    /**
+      * Converts a character of [0-9a-aA-F] to its hex value in a byte. If the character is not a
+      * hex number, 0 will be returned.
+      */
+-- 
+2.7.4
+

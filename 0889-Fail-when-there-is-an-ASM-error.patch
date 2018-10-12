@@ -1,0 +1,39 @@
+From 9f17dfcba6f286bca0fb47c32105c07328a4cc5c Mon Sep 17 00:00:00 2001
+From: Benoit Lamarche <benoitlamarche@google.com>
+Date: Mon, 22 Jan 2018 17:38:41 +0100
+Subject: [PATCH 0889/1018] Fail when there is an ASM error
+
+Otherwise during a build, Locked Region Code Injection may encounter an
+ASM Analyzer exception, and the build will not fail, even though
+injection won't have succeeded.
+
+Test: make
+Change-Id: Iee69f1a78fde735db62c7f73405b8cec4e410793
+---
+ .../src/lockedregioncodeinjection/LockFindingClassVisitor.java         | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/tools/locked_region_code_injection/src/lockedregioncodeinjection/LockFindingClassVisitor.java b/tools/locked_region_code_injection/src/lockedregioncodeinjection/LockFindingClassVisitor.java
+index ee0e36c..81a0773 100644
+--- a/tools/locked_region_code_injection/src/lockedregioncodeinjection/LockFindingClassVisitor.java
++++ b/tools/locked_region_code_injection/src/lockedregioncodeinjection/LockFindingClassVisitor.java
+@@ -18,7 +18,6 @@ import java.util.Arrays;
+ import java.util.LinkedList;
+ import java.util.List;
+ import org.objectweb.asm.ClassVisitor;
+-import org.objectweb.asm.Label;
+ import org.objectweb.asm.MethodVisitor;
+ import org.objectweb.asm.Opcodes;
+ import org.objectweb.asm.commons.TryCatchBlockSorter;
+@@ -101,7 +100,7 @@ class LockFindingClassVisitor extends ClassVisitor {
+             try {
+                 a.analyze(owner, mn);
+             } catch (AnalyzerException e) {
+-                e.printStackTrace();
++                throw new RuntimeException("Locked region code injection: " + e.getMessage(), e);
+             }
+             InsnList instructions = mn.instructions;
+ 
+-- 
+2.7.4
+

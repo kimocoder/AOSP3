@@ -1,0 +1,33 @@
+From 6ec28df799eb53606d861f35403ebdbe48100d4b Mon Sep 17 00:00:00 2001
+From: Ben Schwartz <bemasc@google.com>
+Date: Mon, 2 Oct 2017 13:08:06 -0400
+Subject: [PATCH 0319/1018] New function signature for setResolverConfiguration
+
+Bug: 64753847
+Test: Tests pass.  Normal web browsing works normally.
+Change-Id: I2dc2b6ef1c82d9b408501fa73be9c7d0f8672d06
+---
+ services/core/java/com/android/server/NetworkManagementService.java | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/services/core/java/com/android/server/NetworkManagementService.java b/services/core/java/com/android/server/NetworkManagementService.java
+index f0528bc..355e949 100644
+--- a/services/core/java/com/android/server/NetworkManagementService.java
++++ b/services/core/java/com/android/server/NetworkManagementService.java
+@@ -1980,8 +1980,12 @@ public class NetworkManagementService extends INetworkManagementService.Stub
+ 
+         final String[] domainStrs = domains == null ? new String[0] : domains.split(" ");
+         final int[] params = { sampleValidity, successThreshold, minSamples, maxSamples };
++        final boolean useTls = false;
++        final String tlsHostname = "";
++        final String[] tlsFingerprints = new String[0];
+         try {
+-            mNetdService.setResolverConfiguration(netId, servers, domainStrs, params);
++            mNetdService.setResolverConfiguration(netId, servers, domainStrs, params,
++                    useTls, tlsHostname, tlsFingerprints);
+         } catch (RemoteException e) {
+             throw new RuntimeException(e);
+         }
+-- 
+2.7.4
+

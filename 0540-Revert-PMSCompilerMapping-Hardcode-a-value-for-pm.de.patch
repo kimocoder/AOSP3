@@ -1,0 +1,32 @@
+From 1b55ccb1b2131c10b125c6c041ee15f67151ee0f Mon Sep 17 00:00:00 2001
+From: Andreas Gampe <agampe@google.com>
+Date: Wed, 8 Nov 2017 02:21:58 +0000
+Subject: [PATCH 0540/1018] Revert "PMSCompilerMapping: Hardcode a value for
+ pm.dexopt.shared"
+
+This reverts commit e131dac848cb4d0998e1dee2219382250c71d277.
+
+Reason for revert: ART default properties are now in /system.
+
+Bug: 68755013
+Change-Id: I32d938abb73c8d8df74716ede8032d9874086fda
+---
+ .../com/android/server/pm/PackageManagerServiceCompilerMapping.java     | 2 --
+ 1 file changed, 2 deletions(-)
+
+diff --git a/services/core/java/com/android/server/pm/PackageManagerServiceCompilerMapping.java b/services/core/java/com/android/server/pm/PackageManagerServiceCompilerMapping.java
+index 781216c..cf9e6f3 100644
+--- a/services/core/java/com/android/server/pm/PackageManagerServiceCompilerMapping.java
++++ b/services/core/java/com/android/server/pm/PackageManagerServiceCompilerMapping.java
+@@ -59,8 +59,6 @@ public class PackageManagerServiceCompilerMapping {
+         // vendor.
+         if ("pm.dexopt.inactive".equals(sysPropName)) {
+             sysPropValue = "verify";
+-        } else if ("pm.dexopt.shared".equals(sysPropName)) {
+-            sysPropValue = "speed";
+         } else {
+             sysPropValue = SystemProperties.get(sysPropName);
+         }
+-- 
+2.7.4
+

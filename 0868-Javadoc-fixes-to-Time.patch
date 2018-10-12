@@ -1,0 +1,46 @@
+From 3d3d7f1a8d711210ec48ccbc15306d43130e0dba Mon Sep 17 00:00:00 2001
+From: Neil Fuller <nfuller@google.com>
+Date: Wed, 17 Jan 2018 21:13:21 +0000
+Subject: [PATCH 0868/1018] Javadoc fixes to Time
+
+Fixing errors noticed while inspecting the code.
+
+Test: None - docs only
+Change-Id: Ib6d427c4339f0b8e56eb72b12e89c1095245d6b4
+---
+ core/java/android/text/format/Time.java | 5 ++---
+ 1 file changed, 2 insertions(+), 3 deletions(-)
+
+diff --git a/core/java/android/text/format/Time.java b/core/java/android/text/format/Time.java
+index bbd9c9c..562ae7a 100644
+--- a/core/java/android/text/format/Time.java
++++ b/core/java/android/text/format/Time.java
+@@ -358,7 +358,7 @@ public class Time {
+     }
+ 
+     /**
+-     * Return the current time in YYYYMMDDTHHMMSS<tz> format
++     * Return the current time in YYYYMMDDTHHMMSS&lt;tz&gt; format
+      */
+     @Override
+     public String toString() {
+@@ -738,6 +738,7 @@ public class Time {
+      * <p>
+      * You should also use <tt>toMillis(false)</tt> if you want
+      * to read back the same milliseconds that you set with {@link #set(long)}
++     * or {@link #set(Time)} or after parsing a date string.
+      *
+      * <p>
+      * This method can return {@code -1} when the date / time fields have been
+@@ -745,8 +746,6 @@ public class Time {
+      * For example, when daylight savings transitions cause an hour to be
+      * skipped: times within that hour will return {@code -1} if isDst =
+      * {@code -1}.
+-     *
+-     * or {@link #set(Time)} or after parsing a date string.
+      */
+     public long toMillis(boolean ignoreDst) {
+         calculator.copyFieldsFromTime(this);
+-- 
+2.7.4
+
