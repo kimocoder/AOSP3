@@ -215,6 +215,7 @@ ir::EncodedMethod* MethodBuilder::Encode() {
   code->outs_count = decl_->prototype->return_type == dex_->GetOrAddType("V") ? 0 : 1;
   EncodeInstructions();
   code->instructions = slicer::ArrayView<const ::dex::u2>(buffer_.data(), buffer_.size());
+  // TODO: check why the opcodes get zeroed out.
   method->code = code;
 
   class_->direct_methods.push_back(method);
@@ -270,10 +271,10 @@ void MethodBuilder::EncodeReturn(const Instruction& instruction) {
 }
 
 void MethodBuilder::EncodeMove(const Instruction& instruction) {
-  DCHECK_EQ(Instruction::Op::kMove, instruction.opcode());
-  DCHECK(instruction.dest().has_value());
-  DCHECK(instruction.dest()->is_register() || instruction.dest()->is_parameter());
-  DCHECK_EQ(1, instruction.args().size());
+  CHECK_EQ(Instruction::Op::kMove, instruction.opcode());
+  CHECK(instruction.dest().has_value());
+  CHECK(instruction.dest()->is_register() || instruction.dest()->is_parameter());
+  CHECK_EQ(1, instruction.args().size());
 
   const Value& source = instruction.args()[0];
 
@@ -298,6 +299,7 @@ void MethodBuilder::EncodeInvokeVirtual(const Instruction& instruction) {
 
   size_t real_reg = RegisterValue(this_arg) & 0xf;
   buffer_.push_back(1 << 12 | art::Instruction::INVOKE_VIRTUAL);
+  CHECK_NE(0, buffer_.back());
   buffer_.push_back(instruction.method_id());
   buffer_.push_back(real_reg);
 
