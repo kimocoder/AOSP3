@@ -1,0 +1,73 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "b5ef9ea0_58ce0721",
+        "filename": "cmds/statsd/src/atoms.proto",
+        "patchSetId": 2
+      },
+      "lineNbr": 124,
+      "author": {
+        "id": 1273909
+      },
+      "writtenOn": "2018-11-22T11:31:07Z",
+      "side": 1,
+      "message": "Question for the owners of this file: why are these two fields using tag 94 and 95? Is it ok to use tag 82 in our new field, or is it possibly \"burnt\" by obsolete fields?\n\nAlso, do we need a comment \"// 83-93 are available\"? Or a \"// Next: 83\" tag?",
+      "range": {
+        "startLine": 123,
+        "startChar": 0,
+        "endLine": 124,
+        "endChar": 51
+      },
+      "revId": "4225bbefbbd999aca3dc1265529015f8f2b4e864",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "17c01d5e_ba6ccef9",
+        "filename": "cmds/statsd/src/atoms.proto",
+        "patchSetId": 2
+      },
+      "lineNbr": 1287,
+      "author": {
+        "id": 1273909
+      },
+      "writtenOn": "2018-11-22T11:31:07Z",
+      "side": 1,
+      "message": "This doesn\u0027t seem very useful though...\n\nIf this was a stable id such as the hash of the SSID, it would be possible to aggregate data by this field to find networks with interesting properties...\n\nBut finding an acceptable stable id might require some more design, so I\u0027d rather not have a network id at all or perhaps something very basic such as \"network_type \u003d { WIFI, ETHERNET, MOBILE, ... }",
+      "range": {
+        "startLine": 1287,
+        "startChar": 4,
+        "endLine": 1287,
+        "endChar": 29
+      },
+      "revId": "4225bbefbbd999aca3dc1265529015f8f2b4e864",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "6bd5c8eb_4c0e112b",
+        "filename": "cmds/statsd/src/atoms.proto",
+        "patchSetId": 2
+      },
+      "lineNbr": 1296,
+      "author": {
+        "id": 1273909
+      },
+      "writtenOn": "2018-11-22T11:31:07Z",
+      "side": 1,
+      "message": "Let\u0027s do micros: many network types can deliver sub-millisecond responses.\n\nBy the way, are we going to exclude cached responses?",
+      "range": {
+        "startLine": 1296,
+        "startChar": 19,
+        "endLine": 1296,
+        "endChar": 28
+      },
+      "revId": "4225bbefbbd999aca3dc1265529015f8f2b4e864",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
