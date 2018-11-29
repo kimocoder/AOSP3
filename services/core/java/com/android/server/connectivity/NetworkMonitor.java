@@ -249,6 +249,12 @@ public class NetworkMonitor extends StateMachine {
      */
     public static final int EVENT_DNS_NOTIFICATION = BASE + 17;
 
+    /**
+     * ConnectivityService notifies NetworkMonitor of NetworkCapabilities change
+     * obj = Updated NetworkCapabilities of the network
+     */
+    public static final int EVENT_CAPABILITIES_CHANGED = BASE + 18;
+
     // Start mReevaluateDelayMs at this value and double.
     private static final int INITIAL_REEVALUATE_DELAY_MS = 1000;
     private static final int MAX_REEVALUATE_DELAY_MS = 10*60*1000;
@@ -337,6 +343,7 @@ public class NetworkMonitor extends StateMachine {
     private final int mDataStallEvaluationType;
     private final DnsStallDetector mDnsStallDetector;
     private long mLastProbeTime;
+    private NetworkCapabilities mNetworkCapabilities;
 
     public NetworkMonitor(Context context, Handler handler, NetworkAgentInfo networkAgentInfo,
             NetworkRequest defaultRequest) {
@@ -364,7 +371,7 @@ public class NetworkMonitor extends StateMachine {
         mTelephonyManager = (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
         mWifiManager = (WifiManager) context.getSystemService(Context.WIFI_SERVICE);
         mDefaultRequest = defaultRequest;
-
+        mNetworkCapabilities = new NetworkCapabilities(mNetworkAgentInfo.networkCapabilities);
         addState(mDefaultState);
         addState(mMaybeNotifyState, mDefaultState);
             addState(mEvaluatingState, mMaybeNotifyState);
@@ -429,7 +436,7 @@ public class NetworkMonitor extends StateMachine {
 
     private boolean isValidationRequired() {
         return isValidationRequired(
-                mDefaultRequest.networkCapabilities, mNetworkAgentInfo.networkCapabilities);
+                mDefaultRequest.networkCapabilities, mNetworkCapabilities);
     }
 
 
@@ -539,6 +546,9 @@ public class NetworkMonitor extends StateMachine {
                 }
                 case EVENT_DNS_NOTIFICATION:
                     mDnsStallDetector.accumulateConsecutiveDnsTimeoutCount(message.arg1);
+                    break;
+                case EVENT_CAPABILITIES_CHANGED:
+                    mNetworkCapabilities = (NetworkCapabilities) message.obj;
                     break;
                 default:
                     break;
@@ -953,6 +963,32 @@ public class NetworkMonitor extends StateMachine {
         @Override
         public boolean processMessage(Message message) {
             switch (message.what) {
+                case CMD_REEVALUATE:
+                    // Not reevaluate since internet is supposed to be unavailable if
+                    // network is suspended.
+                    if (!mNetworkCapabilities.hasCapability(
+                            NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED)) {
+                        log("Network is suspended. Ignore reevalation");
+                        return HANDLED;
+                    }
+                    return NOT_HANDLED;
+                case EVENT_CAPABILITIES_CHANGED:
+                    final NetworkCapabilities newNc = (NetworkCapabilities) message.obj;
+                    final boolean newIsSuspended =
+                            !newNc.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED);
+                    final boolean oldIsSuspended =
+                            !mNetworkCapabilities.hasCapability(
+                            NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED);
+
+                    // If network is resumed from suspended state, check if CMD_REEVALUATE is
+                    // dropped previously. Send the dropped CMD_REEVALUATE if no such message in
+                    // the message queue.
+                    if (oldIsSuspended && !newIsSuspended && !hasMessages(CMD_REEVALUATE)) {
+                        final Message msg = obtainMessage(CMD_REEVALUATE, ++mReevaluateToken, 0);
+                        sendMessageDelayed(msg, mReevaluateDelayMs);
+                    }
+                    mNetworkCapabilities = newNc;
+                    return HANDLED;
                 default:
                     return NOT_HANDLED;
             }
@@ -1484,7 +1520,7 @@ public class NetworkMonitor extends StateMachine {
     }
 
     private void logNetworkEvent(int evtype) {
-        int[] transports = mNetworkAgentInfo.networkCapabilities.getTransportTypes();
+        int[] transports = mNetworkCapabilities.getTransportTypes();
         mMetricsLog.log(mNetId, transports, new NetworkEvent(evtype));
     }
 
@@ -1506,14 +1542,14 @@ public class NetworkMonitor extends StateMachine {
 
     private void maybeLogEvaluationResult(int evtype) {
         if (mEvaluationTimer.isRunning()) {
-            int[] transports = mNetworkAgentInfo.networkCapabilities.getTransportTypes();
+            int[] transports = mNetworkCapabilities.getTransportTypes();
             mMetricsLog.log(mNetId, transports, new NetworkEvent(evtype, mEvaluationTimer.stop()));
             mEvaluationTimer.reset();
         }
     }
 
     private void logValidationProbe(long durationMs, int probeType, int probeResult) {
-        int[] transports = mNetworkAgentInfo.networkCapabilities.getTransportTypes();
+        int[] transports = mNetworkCapabilities.getTransportTypes();
         boolean isFirstValidation = validationStage().isFirstValidation;
         ValidationProbeEvent ev = new ValidationProbeEvent();
         ev.probeType = ValidationProbeEvent.makeProbeType(probeType, isFirstValidation);
@@ -1642,9 +1678,16 @@ public class NetworkMonitor extends StateMachine {
         boolean result = false;
         // Reevaluation will generate traffic. Thus, set a minimal reevaluation timer to limit the
         // possible traffic cost in metered network.
-        if (mNetworkAgentInfo.networkCapabilities.isMetered()
+        if (mNetworkCapabilities.isMetered()
                 && (SystemClock.elapsedRealtime() - getLastProbeTime()
                 < mDataStallMinEvaluateTime)) {
+            return false;
+        }
+
+        // Not evaluate data stall since data is supposed to be unavailable if network is
+        // suspended.
+        if (!mNetworkCapabilities.hasCapability(
+                NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED)) {
             return false;
         }
 
