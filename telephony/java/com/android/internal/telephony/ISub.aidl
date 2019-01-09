@@ -115,6 +115,12 @@ interface ISub {
     int addSubInfoRecord(String iccId, int slotIndex);
 
     /**
+     * clear an SubscriptionInfo to subinfo database if needed by updating slot index to invalid
+     * @param slotIndex the slot which the SIM is removed
+     */
+    void clearSubInfoRecord(int slotIndex);
+
+    /**
      * Set SIM icon tint color by simInfo index
      * @param tint the icon tint color of the SIM
      * @param subId the unique SubscriptionInfo index in database

@@ -1328,6 +1328,30 @@ public class SubscriptionManager {
     }
 
     /**
+     * Clear an SubscriptionInfo to subinfo database if needed by updating slot index to invalid
+     * @param slotIndex the slot which the SIM is removed
+     * @hide
+     */
+    public void clearSubscriptionInfoRecord(int slotIndex) {
+        if (VDBG) logd("[clearSubscriptionInfoRecord]+  slotIndex:" + slotIndex);
+        if (!isValidSlotIndex(slotIndex)) {
+            logd("[clearSubscriptionInfoRecord]- invalid slotIndex");
+        }
+
+        try {
+            ISub iSub = ISub.Stub.asInterface(ServiceManager.getService("isub"));
+            if (iSub != null) {
+                // FIXME: This returns 1 on success, 0 on error should should we return it?
+                iSub.clearSubInfoRecord(slotIndex);
+            } else {
+                logd("[clearSubscriptionInfoRecord]- ISub service is null");
+            }
+        } catch (RemoteException ex) {
+            // ignore it
+        }
+    }
+
+    /**
      * Set SIM icon tint color by simInfo index
      * @param tint the RGB value of icon tint color of the SIM
      * @param subId the unique SubInfoRecord index in database
