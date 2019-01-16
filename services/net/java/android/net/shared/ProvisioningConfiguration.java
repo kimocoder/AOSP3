@@ -183,6 +183,15 @@ public class ProvisioningConfiguration {
         }
 
         /**
+         * Specify the L2Key that IpClient should use to write data in the memory store for this
+         * network.
+         */
+        public Builder withIpMemoryStoreL2Key(String l2Key) {
+            mConfig.mL2Key = l2Key;
+            return this;
+        }
+
+        /**
          * Build the configuration using previously specified parameters.
          */
         public ProvisioningConfiguration build() {
@@ -202,6 +211,7 @@ public class ProvisioningConfiguration {
     public int mIPv6AddrGenMode = INetd.IPV6_ADDR_GEN_MODE_STABLE_PRIVACY;
     public Network mNetwork = null;
     public String mDisplayName = null;
+    public String mL2Key = null;
 
     public ProvisioningConfiguration() {} // used by Builder
 
@@ -218,6 +228,7 @@ public class ProvisioningConfiguration {
         mIPv6AddrGenMode = other.mIPv6AddrGenMode;
         mNetwork = other.mNetwork;
         mDisplayName = other.mDisplayName;
+        mL2Key = other.mL2Key;
     }
 
     /**
@@ -235,6 +246,7 @@ public class ProvisioningConfiguration {
         p.ipv6AddrGenMode = mIPv6AddrGenMode;
         p.network = NetworkParcelableUtil.toStableParcelable(mNetwork);
         p.displayName = mDisplayName;
+        p.l2Key = mL2Key;
         return p;
     }
 
@@ -255,6 +267,7 @@ public class ProvisioningConfiguration {
         config.mIPv6AddrGenMode = p.ipv6AddrGenMode;
         config.mNetwork = NetworkParcelableUtil.fromStableParcelable(p.network);
         config.mDisplayName = p.displayName;
+        config.mL2Key = p.l2Key;
         return config;
     }
 
@@ -273,6 +286,7 @@ public class ProvisioningConfiguration {
                 .add("mIPv6AddrGenMode: " + mIPv6AddrGenMode)
                 .add("mNetwork: " + mNetwork)
                 .add("mDisplayName: " + mDisplayName)
+                .add("mL2Key: " + mL2Key)
                 .toString();
     }
 

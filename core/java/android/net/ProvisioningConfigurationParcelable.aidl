@@ -31,4 +31,5 @@ parcelable ProvisioningConfigurationParcelable {
     int ipv6AddrGenMode;
     NetworkParcelable network;
     String displayName;
+    String l2Key;
 }
