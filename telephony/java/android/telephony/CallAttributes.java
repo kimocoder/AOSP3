@@ -50,10 +50,9 @@ public class CallAttributes implements Parcelable {
     }
 
     private CallAttributes(Parcel in) {
-        mPreciseCallState = (PreciseCallState)
-                in.readValue(PreciseCallState.class.getClassLoader());
+        mPreciseCallState = in.readParcelable(PreciseCallState.class.getClassLoader());
         mNetworkType = in.readInt();
-        mCallQuality = (CallQuality) in.readValue(CallQuality.class.getClassLoader());
+        mCallQuality = in.readParcelable(CallQuality.class.getClassLoader());
     }
 
     // getters
@@ -134,9 +133,9 @@ public class CallAttributes implements Parcelable {
      * {@link Parcelable#writeToParcel}
      */
     public void writeToParcel(Parcel dest, @Parcelable.WriteFlags int flags) {
-        mPreciseCallState.writeToParcel(dest, flags);
+        mPreciseCallState.writeToParcel(dest, 0);
         dest.writeInt(mNetworkType);
-        mCallQuality.writeToParcel(dest, flags);
+        mCallQuality.writeToParcel(dest, 0);
     }
 
     public static final Parcelable.Creator<CallAttributes> CREATOR = new Parcelable.Creator() {
