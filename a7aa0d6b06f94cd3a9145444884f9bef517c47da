@@ -1,0 +1,73 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "e1989c45_c6065b1d",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 2
+      },
+      "lineNbr": 10,
+      "author": {
+        "id": 1012974
+      },
+      "writtenOn": "2019-01-31T15:35:50Z",
+      "side": 1,
+      "message": "Just to make sure I understand - you mean it avoids a native crash? It\u0027ll still throw an Exception - do you think the caller is catching that?",
+      "range": {
+        "startLine": 10,
+        "startChar": 24,
+        "endLine": 10,
+        "endChar": 35
+      },
+      "revId": "a7aa0d6b06f94cd3a9145444884f9bef517c47da",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "68db5f65_f1c2b4b8",
+        "filename": "graphics/java/android/graphics/Bitmap.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 830,
+      "author": {
+        "id": 1012974
+      },
+      "writtenOn": "2019-01-31T15:35:50Z",
+      "side": 1,
+      "message": "mNativePtr should never be 0. We don\u0027t check for 0 anywhere else in the code, so no need for this check here.",
+      "range": {
+        "startLine": 830,
+        "startChar": 12,
+        "endLine": 830,
+        "endChar": 34
+      },
+      "revId": "a7aa0d6b06f94cd3a9145444884f9bef517c47da",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "b4dfcc03_11ad06e7",
+        "filename": "graphics/java/android/graphics/Bitmap.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 833,
+      "author": {
+        "id": 1012974
+      },
+      "writtenOn": "2019-01-31T15:35:50Z",
+      "side": 1,
+      "message": "I think you want something like:\n\ncheckRecycled(\"Can\u0027t create with a recycled source\");",
+      "range": {
+        "startLine": 830,
+        "startChar": 8,
+        "endLine": 833,
+        "endChar": 9
+      },
+      "revId": "a7aa0d6b06f94cd3a9145444884f9bef517c47da",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
