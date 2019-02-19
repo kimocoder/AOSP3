@@ -1,0 +1,50 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "27b9587a_28bc4fa0",
+        "filename": "graphics/java/android/graphics/Bitmap.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 818,
+      "author": {
+        "id": 1012974
+      },
+      "writtenOn": "2019-02-19T14:21:54Z",
+      "side": 1,
+      "message": "I wonder if this should be an IllegalArgumentException, since the recycled Bitmap is passed as an argument?",
+      "range": {
+        "startLine": 818,
+        "startChar": 15,
+        "endLine": 818,
+        "endChar": 36
+      },
+      "revId": "b096c790f05443c70124f957befc262451056ac5",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "55d6acde_b71bc5a5",
+        "filename": "graphics/java/android/graphics/Bitmap.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 833,
+      "author": {
+        "id": 1012974
+      },
+      "writtenOn": "2019-02-19T14:21:54Z",
+      "side": 1,
+      "message": "I think you can just use:\n\n    source.checkRecycled(\u003cerror message\u003e);\n\n(Though if we want an IllegalArgumentException, you\u0027ll need to check it manually, as you do here.)\n\nPreviously I suggested you use \"Can\u0027t create with a recycled source\" for the \u003cerror message\u003e. Maybe a more appropriate/clear message is something like \"Cannot use a recycled source in createBitmap\". I\u0027m not sure what this message (\"Can\u0027t create a recycled bitmap\") means.",
+      "range": {
+        "startLine": 831,
+        "startChar": 0,
+        "endLine": 833,
+        "endChar": 9
+      },
+      "revId": "b096c790f05443c70124f957befc262451056ac5",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
