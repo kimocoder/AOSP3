@@ -63,7 +63,7 @@ public abstract class RcsThread {
             @NonNull RcsIncomingMessageCreationParams rcsIncomingMessageCreationParams)
             throws RcsMessageStoreException {
         return new RcsIncomingMessage(RcsControllerCall.call(iRcs -> iRcs.addIncomingMessage(
-                mThreadId, rcsIncomingMessageCreationParams)));
+                mThreadId, isGroup(), rcsIncomingMessageCreationParams)));
     }
 
     /**
@@ -77,7 +77,7 @@ public abstract class RcsThread {
             @NonNull RcsOutgoingMessageCreationParams rcsOutgoingMessageCreationParams)
             throws RcsMessageStoreException {
         int messageId = RcsControllerCall.call(iRcs -> iRcs.addOutgoingMessage(
-                mThreadId, rcsOutgoingMessageCreationParams));
+                mThreadId, isGroup(), rcsOutgoingMessageCreationParams));
 
         return new RcsOutgoingMessage(messageId);
     }

@@ -73,11 +73,11 @@ interface IRcs {
     /////////////////////////
 
     // Creates a new RcsIncomingMessage on the given thread and returns its row ID
-    int addIncomingMessage(int rcsThreadId,
+    int addIncomingMessage(int rcsThreadId, boolean isGroup,
             in RcsIncomingMessageCreationParams rcsIncomingMessageCreationParams);
 
     // Creates a new RcsOutgoingMessage on the given thread and returns its row ID
-    int addOutgoingMessage(int rcsThreadId,
+    int addOutgoingMessage(int rcsThreadId, boolean isGroup,
             in RcsOutgoingMessageCreationParams rcsOutgoingMessageCreationParams);
 
     // TODO: modify RcsProvider URI's to allow deleting a message without specifying its thread

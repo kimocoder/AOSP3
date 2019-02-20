@@ -143,7 +143,7 @@ public final class RcsFileTransferCreationParams implements Parcelable {
     /**
      * A builder to create instances of {@link RcsFileTransferCreationParams}
      */
-    public class Builder {
+    public static class Builder {
         private String mRcsFileTransferSessionId;
         private Uri mContentUri;
         private String mContentMimeType;
