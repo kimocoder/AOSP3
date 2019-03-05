@@ -16,11 +16,6 @@
 
 package com.android.server.am;
 
-import com.android.internal.app.procstats.ServiceState;
-import com.android.internal.os.BatteryStatsImpl;
-import com.android.server.LocalServices;
-import com.android.server.notification.NotificationManagerInternal;
-
 import android.app.INotificationManager;
 import android.app.Notification;
 import android.app.NotificationManager;
@@ -44,6 +39,11 @@ import android.util.Slog;
 import android.util.TimeUtils;
 import android.util.proto.ProtoOutputStream;
 import android.util.proto.ProtoUtils;
+
+import com.android.internal.app.procstats.ServiceState;
+import com.android.internal.os.BatteryStatsImpl;
+import com.android.server.LocalServices;
+import com.android.server.notification.NotificationManagerInternal;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -651,7 +651,7 @@ final class ServiceRecord extends Binder implements ComponentName.WithComponentN
                         }
                         if (nm.getNotificationChannel(localPackageName, appUid,
                                 localForegroundNoti.getChannelId()) == null) {
-                            int targetSdkVersion = Build.VERSION_CODES.O_MR1;
+                            int targetSdkVersion = Build.VERSION_CODES.O;
                             try {
                                 final ApplicationInfo applicationInfo =
                                         ams.mContext.getPackageManager().getApplicationInfoAsUser(
@@ -659,7 +659,7 @@ final class ServiceRecord extends Binder implements ComponentName.WithComponentN
                                 targetSdkVersion = applicationInfo.targetSdkVersion;
                             } catch (PackageManager.NameNotFoundException e) {
                             }
-                            if (targetSdkVersion >= Build.VERSION_CODES.O_MR1) {
+                            if (targetSdkVersion >= Build.VERSION_CODES.O) {
                                 throw new RuntimeException(
                                         "invalid channel for service notification: "
                                                 + foregroundNoti);
