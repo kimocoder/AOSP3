@@ -2587,7 +2587,7 @@ public class LocationManagerService extends ILocationManager.Stub {
                         Settings.Secure.LOCATION_PROVIDERS_ALLOWED,
                         userId);
                 if (allowedProviders == null) {
-                    return false;
+                    return isLocationEnabledForUserWithPFallback(userId);
                 }
                 final List<String> providerList = Arrays.asList(allowedProviders.split(","));
                 for(String provider : mRealProviders.keySet()) {
@@ -2599,10 +2599,23 @@ public class LocationManagerService extends ILocationManager.Stub {
                         return true;
                     }
                 }
-                return false;
+                return isLocationEnabledForUserWithPFallback(userId);
             }
         } finally {
             Binder.restoreCallingIdentity(identity);
+        }
+    }
+
+    private boolean isLocationEnabledForUserWithPFallback(int userId) {
+        try {
+            int mode = Settings.Secure.getIntForUser(
+                    mContext.getContentResolver(),
+                    Settings.Secure.LOCATION_MODE,
+                    Settings.Secure.LOCATION_MODE_OFF,
+                    userId);
+            return mode != Settings.Secure.LOCATION_MODE_OFF;
+        } catch (NumberFormatException e) {
+            return false;
         }
     }
 
@@ -2635,9 +2648,6 @@ public class LocationManagerService extends ILocationManager.Stub {
                     allProvidersSet.add(LocationManager.GPS_PROVIDER);
                     allProvidersSet.add(LocationManager.NETWORK_PROVIDER);
                 }
-                if (allProvidersSet.isEmpty()) {
-                    return;
-                }
                 // to ensure thread safety, we write the provider name with a '+' or '-'
                 // and let the SettingsProvider handle it rather than reading and modifying
                 // the list of enabled providers.
@@ -2653,11 +2663,19 @@ public class LocationManagerService extends ILocationManager.Stub {
                     locationProvidersAllowed.append(",");
                 }
                 // Remove the trailing comma
-                locationProvidersAllowed.setLength(locationProvidersAllowed.length() - 1);
+                if (locationProvidersAllowed.length() > 0) {
+                    locationProvidersAllowed.setLength(locationProvidersAllowed.length() - 1);
+                }
                 Settings.Secure.putStringForUser(
                         mContext.getContentResolver(),
                         Settings.Secure.LOCATION_PROVIDERS_ALLOWED,
                         locationProvidersAllowed.toString(),
+                        userId);
+                Settings.Secure.putIntForUser(
+                        mContext.getContentResolver(),
+                        Settings.Secure.LOCATION_MODE,
+                        enabled ? Settings.Secure.LOCATION_MODE_HIGH_ACCURACY
+                                : Settings.Secure.LOCATION_MODE_OFF,
                         userId);
             }
         } finally {
