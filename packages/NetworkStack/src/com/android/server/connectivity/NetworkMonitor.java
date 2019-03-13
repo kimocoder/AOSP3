@@ -1544,8 +1544,7 @@ public class NetworkMonitor extends StateMachine {
             }
             httpsProbe.join();
             final boolean isHttpSuccessful =
-                    (httpProbe.result().isSuccessful()
-                    || (fallbackProbeResult != null && fallbackProbeResult.isSuccessful()));
+                    (fallbackProbeResult != null && fallbackProbeResult.isSuccessful());
             if (httpsProbe.result().isFailed() && isHttpSuccessful) {
                 return CaptivePortalProbeResult.PARTIAL;
             }
