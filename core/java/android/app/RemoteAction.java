@@ -131,6 +131,13 @@ public final class RemoteAction implements Parcelable {
         return 0;
     }
 
+    /**
+     * Print a demo output.
+     */
+    public void printDemoOutput() {
+        System.out.println("Hi! I'm an uncovered demo!");
+    }
+
     @Override
     public void writeToParcel(Parcel out, int flags) {
         mIcon.writeToParcel(out, 0);
