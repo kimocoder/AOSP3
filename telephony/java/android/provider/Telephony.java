@@ -770,12 +770,17 @@ public final class Telephony {
             /**
              * The first 45 characters of the body of the message.
              * <P>Type: TEXT</P>
+             *
+             * When we have multiple messages in the conversation, snippet has the most recent
+             * message body in the conversations.
              */
             public static final String SNIPPET = "snippet";
 
             /**
              * The number of messages in the conversation.
              * <P>Type: INTEGER</P>
+             *
+             * Message count in any Conversation is equal to the number of messages inserted
              */
             public static final String MESSAGE_COUNT = "msg_count";
         }
