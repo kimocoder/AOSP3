@@ -1,0 +1,50 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "c179d2e1_4d0acb8d",
+        "filename": "services/core/java/com/android/server/connectivity/KeepaliveTracker.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 288,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2019-05-09T10:06:03Z",
+      "side": 1,
+      "message": "Won\u0027t that fit on one line ? If it won\u0027t I suggest you shorten the var name to kaForNetwork or something.",
+      "range": {
+        "startLine": 288,
+        "startChar": 20,
+        "endLine": 288,
+        "endChar": 43
+      },
+      "revId": "89bb3517364c8ac652c62ba33da5a14ba0dd4355",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "eed87d8e_df9072fb",
+        "filename": "services/core/java/com/android/server/connectivity/KeepaliveTracker.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 290,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2019-05-09T10:06:03Z",
+      "side": 1,
+      "message": "Is it useful to do this ? I think ki.mUid \u003d\u003d mUid implies ki.mPrivileged \u003d\u003d mPrivileged, and the latter implies !ki.mPrivileged.\n\nUnless you really really want to handle the case where the process used to hold the permission but now doesn\u0027t ? But if that\u0027s the case I tend to think that all its keepalives should now be considered unprivileged.",
+      "range": {
+        "startLine": 290,
+        "startChar": 24,
+        "endLine": 290,
+        "endChar": 39
+      },
+      "revId": "89bb3517364c8ac652c62ba33da5a14ba0dd4355",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
