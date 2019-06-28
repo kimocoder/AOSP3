@@ -943,6 +943,24 @@ class AlarmManagerService extends SystemService {
         }
         a.whenElapsed = whenElapsed;
         a.maxWhenElapsed = maxElapsed;
+        final boolean isRtc = (a.type == RTC || a.type == RTC_WAKEUP);
+        if (isRtc) {
+            if (a.whenElapsed <= nowElapsed
+                    && (a.flags & AlarmManager.FLAG_ALLOW_WHILE_IDLE) != 0) {
+                final long lastTime = mLastAllowWhileIdleDispatch.get(a.creatorUid, -1);
+                final long minTime = lastTime + getWhileIdleMinIntervalLocked(a.creatorUid);
+                if (lastTime >= 0) {
+                    if (nowElapsed < minTime) {
+                        a.whenElapsed = minTime;
+                    }
+                    if (a.maxWhenElapsed < minTime) {
+                        a.maxWhenElapsed = minTime;
+                    }
+                }
+            }
+            a.expectedWhenElapsed = a.whenElapsed;
+            a.expectedMaxWhenElapsed = a.maxWhenElapsed;
+        }
         setImplLocked(a, true, doValidate);
     }
 
