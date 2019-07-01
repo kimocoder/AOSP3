@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "72f1cb24_a552588b",
+        "filename": "tests/net/smoketest/Android.bp",
+        "patchSetId": 4
+      },
+      "lineNbr": 14,
+      "author": {
+        "id": 1288034
+      },
+      "writtenOn": "2019-07-01T08:13:27Z",
+      "side": 0,
+      "message": "The problem here is that the defaults rule should only contain jni dependencies (hence the name); it should be used to verify that the same dependencies are being tested between this smoke test and the actual tests.\nInstead of moving the dependencies here, the defaults rule needs to be corrected to only contain jni_libs and nothing else. FrameworksNetTests should be updated to contain the libs and static_libs directly.",
+      "range": {
+        "startLine": 14,
+        "startChar": 16,
+        "endLine": 14,
+        "endChar": 47
+      },
+      "revId": "d1379a4a80b5b45e6628ead5870080e91886b202",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
