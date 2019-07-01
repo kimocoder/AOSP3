@@ -22,6 +22,30 @@
       "revId": "dc09e6e635c852e32facb3be058bb24c140dd1ba",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "6348bd8f_71441699",
+        "filename": "tests/net/smoketest/Android.bp",
+        "patchSetId": 7
+      },
+      "lineNbr": 20,
+      "author": {
+        "id": 1308473
+      },
+      "writtenOn": "2019-07-01T10:55:04Z",
+      "side": 1,
+      "message": "Yes, it\u0027s necessary. Without this static_lib, test will fail by below error.\n\nFrameworksNetSmokeTests (1 Test)\n-------------------------------\n[1/1] com.android.server.net.SmokeTest#testLoadJni: FAILED (699ms)\n\nSTACKTRACE:\nTest failed to run to completion. Reason: \u0027Instrumentation run failed due to \u0027Process crashed.\u0027\u0027. Check device logcat for details\nRUNNER ERROR: Instrumentation run failed due to \u0027Process crashed.\u0027\n\n07-01 18:47:22.532 23882 23903 I TestRunner: started: testLoadJni(com.android.server.net.SmokeTest)\n07-01 18:47:22.538 23882 23903 F JNIHelp : Native registration unable to find class \u0027com/android/server/net/NetworkStatsFactory\u0027; aborting...\n07-01 18:47:22.538 23882 23903 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 23903 (roidJUnitRunner), pid 23882 (s.net.smoketest)",
+      "parentUuid": "03ab9444_db275da0",
+      "range": {
+        "startLine": 20,
+        "startChar": 8,
+        "endLine": 20,
+        "endChar": 24
+      },
+      "revId": "dc09e6e635c852e32facb3be058bb24c140dd1ba",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
     }
   ]
 }
