@@ -25,6 +25,30 @@
     },
     {
       "key": {
+        "uuid": "647ac0cb_16ddacb8",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 12,
+      "author": {
+        "id": 1308163
+      },
+      "writtenOn": "2019-09-04T13:55:42Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "2846631b_44bccf19",
+      "range": {
+        "startLine": 9,
+        "startChar": 0,
+        "endLine": 12,
+        "endChar": 45
+      },
+      "revId": "0134e07442a3da9d95d69dd68a54c41a54421a6b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "a04213c3_912fa243",
         "filename": "/COMMIT_MSG",
         "patchSetId": 1
@@ -45,6 +69,30 @@
       "revId": "0134e07442a3da9d95d69dd68a54c41a54421a6b",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "c9137c76_d0044ec0",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 15,
+      "author": {
+        "id": 1308163
+      },
+      "writtenOn": "2019-09-04T13:55:42Z",
+      "side": 1,
+      "message": "Yes, I can reproduce this flaky test without the change.",
+      "parentUuid": "a04213c3_912fa243",
+      "range": {
+        "startLine": 15,
+        "startChar": 6,
+        "endLine": 15,
+        "endChar": 11
+      },
+      "revId": "0134e07442a3da9d95d69dd68a54c41a54421a6b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
     },
     {
       "key": {
@@ -94,6 +142,30 @@
     },
     {
       "key": {
+        "uuid": "9bb681d8_f85f3ad4",
+        "filename": "tests/net/java/com/android/server/ConnectivityServiceTest.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 2189,
+      "author": {
+        "id": 1308163
+      },
+      "writtenOn": "2019-09-04T13:55:42Z",
+      "side": 1,
+      "message": "Thanks for your reminder.",
+      "parentUuid": "a99381ea_82830807",
+      "range": {
+        "startLine": 2189,
+        "startChar": 0,
+        "endLine": 2189,
+        "endChar": 9
+      },
+      "revId": "0134e07442a3da9d95d69dd68a54c41a54421a6b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "184e7ab5_21db500c",
         "filename": "tests/net/java/com/android/server/ConnectivityServiceTest.java",
         "patchSetId": 1
@@ -129,6 +201,30 @@
       "side": 1,
       "message": "Maybe don\u0027t need because nai.networkMonitor().setAcceptPartialConnectivity() would be called under the same thread of mCm.setAcceptPartialConnectivity() in this case.",
       "parentUuid": "184e7ab5_21db500c",
+      "range": {
+        "startLine": 2222,
+        "startChar": 8,
+        "endLine": 2223,
+        "endChar": 91
+      },
+      "revId": "0134e07442a3da9d95d69dd68a54c41a54421a6b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "6ab91618_1a2a0b47",
+        "filename": "tests/net/java/com/android/server/ConnectivityServiceTest.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 2223,
+      "author": {
+        "id": 1308163
+      },
+      "writtenOn": "2019-09-04T13:55:42Z",
+      "side": 1,
+      "message": "Paul, it\u0027s not the same case as what I want to fix.\nFor this case, if you call mCm.setAcceptPartialConnectivity, it will go into below code finally.\nSo, I think it\u0027s enought for waitForIdle() to handle this case because waitForIdle will wait for CS thread to idle.\n\nConnectivityService.java:\nprivate void handleSetAcceptPartialConnectivity(Network network, boolean accept,\n        boolean always) {\n    ...\n    ...\n\n    if (!accept) {\n        ...\n    } else {\n        ...\n        nai.networkMonitor().setAcceptPartialConnectivity();\n    }\n}",
+      "parentUuid": "1d24669f_2da1f049",
       "range": {
         "startLine": 2222,
         "startChar": 8,
