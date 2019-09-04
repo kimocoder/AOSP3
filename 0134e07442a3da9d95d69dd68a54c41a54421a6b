@@ -1,0 +1,96 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "2846631b_44bccf19",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 12,
+      "author": {
+        "id": 1288034
+      },
+      "writtenOn": "2019-09-04T09:18:36Z",
+      "side": 1,
+      "message": "Can you better detail in which thread / handler loop setAcceptPartialConnectivity is called in and why it has not been processed yet ? E.g. why is the waitForIdle() not enough ?",
+      "range": {
+        "startLine": 9,
+        "startChar": 0,
+        "endLine": 12,
+        "endChar": 45
+      },
+      "revId": "0134e07442a3da9d95d69dd68a54c41a54421a6b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "a04213c3_912fa243",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 15,
+      "author": {
+        "id": 1288034
+      },
+      "writtenOn": "2019-09-04T09:18:36Z",
+      "side": 1,
+      "message": "Just to check: did you verify that without the change you can see the flake ? It may be harder to trigger on some devices",
+      "range": {
+        "startLine": 15,
+        "startChar": 6,
+        "endLine": 15,
+        "endChar": 11
+      },
+      "revId": "0134e07442a3da9d95d69dd68a54c41a54421a6b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "a9d8690b_14939b3f",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 17,
+      "author": {
+        "id": 1288034
+      },
+      "writtenOn": "2019-09-04T09:18:36Z",
+      "side": 1,
+      "message": "Tip: you can also use atest FrameworksNetDeflakeTest -- --test-arg com.android.tradefed.testtype.HostTest:set-option:deflake_run_count:500\n(although it runs the whole ConnectivityServiceTest, so maybe slower ?)",
+      "range": {
+        "startLine": 15,
+        "startChar": 6,
+        "endLine": 17,
+        "endChar": 32
+      },
+      "revId": "0134e07442a3da9d95d69dd68a54c41a54421a6b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "a99381ea_82830807",
+        "filename": "tests/net/java/com/android/server/ConnectivityServiceTest.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 2189,
+      "author": {
+        "id": 1288034
+      },
+      "writtenOn": "2019-09-04T09:18:36Z",
+      "side": 1,
+      "message": "Can you sync ? There should be a @FlakyTest annotation here that should be removed if you fix the test",
+      "range": {
+        "startLine": 2189,
+        "startChar": 0,
+        "endLine": 2189,
+        "endChar": 9
+      },
+      "revId": "0134e07442a3da9d95d69dd68a54c41a54421a6b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
