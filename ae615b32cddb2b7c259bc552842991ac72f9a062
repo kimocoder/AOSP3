@@ -25,6 +25,30 @@
     },
     {
       "key": {
+        "uuid": "13f27496_af808529",
+        "filename": "core/java/android/os/image/IDynamicSystemService.aidl",
+        "patchSetId": 1
+      },
+      "lineNbr": 88,
+      "author": {
+        "id": 1135739
+      },
+      "writtenOn": "2019-09-10T09:22:43Z",
+      "side": 1,
+      "message": "You are right. But there\u0027s a trade-off here and I\u0027m not sure if there\u0027s any alternative appraoch. There are two ways I can think about to share an ashmem between gsid and IDynamicSystemService. \n\n1. gsid to allocate the native implemented IMemory and has the java side to implement its protocol to query the the backing FD. \n\n2. Java side to use MemoryFile which manages the ashmem underneath and passes its FD with a ParcelFileDescriptor \n\nThe #1 seems to be deprecated because I failed to find an example in new code. Also with #1. The IMemory would be passed as a IBinder so a type casting would be still involved. We selected #2 because a similar approach can still be found in the https://android.googlesource.com/platform/frameworks/base/+/master/core/java/android/view/IGraphicsStats.aidl",
+      "parentUuid": "0a0d09cb_acb67ed0",
+      "range": {
+        "startLine": 88,
+        "startChar": 15,
+        "endLine": 88,
+        "endChar": 21
+      },
+      "revId": "ae615b32cddb2b7c259bc552842991ac72f9a062",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
         "uuid": "6d1d628a_fb8a98d3",
         "filename": "packages/DynamicSystemInstallationService/src/com/android/dynsystem/InstallationAsyncTask.java",
         "patchSetId": 1
@@ -48,6 +72,30 @@
     },
     {
       "key": {
+        "uuid": "76c15761_a8f03971",
+        "filename": "packages/DynamicSystemInstallationService/src/com/android/dynsystem/InstallationAsyncTask.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 136,
+      "author": {
+        "id": 1135739
+      },
+      "writtenOn": "2019-09-10T09:22:43Z",
+      "side": 1,
+      "message": "AFAIK. The Unmapper in  https://android.googlesource.com/platform/frameworks/base/+/master/core/java/android/os/SharedMemory.java#324\nwill do the cleanup. But it looks that we should better close it explicitly. Let me queue a CL after the internal master and AOSP get synced.",
+      "parentUuid": "6d1d628a_fb8a98d3",
+      "range": {
+        "startLine": 136,
+        "startChar": 23,
+        "endLine": 136,
+        "endChar": 33
+      },
+      "revId": "ae615b32cddb2b7c259bc552842991ac72f9a062",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
         "uuid": "02155a88_69c33ac0",
         "filename": "packages/DynamicSystemInstallationService/src/com/android/dynsystem/InstallationAsyncTask.java",
         "patchSetId": 1
@@ -59,6 +107,30 @@
       "writtenOn": "2019-09-10T05:47:58Z",
       "side": 1,
       "message": "I don\u0027t know the details of MemoryFile, but it looks like the entire data which might be bigger than the entire RAM size is kept in memory.",
+      "range": {
+        "startLine": 143,
+        "startChar": 0,
+        "endLine": 143,
+        "endChar": 65
+      },
+      "revId": "ae615b32cddb2b7c259bc552842991ac72f9a062",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "30634105_f46e86cb",
+        "filename": "packages/DynamicSystemInstallationService/src/com/android/dynsystem/InstallationAsyncTask.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 143,
+      "author": {
+        "id": 1135739
+      },
+      "writtenOn": "2019-09-10T09:22:43Z",
+      "side": 1,
+      "message": "The current implementation would write to the same buffer position during the iteration.\nhttps://android.googlesource.com/platform/frameworks/base.git/+/master/core/java/android/os/MemoryFile.java#199",
+      "parentUuid": "02155a88_69c33ac0",
       "range": {
         "startLine": 143,
         "startChar": 0,
