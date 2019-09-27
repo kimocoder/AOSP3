@@ -45,40 +45,56 @@ public class DefaultMimeMapFactory {
      * Android's default mapping between MIME types and extensions.
      */
     public static MimeMap create() {
-        MimeMap.Builder builder = MimeMap.builder();
-        parseTypes(builder, true, "/mime.types");
-        parseTypes(builder, true, "/android.mime.types");
-        parseTypes(builder, false, "/vendor.mime.types");
-        return builder.build();
+        return create(DefaultMimeMapFactory.class);
     }
 
     private static final Pattern SPLIT_PATTERN = Pattern.compile("\\s+");
 
+    /**
+     * Creates a {@link MimeMap} instance whose resources are
+     * {@link ClassLoader#getResourceAsStream(String) loaded from} the ClassLoader
+     * that loaded the given class.
+     *
+     * @hide
+     */
+    public static MimeMap create(Class clazz) {
+        MimeMap.Builder builder = MimeMap.builder();
+        parseTypes(builder, true, clazz, "/mime.types");
+        parseTypes(builder, true, clazz, "/android.mime.types");
+        parseTypes(builder, false, clazz, "/vendor.mime.types");
+        return builder.build();
+    }
+
     private static void parseTypes(MimeMap.Builder builder, boolean allowOverwrite,
-            String resource) {
-        try (BufferedReader r = new BufferedReader(
-                new InputStreamReader(DefaultMimeMapFactory.class.getResourceAsStream(resource)))) {
-            String line;
-            while ((line = r.readLine()) != null) {
-                int commentPos = line.indexOf('#');
-                if (commentPos >= 0) {
-                    line = line.substring(0, commentPos);
-                }
-                line = line.trim();
-                if (line.isEmpty()) {
-                    continue;
-                }
-                List<String> specs = Arrays.asList(SPLIT_PATTERN.split(line));
-                if (!allowOverwrite) {
-                    // Pretend that the mimeType and each file extension listed in the line
-                    // carries a "?" prefix, which means that it can add new mappings but
-                    // not modify existing mappings (putIfAbsent() semantics).
-                    specs = ensurePrefix("?", specs);
-                }
-                builder.put(specs.get(0), specs.subList(1, specs.size()));
-            }
+            Class clazz, String resource) {
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(clazz.getResourceAsStream(resource)))) {
+            parseTypes(builder, allowOverwrite, reader);
         } catch (IOException | RuntimeException e) {
             throw new RuntimeException("Failed to parse " + resource, e);
+        }
+    }
+
+    private static void parseTypes(MimeMap.Builder builder, boolean allowOverwrite,
+            BufferedReader reader) throws IOException {
+        String line;
+        while ((line = reader.readLine()) != null) {
+            int commentPos = line.indexOf('#');
+            if (commentPos >= 0) {
+                line = line.substring(0, commentPos);
+            }
+            line = line.trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+            List<String> specs = Arrays.asList(SPLIT_PATTERN.split(line));
+            if (!allowOverwrite) {
+                // Pretend that the mimeType and each file extension listed in the line
+                // carries a "?" prefix, which means that it can add new mappings but
+                // not modify existing mappings (putIfAbsent() semantics).
+                specs = ensurePrefix("?", specs);
+            }
+            builder.put(specs.get(0), specs.subList(1, specs.size()));
         }
     }
 
