@@ -1,0 +1,73 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "5ff6ed27_a132ce03",
+        "filename": "core/java/com/android/internal/compat/Compatibility.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 33,
+      "author": {
+        "id": 1061164
+      },
+      "writtenOn": "2019-10-07T15:43:15Z",
+      "side": 1,
+      "message": "This is confusing now? Compatibility is restricted for \"in app processes\", but now it\u0027s not anymore? Do you want to make PlatformCompat just an implementation detail?",
+      "range": {
+        "startLine": 33,
+        "startChar": 13,
+        "endLine": 33,
+        "endChar": 26
+      },
+      "revId": "99d6750d1b2cea2ef86c18d55ae66f1ffb4e0ea4",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "1891cd2e_46f07cfe",
+        "filename": "core/java/com/android/internal/compat/Compatibility.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 46,
+      "author": {
+        "id": 1061164
+      },
+      "writtenOn": "2019-10-07T15:43:15Z",
+      "side": 1,
+      "message": "nit: this is redundant, there is no \"withoutdefault\"?",
+      "range": {
+        "startLine": 46,
+        "startChar": 41,
+        "endLine": 46,
+        "endChar": 52
+      },
+      "revId": "99d6750d1b2cea2ef86c18d55ae66f1ffb4e0ea4",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "fa1b90f8_16783512",
+        "filename": "core/java/com/android/internal/compat/Compatibility.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 47,
+      "author": {
+        "id": 1061164
+      },
+      "writtenOn": "2019-10-07T15:43:15Z",
+      "side": 1,
+      "message": "I feel like this is not \"lazy\" enough for most of the cases...\n\nFor targetSdk gated changes, we should return those values as default if possible? E.g. return targetSdkVerion \u003e change.enabledAfter. If we do this, then given that we default to \"enable\" on recent versions, then we can return true for non-gated changes?",
+      "range": {
+        "startLine": 47,
+        "startChar": 12,
+        "endLine": 47,
+        "endChar": 32
+      },
+      "revId": "99d6750d1b2cea2ef86c18d55ae66f1ffb4e0ea4",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
