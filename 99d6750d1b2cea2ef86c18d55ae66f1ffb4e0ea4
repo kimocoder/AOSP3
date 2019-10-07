@@ -49,6 +49,30 @@
     },
     {
       "key": {
+        "uuid": "f6475c3d_7412b50e",
+        "filename": "core/java/com/android/internal/compat/Compatibility.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 33,
+      "author": {
+        "id": 1061164
+      },
+      "writtenOn": "2019-10-07T16:16:23Z",
+      "side": 1,
+      "message": "It\u0027s a different class and can be important, sure.. but readability is still confusing? If you propose keeping Compatibility, then why not merge all these methods into the original interface?\n\nIf we still want to keep distinction between PlatformCompat and just Compat, then we should reflect that?.. Why not make this PlatformCompat?",
+      "parentUuid": "fc9f1f44_c1654abc",
+      "range": {
+        "startLine": 33,
+        "startChar": 13,
+        "endLine": 33,
+        "endChar": 26
+      },
+      "revId": "99d6750d1b2cea2ef86c18d55ae66f1ffb4e0ea4",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
         "uuid": "1891cd2e_46f07cfe",
         "filename": "core/java/com/android/internal/compat/Compatibility.java",
         "patchSetId": 1
@@ -140,6 +164,30 @@
       "revId": "99d6750d1b2cea2ef86c18d55ae66f1ffb4e0ea4",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "ee94c78c_81a95940",
+        "filename": "core/java/com/android/internal/compat/Compatibility.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 47,
+      "author": {
+        "id": 1061164
+      },
+      "writtenOn": "2019-10-07T16:16:23Z",
+      "side": 1,
+      "message": "Well the binder can fail for different reasons, but generally if one service failed it doesn\u0027t necessarily mean all binder calls would fail (i.e. one service failed but another could still be running). But this is diverting the question...\n\nI am now wondering, what would callers do to get a default value then? Would they always do a call first to determine \"potential\" default value and then call isChangeEnabled? That sounds wasteful? I either we should make it cheap or return something else than just boolean?",
+      "parentUuid": "47107e53_6bee4da5",
+      "range": {
+        "startLine": 47,
+        "startChar": 12,
+        "endLine": 47,
+        "endChar": 32
+      },
+      "revId": "99d6750d1b2cea2ef86c18d55ae66f1ffb4e0ea4",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
     }
   ]
 }
