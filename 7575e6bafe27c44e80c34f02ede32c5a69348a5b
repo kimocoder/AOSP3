@@ -1,0 +1,464 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "f2b751b4_59fb0035",
+        "filename": "core/java/android/content/Context.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 4694,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "As I mentioned below in ImsRcsManager, we may want to move all IMS related stuff to this service and name it TELEPHONY_IMS_SERVICE.",
+      "range": {
+        "startLine": 4694,
+        "startChar": 31,
+        "endLine": 4694,
+        "endChar": 52
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "3ad3f72f_3914d5ec",
+        "filename": "telephony/java/android/telephony/ims/ImsRcsManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 43,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "Change this comment to use the updated method of getting an instance of this.",
+      "range": {
+        "startLine": 43,
+        "startChar": 3,
+        "endLine": 43,
+        "endChar": 92
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "55728853_33c5ee57",
+        "filename": "telephony/java/android/telephony/ims/ImsRcsManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 46,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "Since we are now defining this as a SystemService, it seems like ImsMmTelManager should also have a similar pattern...\n\nPerhaps the correct thing to do here is to create a public android.telephony.ImsManager class that is a Context.TELEPHONY_IMS_SERVICE.\n\nYou can get the ImsManager from Context.TELEPHONY_IMS_SERVICE and then call createForSubscriptionId on it, which will allow you to get an instance of ImsRcsManager. That will pass in the subId to a hidden constructor of ImsRcsManager... Does this pattern make more sense? I am trying to keep the way that ImsRcsManager and ImsMmTelManager are accessed consistent.",
+      "range": {
+        "startLine": 46,
+        "startChar": 23,
+        "endLine": 46,
+        "endChar": 44
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "f6512fbc_e909acff",
+        "filename": "telephony/java/android/telephony/ims/ImsRcsManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 132,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "This is no longer the correct way to get an instance of this manager, since it is now being tagged as a system service. This should be declared @deprecated.",
+      "range": {
+        "startLine": 132,
+        "startChar": 32,
+        "endLine": 132,
+        "endChar": 55
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "b4105a01_2c1c8e24",
+        "filename": "telephony/java/android/telephony/ims/ImsRcsManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 142,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "Why is this needed?",
+      "range": {
+        "startLine": 142,
+        "startChar": 12,
+        "endLine": 142,
+        "endChar": 25
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "b017621c_caa926b8",
+        "filename": "telephony/java/android/telephony/ims/ImsRcsManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 149,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "We want to stay away from this pattern and only allow managers to be created that have a specific subscription id specified. In the past we\u0027ve had problems with defaults.",
+      "range": {
+        "startLine": 149,
+        "startChar": 22,
+        "endLine": 149,
+        "endChar": 65
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "f7d3a572_cb7cda95",
+        "filename": "telephony/java/android/telephony/ims/ImsRcsManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 156,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "Why is this being added?",
+      "range": {
+        "startLine": 156,
+        "startChar": 5,
+        "endLine": 156,
+        "endChar": 24
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "332ccdc0_3161ced0",
+        "filename": "telephony/java/android/telephony/ims/ImsRcsManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 166,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "any reason why we are holding a reference to this in here? We probably do not need to, since it\nis a light wrapper around the context + sub id.",
+      "range": {
+        "startLine": 166,
+        "startChar": 7,
+        "endLine": 166,
+        "endChar": 48
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "66bcdf68_e4859cfa",
+        "filename": "telephony/java/android/telephony/ims/ImsRcsManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 265,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "You should be able to use the subId used during the constructon of this class",
+      "range": {
+        "startLine": 265,
+        "startChar": 33,
+        "endLine": 265,
+        "endChar": 38
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "2b78d3ab_9be1467d",
+        "filename": "telephony/java/android/telephony/ims/ImsRcsManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 295,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "why is the subId specified here? it is passed in as part of the constructor for the ImsRcsManager",
+      "range": {
+        "startLine": 295,
+        "startChar": 35,
+        "endLine": 295,
+        "endChar": 40
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "bdc3f2fd_0d765c98",
+        "filename": "telephony/java/android/telephony/ims/ImsRcsManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 312,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "not needed for private methods.",
+      "range": {
+        "startLine": 312,
+        "startChar": 8,
+        "endLine": 312,
+        "endChar": 12
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "416ceca6_36bed451",
+        "filename": "telephony/java/android/telephony/ims/ImsRcsManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 314,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "not needed",
+      "range": {
+        "startLine": 314,
+        "startChar": 5,
+        "endLine": 314,
+        "endChar": 24
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "b1bdf7b0_73dc4c9a",
+        "filename": "telephony/java/android/telephony/ims/ImsUceAdapter.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 46,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "Is there any reason why this was changed from Rcs-\u003eIms?",
+      "range": {
+        "startLine": 46,
+        "startChar": 13,
+        "endLine": 46,
+        "endChar": 26
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "46c243cd_a497b161",
+        "filename": "telephony/java/android/telephony/ims/ImsUceAdapter.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 227,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "subId can be inferred by mSubId, which was used when this was created. Remove. Same with below.",
+      "range": {
+        "startLine": 227,
+        "startChar": 40,
+        "endLine": 227,
+        "endChar": 45
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "2f13d5b0_2bc148e7",
+        "filename": "telephony/java/android/telephony/ims/ImsUceAdapter.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 243,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "throw an ImsException with code CODE_ERROR_SERVICE_UNAVAILABLE to make sure the user knows there was a problem.",
+      "range": {
+        "startLine": 243,
+        "startChar": 12,
+        "endLine": 243,
+        "endChar": 18
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "374416c6_cced3913",
+        "filename": "telephony/java/android/telephony/ims/ImsUceAdapter.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 264,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "throw an ImsException with code CODE_ERROR_SERVICE_UNAVAILABLE to make sure the user knows there was a problem.",
+      "range": {
+        "startLine": 264,
+        "startChar": 11,
+        "endLine": 264,
+        "endChar": 81
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "1a72f7b2_66737851",
+        "filename": "telephony/java/android/telephony/ims/ImsUceAdapter.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 285,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "throw an ImsException with code CODE_ERROR_SERVICE_UNAVAILABLE to make sure the user knows there was a problem.\n\nSame with below.",
+      "range": {
+        "startLine": 285,
+        "startChar": 12,
+        "endLine": 285,
+        "endChar": 45
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "e77c3cee_f2d8680a",
+        "filename": "telephony/java/android/telephony/ims/ImsUceAdapter.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 291,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "throw an ImsException with code CODE_ERROR_SERVICE_UNAVAILABLE to make sure the user knows there was a problem.\n\nSame with below.",
+      "range": {
+        "startLine": 291,
+        "startChar": 12,
+        "endLine": 291,
+        "endChar": 80
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "8bda4f6e_ac9375b8",
+        "filename": "telephony/java/android/telephony/ims/aidl/IImsRcsController.aidl",
+        "patchSetId": 1
+      },
+      "lineNbr": 25,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "No need to mark this @hide",
+      "range": {
+        "startLine": 22,
+        "startChar": 0,
+        "endLine": 25,
+        "endChar": 3
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "4468ce67_86008eab",
+        "filename": "telephony/java/android/telephony/ims/aidl/IRcsUceControllerCallback.aidl",
+        "patchSetId": 1
+      },
+      "lineNbr": 23,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2019-10-24T22:39:08Z",
+      "side": 1,
+      "message": "No need to mark this @hide",
+      "range": {
+        "startLine": 20,
+        "startChar": 0,
+        "endLine": 23,
+        "endChar": 3
+      },
+      "revId": "7575e6bafe27c44e80c34f02ede32c5a69348a5b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
