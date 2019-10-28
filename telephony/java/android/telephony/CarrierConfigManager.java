@@ -2695,6 +2695,15 @@ public class CarrierConfigManager {
             "call_waiting_service_class_int";
 
     /**
+     * Specifies the service class for mmicode service.
+     * Default value is
+     * {@link com.android.internal.telephony.CommandsInterface#SERVICE_CLASS_VOICE}.
+     * @hide
+     */
+    public static final String KEY_CALL_MMICODE_SERVICE_CLASS_INT =
+            "call_mmicode_service_class_int";
+
+    /**
      * This configuration allow the system UI to display different 5G icon for different 5G status.
      *
      * There are four 5G status:
@@ -3542,6 +3551,7 @@ public class CarrierConfigManager {
         sDefaults.putBoolean(KEY_USE_CALL_FORWARDING_USSD_BOOL, false);
         sDefaults.putBoolean(KEY_USE_CALLER_ID_USSD_BOOL, false);
         sDefaults.putInt(KEY_CALL_WAITING_SERVICE_CLASS_INT, 1 /* SERVICE_CLASS_VOICE */);
+        sDefaults.putInt(KEY_CALL_MMICODE_SERVICE_CLASS_INT, 7 /* SERVICE_CLASS_MAX */);
         sDefaults.putString(KEY_5G_ICON_CONFIGURATION_STRING,
                 "connected_mmwave:None,connected:5G,not_restricted:None,restricted:None");
         sDefaults.putBoolean(KEY_ASCII_7_BIT_SUPPORT_FOR_LONG_MESSAGE_BOOL, false);
