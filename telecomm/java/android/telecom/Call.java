@@ -1499,6 +1499,20 @@ public final class Call {
         mInCallAdapter.unholdCall(mTelecomCallId);
     }
 
+     /**
+     * Instructs this {@code Call} call to wake up screen.
+     */
+    public void wakeupscreen() {
+        mInCallAdapter.wakeup(mTelecomCallId);
+    }
+
+    /**
+     * Instructs this {@code Call} call to screen off after 5s.
+     */
+    public void ScreenOffAfter5S() {
+        mInCallAdapter.ScreenOffAfter5S(mTelecomCallId);
+    }
+
     /**
      * Instructs Telecom to put the call into the background audio processing state.
      *

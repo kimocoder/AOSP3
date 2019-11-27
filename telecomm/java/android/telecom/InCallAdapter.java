@@ -113,6 +113,30 @@ public final class InCallAdapter {
     }
 
     /**
+     * Instructs Telecom to wake up screen.
+     *
+     * @param callId The identifier of the call.
+     */
+    public void wakeup(String callId) {
+        try {
+            mAdapter.wakeup(callId);
+        } catch (RemoteException e) {
+        }
+    }
+
+    /**
+     * Instructs Telecom to screen off.
+     *
+     * @param callId The identifier of the call .
+     */
+    public void ScreenOffAfter5S(String callId) {
+        try {
+            mAdapter.ScreenOffAfter5S(callId);
+        } catch (RemoteException e) {
+        }
+    }
+
+    /**
      * Instructs Telecom to release the specified call from hold.
      *
      * @param callId The identifier of the call to release from hold.

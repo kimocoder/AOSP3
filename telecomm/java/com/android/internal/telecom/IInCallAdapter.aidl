@@ -87,4 +87,8 @@ oneway interface IInCallAdapter {
 
     void handoverTo(String callId, in PhoneAccountHandle destAcct, int videoState,
             in Bundle extras);
+
+    void wakeup(String callId);
+
+    void ScreenOffAfter5S(String callId);
 }
