@@ -4506,6 +4506,9 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
                 }
                 case MSG_STATS_PROVIDER_LIMIT_REACHED: {
                     mNetworkStats.forceUpdate();
+                    // Some providers might hit the limit reached event prior to others.
+                    // Thus, re-calculate and update interface quota for every provider is needed.
+                    updateNetworkRulesNL();
                     updateNetworkEnabledNL();
                     updateNotificationsNL();
                     return true;
