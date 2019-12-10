@@ -604,7 +604,7 @@ class GnssNetworkConnectivityHandler {
 
         // Carrier configuration may override framework roaming state, we need to use the actual
         // modem roaming state instead of the framework roaming state.
-        if (serviceState != null && serviceState.getDataRoamingFromRegistration()) {
+        if (serviceState != null && serviceState.getRoaming()) {
             projection = Carriers.ROAMING_PROTOCOL;
         } else {
             projection = Carriers.PROTOCOL;
