@@ -1,0 +1,73 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "48b90d48_554dd440",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 6314,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2019-12-11T09:57:01Z",
+      "side": 1,
+      "message": "nit: is getNetworkBgStatePairs better?\nAlso for the add function.",
+      "range": {
+        "startLine": 6314,
+        "startChar": 46,
+        "endLine": 6314,
+        "endChar": 65
+      },
+      "revId": "886c3ead78f438ec1b4279405b6e613ecb9eb3b7",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "930f922c_6d3e744d",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 6390,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2019-12-11T09:57:01Z",
+      "side": 1,
+      "message": "Sorry for lacking of context of later patches.\nIIUC we are putting all networks here no matter if it is affected.\nSo it is not clear to me what is \"affected\", maybe we want to name it more specifically?\nThere are some ideas:\n1. if we want to put all networks:\n  is changes.addNetworkBgStatePair() better?\n2. if we only want to put networks which bg has been changed:\n  a. maybe rename the \"changes\" variable more specific, e.g. bgChangedNetworks?\n  b. put that pair only when bg state is really changed.",
+      "range": {
+        "startLine": 6390,
+        "startChar": 16,
+        "endLine": 6390,
+        "endChar": 34
+      },
+      "revId": "886c3ead78f438ec1b4279405b6e613ecb9eb3b7",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "441135bd_8f07a157",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 6588,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2019-12-11T09:57:01Z",
+      "side": 1,
+      "message": "Not for this change.\nBut do we want to move this to PermissionMonitor, given that we already have mNetd.networkSetPermissionForUser there?\nIf so the PermissionMonitor might need to listen to all CapsChanged event and\n setNetworkPermission accordingly.",
+      "range": {
+        "startLine": 6588,
+        "startChar": 21,
+        "endLine": 6588,
+        "endChar": 41
+      },
+      "revId": "886c3ead78f438ec1b4279405b6e613ecb9eb3b7",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
