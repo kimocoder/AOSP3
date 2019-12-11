@@ -63,7 +63,6 @@ import android.content.res.Resources;
 import android.hardware.usb.UsbManager;
 import android.net.INetd;
 import android.net.INetworkPolicyManager;
-import android.net.INetworkStatsService;
 import android.net.ITetherInternalCallback;
 import android.net.IpPrefix;
 import android.net.LinkAddress;
@@ -174,7 +173,7 @@ public class Tethering {
     private final BroadcastReceiver mStateReceiver;
     // Stopship: replace mNMService before production.
     private final INetworkManagementService mNMService;
-    private final INetworkStatsService mStatsService;
+    private final NetworkStatsManager mStatsManager;
     private final NoOpStatsProvider mNoOpStatsProvider;
     private final NetworkStatsProviderCallback mStatsProviderCb;
     private final INetworkPolicyManager mPolicyManager;
@@ -213,7 +212,7 @@ public class Tethering {
         mDeps = deps;
         mContext = mDeps.getContext();
         mNMService = mDeps.getINetworkManagementService();
-        mStatsService = mDeps.getINetworkStatsService();
+        mStatsManager = mDeps.getNetworkStatsManager(mContext);
         mPolicyManager = mDeps.getINetworkPolicyManager();
         mNetd = mDeps.getINetd(mContext);
         mLooper = mDeps.getTetheringLooper();
@@ -225,14 +224,13 @@ public class Tethering {
         mTetherMasterSM = new TetherMasterSM("TetherMaster", mLooper, deps);
         mTetherMasterSM.start();
 
-        final NetworkStatsManager statsManager = new NetworkStatsManager(mContext, mStatsService);
         mHandler = mTetherMasterSM.getHandler();
         mOffloadController = new OffloadController(mHandler,
                 mDeps.getOffloadHardwareInterface(mHandler, mLog),
-                mContext.getContentResolver(), statsManager, mLog);
+                mContext.getContentResolver(), mStatsManager, mLog);
         mNoOpStatsProvider = new NoOpStatsProvider();
         mStatsProviderCb =
-                statsManager.registerNetworkStatsProvider("IpServer", mNoOpStatsProvider);
+                mStatsManager.registerNetworkStatsProvider("IpServer", mNoOpStatsProvider);
         mUpstreamNetworkMonitor = deps.getUpstreamNetworkMonitor(mContext, mTetherMasterSM, mLog,
                 TetherMasterSM.EVENT_UPSTREAM_CALLBACK);
         mForwardedDownstreams = new HashSet<>();

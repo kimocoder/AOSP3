@@ -16,10 +16,11 @@
 
 package com.android.server.connectivity.tethering;
 
+import android.annotation.NonNull;
+import android.app.usage.NetworkStatsManager;
 import android.content.Context;
 import android.net.INetd;
 import android.net.INetworkPolicyManager;
-import android.net.INetworkStatsService;
 import android.net.NetworkRequest;
 import android.net.ip.IpServer;
 import android.net.util.SharedLog;
@@ -111,12 +112,10 @@ public class TetheringDependencies {
     }
 
     /**
-     *  Get a reference to INetworkStatsService to force update tethering usage.
-     *  Note: This should be removed in R development cycle.
+     *  Get a reference to NetworkStatsManager to update tethering usage.
      */
-    public INetworkStatsService getINetworkStatsService() {
-        return INetworkStatsService.Stub.asInterface(
-                ServiceManager.getService(Context.NETWORK_STATS_SERVICE));
+    public @NonNull NetworkStatsManager getNetworkStatsManager(@NonNull Context ctx) {
+        return (NetworkStatsManager) ctx.getSystemService(Context.NETWORK_STATS_SERVICE);
     }
 
     /**
