@@ -25,6 +25,30 @@
     },
     {
       "key": {
+        "uuid": "dec6b3c2_e3849391",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 6251,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2019-12-12T08:31:50Z",
+      "side": 1,
+      "message": "You\u0027re right ; reverted this chunk. See my reply to your other comment.\nAlso see NS A33 for more context about where this is going.",
+      "parentUuid": "d92d38f8_87b17d67",
+      "range": {
+        "startLine": 6251,
+        "startChar": 17,
+        "endLine": 6251,
+        "endChar": 28
+      },
+      "revId": "283c1ced69e79504349506a30d0631db79ee9597",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "b0904893_904de248",
         "filename": "services/core/java/com/android/server/ConnectivityService.java",
         "patchSetId": 9
@@ -45,6 +69,30 @@
       "revId": "283c1ced69e79504349506a30d0631db79ee9597",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "1b44903b_c8c0fd56",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 6529,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2019-12-12T08:31:50Z",
+      "side": 1,
+      "message": "Hm, I had completely missed that. By the definition of getOrElse, it will only return null if both args are null, so if newDefaultNetwork is null it implies that oldDefaultNetwork is null, so we can\u0027t get here by virtue of l.6526.\n\nDone.",
+      "parentUuid": "b0904893_904de248",
+      "range": {
+        "startLine": 6529,
+        "startChar": 24,
+        "endLine": 6529,
+        "endChar": 41
+      },
+      "revId": "283c1ced69e79504349506a30d0631db79ee9597",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
     }
   ]
 }
