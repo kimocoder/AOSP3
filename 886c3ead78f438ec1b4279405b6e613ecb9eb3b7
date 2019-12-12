@@ -25,6 +25,30 @@
     },
     {
       "key": {
+        "uuid": "df3b1154_55319a42",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 5951,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2019-12-12T08:31:36Z",
+      "side": 1,
+      "message": "Done, to the extent that was possible (namely exactly what you highlighted).",
+      "parentUuid": "01e115a6_8def20c9",
+      "range": {
+        "startLine": 5943,
+        "startChar": 8,
+        "endLine": 5951,
+        "endChar": 9
+      },
+      "revId": "886c3ead78f438ec1b4279405b6e613ecb9eb3b7",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "48b90d48_554dd440",
         "filename": "services/core/java/com/android/server/ConnectivityService.java",
         "patchSetId": 7
@@ -48,6 +72,30 @@
     },
     {
       "key": {
+        "uuid": "2236aad6_821a1404",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 6314,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2019-12-12T08:31:36Z",
+      "side": 1,
+      "message": "Made \"addRematchedNetwork\". See my answer below.",
+      "parentUuid": "48b90d48_554dd440",
+      "range": {
+        "startLine": 6314,
+        "startChar": 46,
+        "endLine": 6314,
+        "endChar": 65
+      },
+      "revId": "886c3ead78f438ec1b4279405b6e613ecb9eb3b7",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "930f922c_6d3e744d",
         "filename": "services/core/java/com/android/server/ConnectivityService.java",
         "patchSetId": 7
@@ -59,6 +107,30 @@
       "writtenOn": "2019-12-11T09:57:01Z",
       "side": 1,
       "message": "Sorry for lacking of context of later patches.\nIIUC we are putting all networks here no matter if it is affected.\nSo it is not clear to me what is \"affected\", maybe we want to name it more specifically?\nThere are some ideas:\n1. if we want to put all networks:\n  is changes.addNetworkBgStatePair() better?\n2. if we only want to put networks which bg has been changed:\n  a. maybe rename the \"changes\" variable more specific, e.g. bgChangedNetworks?\n  b. put that pair only when bg state is really changed.",
+      "range": {
+        "startLine": 6390,
+        "startChar": 16,
+        "endLine": 6390,
+        "endChar": 34
+      },
+      "revId": "886c3ead78f438ec1b4279405b6e613ecb9eb3b7",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "147308d8_2bf39edb",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 6390,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2019-12-12T08:31:36Z",
+      "side": 1,
+      "message": "I think you\u0027re right. Originally I was seeing this as the list of affected networks, and as I moved through development I realized I needed to include all rematched networks rather than just the affected ones, and I didn\u0027t think to rename the member. We can\u0027t put the pair when the state changed because we don\u0027t know that yet, and it will be too late to figure out if it changed once the changes have been applied, so I don\u0027t know of any other way today than to just store the old status.\n\nIn fact your comment makes me realize that aosp/1186066, which eventually removes this member, could almost be done immediately, but it would force to change the refactoring flow in a counter-intuitive way, so I\u0027d like to keep this temporary design for the length of the refactoring.\n\nAs for the name, I made this \"addRematchedNetwork\", because in the end this is what it is : it\u0027s a network that has been rematched and therefore need to be evaluated for sending callbacks for listen requests. The class name should stay NetworkBgStatePair because that\u0027s what this class represents.",
+      "parentUuid": "930f922c_6d3e744d",
       "range": {
         "startLine": 6390,
         "startChar": 16,
@@ -91,6 +163,30 @@
       "revId": "886c3ead78f438ec1b4279405b6e613ecb9eb3b7",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "ca0ed365_946f6fd1",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 6588,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2019-12-12T08:31:36Z",
+      "side": 1,
+      "message": "Yes, what you suggest is a cleaner design but it will have to be considered carefully. This here has the advantage of performance (we know that a background change WILL cause a permission change, so we don\u0027t do useless work) while PermissionMonitor would have to be careful not to reevaluate everything every time.",
+      "parentUuid": "441135bd_8f07a157",
+      "range": {
+        "startLine": 6588,
+        "startChar": 21,
+        "endLine": 6588,
+        "endChar": 41
+      },
+      "revId": "886c3ead78f438ec1b4279405b6e613ecb9eb3b7",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
     }
   ]
 }
