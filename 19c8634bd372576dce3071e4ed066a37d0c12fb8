@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "92b1bf00_e40019e3",
+        "filename": "core/java/android/nfc/Tag.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 458,
+      "author": {
+        "id": 1051483
+      },
+      "writtenOn": "2020-01-09T21:32:31Z",
+      "side": 1,
+      "message": "looks like this is only called from that callsite in connect()\n\nInstead of throwing IllegalStateException, only to catch it immediately and throw an IOException (not great for performance), how about returning a boolean from here indicating whether it was successful or not, and throwing the IOException from connect?",
+      "range": {
+        "startLine": 458,
+        "startChar": 3,
+        "endLine": 458,
+        "endChar": 98
+      },
+      "revId": "19c8634bd372576dce3071e4ed066a37d0c12fb8",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
