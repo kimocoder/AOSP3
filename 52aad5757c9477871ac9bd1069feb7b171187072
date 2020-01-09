@@ -22,6 +22,30 @@
       "revId": "52aad5757c9477871ac9bd1069feb7b171187072",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "8dea4a49_a3f01121",
+        "filename": "packages/Tethering/src/com/android/server/connectivity/tethering/UpstreamNetworkMonitor.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 581,
+      "author": {
+        "id": 1308504
+      },
+      "writtenOn": "2020-01-09T04:32:16Z",
+      "side": 1,
+      "message": "Ack, giving there is only one LegacyType to Capabilities, so I don\u0027t define sLegacyTypeToCapability.\n\n    private static final SparseIntArray sLegacyTypeToCapability \u003d new SparseIntArray();\n    static {\n        sLegacyTypeToCapability.put(TYPE_MOBILE_DUN,  NetworkCapabilities.NET_CAPABILITY_DUN);\n    }\n\nBesides, this is deprecated logic. We don\u0027t expect to add more type. So I prefer current code.",
+      "parentUuid": "2f4f9a67_fb4f6f12",
+      "range": {
+        "startLine": 581,
+        "startChar": 12,
+        "endLine": 581,
+        "endChar": 69
+      },
+      "revId": "52aad5757c9477871ac9bd1069feb7b171187072",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
     }
   ]
 }
