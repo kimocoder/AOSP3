@@ -25,6 +25,30 @@
     },
     {
       "key": {
+        "uuid": "32f204b3_9c784071",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 6348,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2020-01-27T10:44:13Z",
+      "side": 1,
+      "message": "Sorry I don\u0027t understand what you mean by \"the\" new network. This class represents a change from one total state of the system to another. Each reassignment concerns a request and that request moves from a network to another network. Requests that don\u0027t change satisfiers are simply not in the list.\n\nE.g. suppose there are 3 requests A B C and five networks 101 to 105. Suppose A was satisfied by 101, B and C by 102. Suppose this reassignment object describes that A should be satisfied by 104, B by 105 and C still 102. In this situation, the reassignment contains :\nA : 101 → 104\nB : 102 → 105\n\nIn this context, what is \"the\" network ?",
+      "parentUuid": "468cda83_630e1736",
+      "range": {
+        "startLine": 6348,
+        "startChar": 28,
+        "endLine": 6348,
+        "endChar": 30
+      },
+      "revId": "b08b2806f6064b9c2c657e13cd37cb7cc00eff4a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
         "uuid": "1d1d967b_66b87320",
         "filename": "services/core/java/com/android/server/ConnectivityService.java",
         "patchSetId": 10
