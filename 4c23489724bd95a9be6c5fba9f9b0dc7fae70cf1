@@ -48,6 +48,29 @@
     },
     {
       "key": {
+        "uuid": "9aa76f1c_50754a09",
+        "filename": "core/java/android/net/ConnectivityManager.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 2885,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-03-17T10:09:58Z",
+      "side": 1,
+      "message": "Should this patch up TETHER_ERROR_UNKNOWN_TYPE? That way, apps that call this method won\u0027t get TETHER_ERROR_UNKNOWN_TYPE. Something like:\n\n    int error \u003d mTetheringManager.getLastTetherError(iface);\n    if (error \u003d\u003d TetheringManager.TETHER_ERROR_UNKNOWN_TYPE) {\n        // TETHER_ERROR_UNKNOWN_TYPE was introduced with TetheringManager and has never been\n        // returned by ConnectivityManager. Convert it to the legacy TETHER_ERROR_UNKNOWN_IFACE\n        // instead.\n        error \u003d TetheringManager.TETHER_ERROR_UNKNOWN_IFACE);\n    }\n    return error;",
+      "range": {
+        "startLine": 2885,
+        "startChar": 8,
+        "endLine": 2885,
+        "endChar": 59
+      },
+      "revId": "4c23489724bd95a9be6c5fba9f9b0dc7fae70cf1",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
         "uuid": "290fe10f_8b749267",
         "filename": "packages/Tethering/common/TetheringLib/src/android/net/TetheringManager.java",
         "patchSetId": 7
