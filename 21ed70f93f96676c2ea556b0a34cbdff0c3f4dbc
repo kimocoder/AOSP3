@@ -1,0 +1,165 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "1c07a6b5_a6ac83be",
+        "filename": "services/core/java/com/android/server/ConnectivityService.java",
+        "patchSetId": 8
+      },
+      "lineNbr": 5104,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2020-03-30T09:02:06Z",
+      "side": 1,
+      "message": "Considering we don\u0027t want to do anything at all in this synchronized() block when !isReplacing, should we just if (isReplacing) return; in l.5090 ?",
+      "range": {
+        "startLine": 5104,
+        "startChar": 12,
+        "endLine": 5104,
+        "endChar": 31
+      },
+      "revId": "21ed70f93f96676c2ea556b0a34cbdff0c3f4dbc",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "dc35b36e_6c844279",
+        "filename": "services/core/java/com/android/server/connectivity/Vpn.java",
+        "patchSetId": 8
+      },
+      "lineNbr": 1456,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2020-03-30T09:02:06Z",
+      "side": 1,
+      "message": "IIUC, if a user is added, then the always-on VPN is set to some package, then the user is removed (and the profile is deleted here), then the user is added again, the next thing that happens is that the code starting the always-on VPN will try to start a VpnService for this package : https://osscs.corp.google.com/android/platform/superproject/+/master:frameworks/base/services/core/java/com/android/server/connectivity/Vpn.java;l\u003d691",
+      "range": {
+        "startLine": 1456,
+        "startChar": 12,
+        "endLine": 1456,
+        "endChar": 29
+      },
+      "revId": "21ed70f93f96676c2ea556b0a34cbdff0c3f4dbc",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "3b84aefe_e2633416",
+        "filename": "services/core/java/com/android/server/connectivity/Vpn.java",
+        "patchSetId": 8
+      },
+      "lineNbr": 1463,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2020-03-30T09:02:06Z",
+      "side": 1,
+      "message": "Why do you need synchronized then ?",
+      "range": {
+        "startLine": 1463,
+        "startChar": 10,
+        "endLine": 1463,
+        "endChar": 65
+      },
+      "revId": "21ed70f93f96676c2ea556b0a34cbdff0c3f4dbc",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "1ee1940e_cafbd1e8",
+        "filename": "services/core/java/com/android/server/connectivity/Vpn.java",
+        "patchSetId": 8
+      },
+      "lineNbr": 1463,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2020-03-30T09:02:06Z",
+      "side": 1,
+      "message": "Not sure what you mean by \"primary\"",
+      "range": {
+        "startLine": 1463,
+        "startChar": 30,
+        "endLine": 1463,
+        "endChar": 37
+      },
+      "revId": "21ed70f93f96676c2ea556b0a34cbdff0c3f4dbc",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "e4b378ec_ff2b5777",
+        "filename": "services/core/java/com/android/server/connectivity/Vpn.java",
+        "patchSetId": 8
+      },
+      "lineNbr": 1465,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2020-03-30T09:02:06Z",
+      "side": 1,
+      "message": "This sounds like you\u0027ll clear a user profile but that\u0027s not the case, you\u0027re clearing all VPN profiles for a given user",
+      "range": {
+        "startLine": 1465,
+        "startChar": 34,
+        "endLine": 1465,
+        "endChar": 46
+      },
+      "revId": "21ed70f93f96676c2ea556b0a34cbdff0c3f4dbc",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "d151c1ee_cd82b953",
+        "filename": "tests/net/java/com/android/server/connectivity/VpnTest.java",
+        "patchSetId": 8
+      },
+      "lineNbr": 813,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2020-03-30T09:02:06Z",
+      "side": 1,
+      "message": "But you are not supposed to be able to remove the primary user. Should you instead test that the profiles are removed when the secondary user is removed, and that it does not remove the profiles for the primary user ?",
+      "range": {
+        "startLine": 813,
+        "startChar": 27,
+        "endLine": 813,
+        "endChar": 38
+      },
+      "revId": "21ed70f93f96676c2ea556b0a34cbdff0c3f4dbc",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "9230b653_99d9cabd",
+        "filename": "tests/net/java/com/android/server/connectivity/VpnTest.java",
+        "patchSetId": 8
+      },
+      "lineNbr": 822,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2020-03-30T09:02:06Z",
+      "side": 1,
+      "message": "The secondary user id is not incorrect right ? You just don\u0027t set it up, but it might be simpler to just choose some ID that\u0027s neither of the ones this class uses.",
+      "range": {
+        "startLine": 822,
+        "startChar": 65,
+        "endLine": 822,
+        "endChar": 74
+      },
+      "revId": "21ed70f93f96676c2ea556b0a34cbdff0c3f4dbc",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
