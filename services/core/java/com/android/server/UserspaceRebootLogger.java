@@ -24,6 +24,7 @@ import static com.android.internal.util.FrameworkStatsLog.USERSPACE_REBOOT_REPOR
 import static com.android.internal.util.FrameworkStatsLog.USERSPACE_REBOOT_REPORTED__USER_ENCRYPTION_STATE__LOCKED;
 import static com.android.internal.util.FrameworkStatsLog.USERSPACE_REBOOT_REPORTED__USER_ENCRYPTION_STATE__UNLOCKED;
 
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.text.TextUtils;
@@ -55,9 +56,12 @@ public final class UserspaceRebootLogger {
      * logged on the next successful boot.
      */
     public static void noteUserspaceRebootWasRequested() {
-        SystemProperties.set(USERSPACE_REBOOT_SHOULD_LOG_PROPERTY, "1");
-        SystemProperties.set(USERSPACE_REBOOT_LAST_STARTED_PROPERTY,
-                String.valueOf(SystemClock.elapsedRealtime()));
+        if (isUserspaceRebootSupported()) {
+            SystemProperties.set(USERSPACE_REBOOT_SHOULD_LOG_PROPERTY, "1");
+            SystemProperties.set(USERSPACE_REBOOT_LAST_STARTED_PROPERTY,
+                    String.valueOf(SystemClock.elapsedRealtime()));
+        }
+
     }
 
     /**
@@ -66,15 +70,18 @@ public final class UserspaceRebootLogger {
      * <p>Should be called right before framework sets {@code sys.boot_completed} property.
      */
     public static void noteUserspaceRebootSuccess() {
-        SystemProperties.set(USERSPACE_REBOOT_LAST_FINISHED_PROPERTY,
-                String.valueOf(SystemClock.elapsedRealtime()));
+        if (isUserspaceRebootSupported()) {
+            SystemProperties.set(USERSPACE_REBOOT_LAST_FINISHED_PROPERTY,
+                    String.valueOf(SystemClock.elapsedRealtime()));
+        }
     }
 
     /**
      * Returns {@code true} if {@code UserspaceRebootReported} atom should be logged.
      */
     public static boolean shouldLogUserspaceRebootEvent() {
-        return SystemProperties.getBoolean(USERSPACE_REBOOT_SHOULD_LOG_PROPERTY, false);
+        return isUserspaceRebootSupported()
+                && SystemProperties.getBoolean(USERSPACE_REBOOT_SHOULD_LOG_PROPERTY, false);
     }
 
     /**
@@ -85,27 +92,31 @@ public final class UserspaceRebootLogger {
      * tried to proactivelly unlock storage of the primary user.
      */
     public static void logEventAsync(boolean userUnlocked, Executor executor) {
-        final int outcome = computeOutcome();
-        final long durationMillis;
-        if (outcome == USERSPACE_REBOOT_REPORTED__OUTCOME__SUCCESS) {
-            durationMillis = SystemProperties.getLong(USERSPACE_REBOOT_LAST_FINISHED_PROPERTY, 0)
-                    - SystemProperties.getLong(USERSPACE_REBOOT_LAST_STARTED_PROPERTY, 0);
-        } else {
-            durationMillis = 0;
+        if (isUserspaceRebootSupported()) {
+            final int outcome = computeOutcome();
+            final long durationMillis;
+            if (outcome == USERSPACE_REBOOT_REPORTED__OUTCOME__SUCCESS) {
+                durationMillis = SystemProperties.getLong(USERSPACE_REBOOT_LAST_FINISHED_PROPERTY,
+                        0)
+                        - SystemProperties.getLong(USERSPACE_REBOOT_LAST_STARTED_PROPERTY, 0);
+            } else {
+                durationMillis = 0;
+            }
+            final int encryptionState =
+                    userUnlocked
+                            ? USERSPACE_REBOOT_REPORTED__USER_ENCRYPTION_STATE__UNLOCKED
+                            : USERSPACE_REBOOT_REPORTED__USER_ENCRYPTION_STATE__LOCKED;
+            executor.execute(
+                    () -> {
+                        Slog.i(TAG, "Logging UserspaceRebootReported atom: { outcome: "
+                                + outcome + " durationMillis: " + durationMillis
+                                + " encryptionState: " + encryptionState + " }");
+                        FrameworkStatsLog.write(FrameworkStatsLog.USERSPACE_REBOOT_REPORTED,
+                                outcome,
+                                durationMillis, encryptionState);
+                        SystemProperties.set(USERSPACE_REBOOT_SHOULD_LOG_PROPERTY, "");
+                    });
         }
-        final int encryptionState =
-                userUnlocked
-                    ? USERSPACE_REBOOT_REPORTED__USER_ENCRYPTION_STATE__UNLOCKED
-                    : USERSPACE_REBOOT_REPORTED__USER_ENCRYPTION_STATE__LOCKED;
-        executor.execute(
-                () -> {
-                    Slog.i(TAG, "Logging UserspaceRebootReported atom: { outcome: " + outcome
-                            + " durationMillis: " + durationMillis + " encryptionState: "
-                            + encryptionState + " }");
-                    FrameworkStatsLog.write(FrameworkStatsLog.USERSPACE_REBOOT_REPORTED, outcome,
-                            durationMillis, encryptionState);
-                    SystemProperties.set(USERSPACE_REBOOT_SHOULD_LOG_PROPERTY, "");
-                });
     }
 
     private static int computeOutcome() {
@@ -135,5 +146,17 @@ public final class UserspaceRebootLogger {
             return USERSPACE_REBOOT_REPORTED__OUTCOME__FAILED_USERSPACE_REBOOT_WATCHDOG_TRIGGERED;
         }
         return USERSPACE_REBOOT_REPORTED__OUTCOME__OUTCOME_UNKNOWN;
+    }
+
+    /**
+        Returns {@code true} if userspace reboot is supported, {@code false} otherwise.
+     */
+    private static boolean isUserspaceRebootSupported() {
+        if (PowerManager.isRebootingUserspaceSupportedImpl()) {
+            return true;
+        } else {
+            Slog.wtf(TAG, "Userspace reboot is not supported.");
+            return false;
+        }
     }
 }
