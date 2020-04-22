@@ -22,6 +22,30 @@
       "revId": "3e302d27794cd61db1014010a5a3623cceeb7db1",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "dde2d4ae_57971495",
+        "filename": "apex/sdkextensions/derive_sdk/Android.bp",
+        "patchSetId": 4
+      },
+      "lineNbr": 29,
+      "author": {
+        "id": 1415877
+      },
+      "writtenOn": "2020-04-22T09:29:48Z",
+      "side": 1,
+      "message": "Setting libbase\u0027s min_sdk_version is on the way: https://android-review.googlesource.com/c/platform/system/core/+/1287302/3/base/Android.bp#54\n\nThere\u0027s some corner case to do this in bottom-up way: https://android-review.googlesource.com/c/platform/build/soong/+/1287253/5/apex/apex_test.go#201\n\ntl;dr; we don\u0027t enforce min_sdk_version for each modules\u0027 direct deps. but each module\u0027s min_sdk_version will be checked against the apex(or apk) that it is part of.",
+      "parentUuid": "8126a96b_553d0116",
+      "range": {
+        "startLine": 27,
+        "startChar": 18,
+        "endLine": 29,
+        "endChar": 17
+      },
+      "revId": "3e302d27794cd61db1014010a5a3623cceeb7db1",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
     }
   ]
 }
