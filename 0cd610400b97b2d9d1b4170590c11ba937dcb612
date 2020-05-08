@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "a0f83e3b_32ad223c",
+        "filename": "services/core/java/com/android/server/connectivity/ProxyTracker.java",
+        "patchSetId": 6
+      },
+      "lineNbr": 171,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-05-08T06:47:49Z",
+      "side": 1,
+      "message": "As far as I can tell, this code is run from ConnectivityService#systemReady(), which is a blocking call from SystemServer as part of system startup. That suggests that any time spent here will directly impact system boot time. Have you measured this impact in any way?\n\nAdditionally, I believe that systemReady call can execute concurrently with the ConnectivityService handler thread, which can also call this method, via, for example, sendProxyBroadcast. Is it safe to call this method concurrently? If not then we might need to post this to the handler thread or add more synchronization.\n\nAlso: is it guaranteed that any system components that the PAC manager needs are initialized at this point?\n\nFinally: when is the PAC proxy needed? Is it when the first NetworkAgent is registered? If so, then I don\u0027t think there\u0027s any guarantee that the proxy will have loaded by that time, even if this method is called here in systemReady.\n\nThis is because setCurrentProxyScriptUrl doesn\u0027t block, but just calls Context#bindService with a callback, which is an asynchronous operation. If that operation takes a long time - which during boot, it probably can, since ActivityManager is starting up - , then it seems like PAC proxy initialization could still not complete before the proxy is needed.",
+      "range": {
+        "startLine": 171,
+        "startChar": 16,
+        "endLine": 171,
+        "endChar": 67
+      },
+      "revId": "0cd610400b97b2d9d1b4170590c11ba937dcb612",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
