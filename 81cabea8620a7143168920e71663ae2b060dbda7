@@ -1,0 +1,73 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "9777405b_63f5bcb0",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 193,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-05-26T15:54:06Z",
+      "side": 1,
+      "message": "Why is this state needed in this class?",
+      "range": {
+        "startLine": 177,
+        "startChar": 0,
+        "endLine": 193,
+        "endChar": 5
+      },
+      "revId": "81cabea8620a7143168920e71663ae2b060dbda7",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "13da25b1_72bf272f",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 289,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-05-26T15:54:06Z",
+      "side": 1,
+      "message": "Why do we need this? I believe the invariant we proposed in the design discussions was: the limit must be set on an upstream interface index iff there are any forwarding rules for that index.\n\nSo, there are only two cases when the limit can be added.\n\n1. When the first forwarding rule is set for a given interface index: have IpServer pass in the interface and the name to this class. This class will check if there is a limit for that interface name, and if so, apply it to the interface index.\n2. When the limit is added or updated by the system. In this case, we only need to push the limit to netd if there is at least one forwarding rule for that interface. But if there is already a forwarding rule for that interface, then this class will already know the interface\u0027s name and index, because it got them from IpServer.\n\nThere are also 2 cases when the limit can be deleted. But I *think* those are similar to the above.\n\nIf the above is correct, then it seems that we don\u0027t need to a getInterfaceIndex method in this class. Am I missing something?",
+      "range": {
+        "startLine": 289,
+        "startChar": 16,
+        "endLine": 289,
+        "endChar": 33
+      },
+      "revId": "81cabea8620a7143168920e71663ae2b060dbda7",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "8e11a6c7_c03db6d6",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/Tethering.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 1564,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-05-26T15:54:06Z",
+      "side": 1,
+      "message": "I\u0027m not sure it\u0027s correct to update the upstream state here, because this method gets called before IpServer hears about the upstream change.\n\nShouldn\u0027t we do it when IpServer hears about the new upstream interface? From our design conversations I recall that the plan was to have BpfCoordinator hear about these changes from IpServer, so that it was guaranteed that a) things would only change when IpServer changes them, and b) the interface index of the interface is the same one seen by IpServer.",
+      "range": {
+        "startLine": 1564,
+        "startChar": 28,
+        "endLine": 1564,
+        "endChar": 54
+      },
+      "revId": "81cabea8620a7143168920e71663ae2b060dbda7",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
