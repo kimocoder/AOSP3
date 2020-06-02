@@ -2,6 +2,75 @@
   "comments": [
     {
       "key": {
+        "uuid": "ea1b849b_fd569c02",
+        "filename": "packages/Tethering/src/android/net/ip/IpServer.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 881,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-06-02T04:00:32Z",
+      "side": 1,
+      "message": "Should these checks be deleted and replaced by \"if (!mStarted)\" checks in the BpfCoordinator methods that they are calling?",
+      "range": {
+        "startLine": 881,
+        "startChar": 8,
+        "endLine": 881,
+        "endChar": 38
+      },
+      "revId": "9aba619fde60d94b0b52a542cb80c3b163b2ef27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "44acfa46_44a5a65a",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 84,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-06-02T04:00:32Z",
+      "side": 1,
+      "message": "Can you add a comment to explain what this is? As far as I can tell it should be something like:\n\n    // Tracks whether BPF tethering is started or not. This is set by tethering before it\n    // starts the first IpServer and is cleared by tethering shortly before the last IpServer\n    // is stopped. Note that rule updates (especially deletions, but sometimes additions as\n    // well) may arrive when this is false. If they do, they must be communicated to netd.\n    // Changes in data limits may also arrive when this is false, and if they do, they must\n    // also be communicated to netd.\n\nAlso: per comment at line 474 about this not being enough to know when we must set or clear limits -- do we even need this member at all?\n\nI think we do want a way to avoid running the polling thread even when the user hasn\u0027t enabled tethering. Not sure how best to do that though. Maybe we can start the polling thread when the first entry is added to mDownstreamRules, and stop it when the last entry is removed from mDownstreamRules? That way, the polling thread is running exactly iff at least one IpServer is running.\n\nMaybe it\u0027s simpler if we rename this to mPollingStarted, and make it only track the state of polling. Then I think we can continue to have tethering control this boolean via stop() and start().",
+      "range": {
+        "startLine": 84,
+        "startChar": 4,
+        "endLine": 84,
+        "endChar": 37
+      },
+      "revId": "9aba619fde60d94b0b52a542cb80c3b163b2ef27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "f98cbcf8_ab0482c8",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 111,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-06-02T04:00:32Z",
+      "side": 1,
+      "message": "Map of downstream rule maps. Each of these maps represents the IPv6 forwarding rules for a given downstream. Each map:\n- Is owned by the IpServer that is responsible for that downstream.\n- Must only be modified by that IpServer.\n- Is created when the IpServer adds its first rule, and deleted when the IpServer deletes its last rule (or clears its rules).",
+      "range": {
+        "startLine": 108,
+        "startChar": 0,
+        "endLine": 111,
+        "endChar": 25
+      },
+      "revId": "9aba619fde60d94b0b52a542cb80c3b163b2ef27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
         "uuid": "5d8b9988_8f375e03",
         "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
         "patchSetId": 12
@@ -41,6 +110,282 @@
         "startChar": 26,
         "endLine": 117,
         "endChar": 32
+      },
+      "revId": "9aba619fde60d94b0b52a542cb80c3b163b2ef27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "f8ff66e6_a379f8c3",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 171,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-06-02T04:00:32Z",
+      "side": 1,
+      "message": "Does this method name exist? If not, update comment to refer to method that does exist.",
+      "range": {
+        "startLine": 171,
+        "startChar": 48,
+        "endLine": 171,
+        "endChar": 68
+      },
+      "revId": "9aba619fde60d94b0b52a542cb80c3b163b2ef27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "bb039eb2_16a56170",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 205,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-06-02T04:00:32Z",
+      "side": 1,
+      "message": "This is difficult to understand because the mDownstreamRules.put() call is all the way down at line 224. Would instead suggest:\n\n        if (!mDownstreamRule.containsKey(downstreamIface)) {\n            mDownstreamRules.put(downstreamIface, new LinkedHashMap\u003c\u003e());\n        }\n        LinkedHashMap\u003c\u003e rules \u003d mDownstreamRules.get(downstreamIface);",
+      "range": {
+        "startLine": 200,
+        "startChar": 0,
+        "endLine": 205,
+        "endChar": 9
+      },
+      "revId": "9aba619fde60d94b0b52a542cb80c3b163b2ef27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "e2fcd70e_1e574046",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 220,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-06-02T04:00:32Z",
+      "side": 1,
+      "message": "That\u0027s not true  I think. What we cannot do is call rules.put() before calling isAnyRulesOnUpstream.",
+      "range": {
+        "startLine": 220,
+        "startChar": 56,
+        "endLine": 220,
+        "endChar": 82
+      },
+      "revId": "9aba619fde60d94b0b52a542cb80c3b163b2ef27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "cce790c6_62ea947c",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 245,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-06-02T04:00:32Z",
+      "side": 1,
+      "message": "I don\u0027t think you need this. You can check the return value of rules.remove. If it returns non-null, then that means that something was removed. If it returns null, then there was nothing to remove.",
+      "range": {
+        "startLine": 241,
+        "startChar": 0,
+        "endLine": 245,
+        "endChar": 70
+      },
+      "revId": "9aba619fde60d94b0b52a542cb80c3b163b2ef27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "7069680d_ae4481e0",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 255,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-06-02T04:00:32Z",
+      "side": 1,
+      "message": "Why do you need to do this? rules is already in mDownstreamRules, isn\u0027t it? So I think you can just do:\n\n    Ipv6Forwarding rule existing \u003d rules.remove(rule.address);\n    if (existing \u003d\u003d null) {\n        return;\n    }\n    if (!rules.isEmpty()) return;\n\n    // If there are no more offload rules on the upstream, do cleanup for the given upstream.",
+      "range": {
+        "startLine": 255,
+        "startChar": 29,
+        "endLine": 255,
+        "endChar": 32
+      },
+      "revId": "9aba619fde60d94b0b52a542cb80c3b163b2ef27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "15f80ea9_7cd6a822",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 256,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-06-02T04:00:32Z",
+      "side": 1,
+      "message": "Is this guaranteed to be correct? rules.isEmpty() guarantees that there are no rules for the given downstream. But it doesn\u0027t necessarily guarantee that tehre are no rules for the upstream. I would just omit this return statement. If it\u0027s true that there are no rules for the upstream, then isAnyRulesOnUpstream will just return false and we\u0027ll return immediately after.",
+      "range": {
+        "startLine": 256,
+        "startChar": 12,
+        "endLine": 256,
+        "endChar": 19
+      },
+      "revId": "9aba619fde60d94b0b52a542cb80c3b163b2ef27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "dd5f5408_6bdd8559",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 285,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-06-02T04:00:32Z",
+      "side": 1,
+      "message": "You could have tetherOffloadRuleRemove take a \"boolean removeFromMap\" parameter like the current code does. But that may be less readable. Up to you.",
+      "range": {
+        "startLine": 284,
+        "startChar": 0,
+        "endLine": 285,
+        "endChar": 51
+      },
+      "revId": "9aba619fde60d94b0b52a542cb80c3b163b2ef27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "73292592_d76b073e",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 303,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-06-02T04:00:32Z",
+      "side": 1,
+      "message": "Ditto, this might be simpler if tetherOffloadRuleRemove took a boolean removeFromMap.",
+      "range": {
+        "startLine": 302,
+        "startChar": 0,
+        "endLine": 303,
+        "endChar": 77
+      },
+      "revId": "9aba619fde60d94b0b52a542cb80c3b163b2ef27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "3c6303a3_f856a6cc",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 438,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-06-02T04:00:32Z",
+      "side": 1,
+      "message": "Looks like this cannot happen because it\u0027s only called from onSetLimit where the interface is @NonNull.",
+      "range": {
+        "startLine": 438,
+        "startChar": 8,
+        "endLine": 438,
+        "endChar": 37
+      },
+      "revId": "9aba619fde60d94b0b52a542cb80c3b163b2ef27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "39af0e5d_6feb8eda",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 460,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-06-02T04:00:32Z",
+      "side": 1,
+      "message": "It looks like this can\u0027t happen. Maybe add a Log.wtf?",
+      "range": {
+        "startLine": 460,
+        "startChar": 8,
+        "endLine": 460,
+        "endChar": 39
+      },
+      "revId": "9aba619fde60d94b0b52a542cb80c3b163b2ef27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "2bddd9f1_4ec77878",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 474,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-06-02T04:00:32Z",
+      "side": 1,
+      "message": "Is it guaranteed that if mStarted \u003d\u003d false we do not need to update the data limit? What if the last rule is deleted when Tethering has already called stop()?",
+      "range": {
+        "startLine": 474,
+        "startChar": 8,
+        "endLine": 474,
+        "endChar": 30
+      },
+      "revId": "9aba619fde60d94b0b52a542cb80c3b163b2ef27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "f48056d2_e0300e65",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 499,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-06-02T04:00:32Z",
+      "side": 1,
+      "message": "I don\u0027t think this can happen, and even if it did, the method would return false because there will be no rule with an upstreamIfindex of 0.",
+      "range": {
+        "startLine": 499,
+        "startChar": 8,
+        "endLine": 499,
+        "endChar": 47
       },
       "revId": "9aba619fde60d94b0b52a542cb80c3b163b2ef27",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
