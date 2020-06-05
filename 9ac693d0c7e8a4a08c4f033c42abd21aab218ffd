@@ -1,0 +1,464 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "dd891c27_10564953",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 112,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "nit: final?",
+      "range": {
+        "startLine": 112,
+        "startChar": 4,
+        "endLine": 112,
+        "endChar": 11
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "58515634_84496760",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 130,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "maybe says what case would be the problem?",
+      "range": {
+        "startLine": 128,
+        "startChar": 66,
+        "endLine": 130,
+        "endChar": 15
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "64e19b11_a406dc22",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 133,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "nit: It confuses me the class contains \"forwarding rules\" but named as downstream rules?\nAlso there are comments saying we add/remove forwarding rules below,\nhowever we are adding/removing things into/from mDownstreamRules.\nDo we imply there are some \"upstream rules\"?\nIf not, maybe name it to mIpv6ForwardingRules will be more clear?",
+      "range": {
+        "startLine": 133,
+        "startChar": 12,
+        "endLine": 133,
+        "endChar": 28
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "39df109d_826f8c15",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 208,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "Not for this CL, is it better if seal these add/remove/update/clear function as the member methods of mDownstreamRules? If so, it will be something look like this:\nclass ForwardingRules {\n   void add(ipServer, rule)\n...\n   public interface Delegate {\n      void onAdded(rule);\n   } \n}\n\nAnd coordinator implements such delegate with the details of calling netd.",
+      "range": {
+        "startLine": 208,
+        "startChar": 16,
+        "endLine": 208,
+        "endChar": 36
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "9c9779ae_f1d1cf0b",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 227,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "nit: go/avoidwe\nalso for other 2",
+      "range": {
+        "startLine": 227,
+        "startChar": 18,
+        "endLine": 227,
+        "endChar": 20
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "713fd3d8_950cc0af",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 253,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "remove forwarding rule or downstream rule?",
+      "range": {
+        "startLine": 253,
+        "startChar": 42,
+        "endLine": 253,
+        "endChar": 52
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "91bc768e_98b53dc0",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 279,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "Can we recover if this call fails?\nIf not, do we want to use Log.wtf to catch this kind of failure?",
+      "range": {
+        "startLine": 278,
+        "startChar": 15,
+        "endLine": 279,
+        "endChar": 77
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "8b314785_4992a9a8",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 301,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "IIUC we are avoiding using stream,\n maybe just ruleList \u003d new ArrayList(rules.values()) ?",
+      "range": {
+        "startLine": 301,
+        "startChar": 65,
+        "endLine": 301,
+        "endChar": 73
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "4463da04_c1abf786",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 303,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "nit: final?",
+      "range": {
+        "startLine": 303,
+        "startChar": 13,
+        "endLine": 303,
+        "endChar": 31
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "90607eb1_65915e78",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 321,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "1. Can we use ruleList \u003dnew ArrayList(rules.values())?\n2. maybe we don\u0027t need a temporary ruleList?\n3. final?",
+      "range": {
+        "startLine": 321,
+        "startChar": 8,
+        "endLine": 321,
+        "endChar": 48
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "84e7c4b3_bef1adbe",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 459,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "maybe use alternative way instead of stream?\nhttps://source.corp.google.com/aosp-master/frameworks/base/core/java/com/android/internal/util/CollectionUtils.java;l\u003d66?q\u003dCollectionUtils\u0026sq\u003dpackage:aosp-master\n\nAlternatively, remove this function. See below comment.",
+      "range": {
+        "startLine": 459,
+        "startChar": 63,
+        "endLine": 459,
+        "endChar": 72
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "85987a77_7b21eb81",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 496,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "Can we just use mInterfaceNames to get ifIndex(s)?\nand use a loop to check if any of them return true from isAnyRulesOnUpstream?\nIf so, we don\u0027t need this function, right?",
+      "range": {
+        "startLine": 496,
+        "startChar": 28,
+        "endLine": 496,
+        "endChar": 54
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "31b8e7f9_49960ca6",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 515,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "IIUC we are avoiding using stream.\nMaybe just use loop?",
+      "range": {
+        "startLine": 515,
+        "startChar": 40,
+        "endLine": 515,
+        "endChar": 49
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "e808c9c1_6468ca53",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 552,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "1. IIUC this is a snapshot instead of diff?\nIf so, maybe rename it to something like updateQuotaAndStatsFromSnapshot?\n\n2. Is it better if we just add a boolean to this function, to indicate that we need to call different binder call and clean mStats before return?\nvoid updateForwardedStatsFromNetd(boolean clearAfterGet)\nIf so we can simply the code at l.277~l.287",
+      "range": {
+        "startLine": 552,
+        "startChar": 47,
+        "endLine": 552,
+        "endChar": 62
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "8c318125_bb59abf1",
+        "filename": "packages/Tethering/tests/unit/src/android/net/ip/IpServerTest.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 654,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "nit: can they be null?\nIf no, maybe add annotations on members.",
+      "range": {
+        "startLine": 654,
+        "startChar": 37,
+        "endLine": 654,
+        "endChar": 43
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "0734921a_7ad5662f",
+        "filename": "packages/Tethering/tests/unit/src/android/net/ip/IpServerTest.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 663,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "static?",
+      "range": {
+        "startLine": 663,
+        "startChar": 12,
+        "endLine": 663,
+        "endChar": 30
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "43e5e113_7e10c592",
+        "filename": "packages/Tethering/tests/unit/src/android/net/ip/IpServerTest.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 721,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "IIUC this needs to be updated?",
+      "range": {
+        "startLine": 721,
+        "startChar": 8,
+        "endLine": 721,
+        "endChar": 71
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "71828337_ade410a1",
+        "filename": "packages/Tethering/tests/unit/src/android/net/ip/IpServerTest.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 726,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "IIUC we don\u0027t need InOrde anymore.",
+      "range": {
+        "startLine": 726,
+        "startChar": 8,
+        "endLine": 726,
+        "endChar": 23
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "9d1fd985_747e37c7",
+        "filename": "packages/Tethering/tests/unit/src/android/net/ip/IpServerTest.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 738,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "1. stupid question: do we need to clear rules twice from both event? Can any of them be skipped.\n2. question: It looks like you are deleting every rule associated to the ip server, when one of above is happened.\nIf so, what if there is still IPv4 upstream, do we care?",
+      "range": {
+        "startLine": 737,
+        "startChar": 8,
+        "endLine": 738,
+        "endChar": 81
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "7d9cd872_2d0931f3",
+        "filename": "packages/Tethering/tests/unit/src/android/net/ip/IpServerTest.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 798,
+      "author": {
+        "id": 1306837
+      },
+      "writtenOn": "2020-06-05T09:18:29Z",
+      "side": 1,
+      "message": "While it looks like the true/false case acts differently,\nthe loop looks stange to me.\nMaybe use 2 coordinators instead of a loop?\nOr maybe just 2 separate test case?",
+      "range": {
+        "startLine": 798,
+        "startChar": 8,
+        "endLine": 798,
+        "endChar": 68
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
