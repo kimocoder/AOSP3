@@ -895,6 +895,30 @@
     },
     {
       "key": {
+        "uuid": "3e10ba19_acb93eab",
+        "filename": "packages/Tethering/tests/unit/src/android/net/ip/IpServerTest.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 738,
+      "author": {
+        "id": 1308504
+      },
+      "writtenOn": "2020-06-06T09:31:57Z",
+      "side": 1,
+      "message": "For Q1, I think handle clear from both event is necessary. And it is cheap for duplicated clear because you just return if rule is empty.\nHere is reason:\nYou can reference this review history that answer by Lorenzo why clear rules when upstream is lost(CMD_TETHER_CONNECTION_CHANGED): https://android-review.googlesource.com/c/platform/frameworks/base/+/1242595/1/packages/Tethering/src/android/net/ip/IpServer.java#1100\nAnd CMD_IPV6_TETHER_UPDATE for ipv6 lost is also needed for v4 only case.",
+      "parentUuid": "60deeafe_7e46a1a1",
+      "range": {
+        "startLine": 737,
+        "startChar": 8,
+        "endLine": 738,
+        "endChar": 81
+      },
+      "revId": "9ac693d0c7e8a4a08c4f033c42abd21aab218ffd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
         "uuid": "7d9cd872_2d0931f3",
         "filename": "packages/Tethering/tests/unit/src/android/net/ip/IpServerTest.java",
         "patchSetId": 14
