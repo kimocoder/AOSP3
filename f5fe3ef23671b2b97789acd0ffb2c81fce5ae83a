@@ -25,6 +25,30 @@
     },
     {
       "key": {
+        "uuid": "a9d5fd00_88ffe4b5",
+        "filename": "packages/Tethering/src/android/net/ip/IpServer.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 836,
+      "author": {
+        "id": 1348424
+      },
+      "writtenOn": "2020-06-06T15:55:33Z",
+      "side": 1,
+      "message": "Noted. You are right.",
+      "parentUuid": "beaefd3a_f7c4a67d",
+      "range": {
+        "startLine": 836,
+        "startChar": 17,
+        "endLine": 836,
+        "endChar": 38
+      },
+      "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
         "uuid": "e47a92eb_aadc25f0",
         "filename": "packages/Tethering/src/android/net/ip/IpServer.java",
         "patchSetId": 16
@@ -36,6 +60,30 @@
       "writtenOn": "2020-06-06T04:24:02Z",
       "side": 1,
       "message": "Not for this CL, but I find it confusing that we have both updateIpv6ForwardingRules and updateIpv6ForwardingRule, and they both act on all the rules.\n\nWould suggest adding \"if(!mUsingBpfOffload) return;\" to updateIpv6ForwardingRules, because as far as I can tell, if mUsingBpfOffload is false, updateIpv6ForwardingRules doesn\u0027t do anything. Then, we can replace all calls of updateIpv6ForwardingRule with \"mBpfCoordinator.tetherOffloadRuleUpdate(this, newIfindex);\"\n\nBetter still I think we should remove \"mUsingBpfOffload\" altogether. We could move that boolean to BpfCoordinator. Or, we could ensure that when the IpServer is created, we simply don\u0027t construct mBpfCoordinator if offload is off, and every time we would call the coordinator, we would call it iff it was non-null.",
+      "range": {
+        "startLine": 859,
+        "startChar": 17,
+        "endLine": 859,
+        "endChar": 41
+      },
+      "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "712dba66_d385c326",
+        "filename": "packages/Tethering/src/android/net/ip/IpServer.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 859,
+      "author": {
+        "id": 1348424
+      },
+      "writtenOn": "2020-06-06T15:55:33Z",
+      "side": 1,
+      "message": "Thanks for your finding. I didn\u0027t notice updateIpv6ForwardingRule{,s} is confusing. You are right.\n\nWe could discuss in the following commit. It disables some functions by device config.\naosp/1313955 - BpfTetheringCoordinator could be disabled by device config\n\nDisabling function one by one or using a null coordinator. I don\u0027t know which one is better. Per the following comment, it seems to null check has potential dangerous. I choose disable some functions by device config first. Anyway, we could discuss in that commit.\n\nhttps://android-review.googlesource.com/c/platform/frameworks/base/+/1256189/13/packages/Tethering/src/com/android/networkstack/tethering/Tethering.java#289\n\"If you we this we will always need to do null checks whenever you use the provider, and if we forget a check, the system will crash. It may be better to simply leave this as a provider that is not registered.\"",
+      "parentUuid": "e47a92eb_aadc25f0",
       "range": {
         "startLine": 859,
         "startChar": 17,
@@ -71,6 +119,30 @@
     },
     {
       "key": {
+        "uuid": "82954e49_4415f976",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 124,
+      "author": {
+        "id": 1348424
+      },
+      "writtenOn": "2020-06-06T15:55:33Z",
+      "side": 1,
+      "message": "Done\n\nThanks for your advice. I will try them",
+      "parentUuid": "843e320c_eb90ebbe",
+      "range": {
+        "startLine": 124,
+        "startChar": 77,
+        "endLine": 124,
+        "endChar": 78
+      },
+      "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "049f32c4_7b86e0d3",
         "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
         "patchSetId": 16
@@ -91,6 +163,30 @@
       "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "4ab1c11f_e64e5a86",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 130,
+      "author": {
+        "id": 1348424
+      },
+      "writtenOn": "2020-06-06T15:55:33Z",
+      "side": 1,
+      "message": "Done\n\nThanks for your note",
+      "parentUuid": "049f32c4_7b86e0d3",
+      "range": {
+        "startLine": 130,
+        "startChar": 13,
+        "endLine": 130,
+        "endChar": 14
+      },
+      "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
     },
     {
       "key": {
@@ -117,6 +213,30 @@
     },
     {
       "key": {
+        "uuid": "92120751_21bdece8",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 172,
+      "author": {
+        "id": 1348424
+      },
+      "writtenOn": "2020-06-06T15:55:33Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "ac0abd2a_bfd0e225",
+      "range": {
+        "startLine": 172,
+        "startChar": 16,
+        "endLine": 172,
+        "endChar": 21
+      },
+      "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "09b20b16_593d6401",
         "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
         "patchSetId": 16
@@ -137,6 +257,30 @@
       "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "65f1d0a3_81cf2a6b",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 178,
+      "author": {
+        "id": 1348424
+      },
+      "writtenOn": "2020-06-06T15:55:33Z",
+      "side": 1,
+      "message": "Done. Thanks for your explanation.",
+      "parentUuid": "09b20b16_593d6401",
+      "range": {
+        "startLine": 178,
+        "startChar": 42,
+        "endLine": 178,
+        "endChar": 49
+      },
+      "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
     },
     {
       "key": {
@@ -163,6 +307,30 @@
     },
     {
       "key": {
+        "uuid": "b136de0f_84c3a60f",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 189,
+      "author": {
+        "id": 1348424
+      },
+      "writtenOn": "2020-06-06T15:55:33Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "203479dc_040bc2e8",
+      "range": {
+        "startLine": 189,
+        "startChar": 16,
+        "endLine": 189,
+        "endChar": 20
+      },
+      "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "7035ebf7_4ae96d64",
         "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
         "patchSetId": 16
@@ -186,6 +354,30 @@
     },
     {
       "key": {
+        "uuid": "11d4c812_325096c5",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 199,
+      "author": {
+        "id": 1348424
+      },
+      "writtenOn": "2020-06-06T15:55:33Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "7035ebf7_4ae96d64",
+      "range": {
+        "startLine": 199,
+        "startChar": 16,
+        "endLine": 199,
+        "endChar": 49
+      },
+      "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "e21a175d_af5f8b74",
         "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
         "patchSetId": 16
@@ -197,6 +389,30 @@
       "writtenOn": "2020-06-06T04:24:02Z",
       "side": 1,
       "message": "It occurs to me that we can avoid this problem by using ConcurrentHashMap instead of LinkedHashMap. Maybe you can try that in a follow-up CL? If we do switch to ConcurrentHashMap, we\u0027ll want to add a comment explaining that we only use do we can delete while iterating, not because the map is accessed on more than one thread at a time.",
+      "range": {
+        "startLine": 295,
+        "startChar": 90,
+        "endLine": 295,
+        "endChar": 91
+      },
+      "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "a4cfeb85_775e9b2e",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 295,
+      "author": {
+        "id": 1348424
+      },
+      "writtenOn": "2020-06-06T15:55:33Z",
+      "side": 1,
+      "message": "I will try ConcurrentHashMap if it could avoid this copying and I have noted the TODO at L.124\nThank you",
+      "parentUuid": "e21a175d_af5f8b74",
       "range": {
         "startLine": 295,
         "startChar": 90,
@@ -232,6 +448,30 @@
     },
     {
       "key": {
+        "uuid": "128e566e_6f3e77d1",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 468,
+      "author": {
+        "id": 1348424
+      },
+      "writtenOn": "2020-06-06T15:55:33Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "749b6224_8d36478d",
+      "range": {
+        "startLine": 468,
+        "startChar": 20,
+        "endLine": 468,
+        "endChar": 23
+      },
+      "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "054859ad_037e1ae5",
         "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
         "patchSetId": 16
@@ -252,6 +492,30 @@
       "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "a9ed9054_58b742eb",
+        "filename": "packages/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 555,
+      "author": {
+        "id": 1348424
+      },
+      "writtenOn": "2020-06-06T15:55:33Z",
+      "side": 1,
+      "message": "It is not a copy because they are different type. \ntetherStats - TetherStatsParcel\ncurr - ForwardedStats.\n\nnew ForwardedStats(tetherStats) is used for initializing a ForwardedStats object by TetherStatsParcel",
+      "parentUuid": "054859ad_037e1ae5",
+      "range": {
+        "startLine": 555,
+        "startChar": 40,
+        "endLine": 555,
+        "endChar": 71
+      },
+      "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
     },
     {
       "key": {
@@ -278,6 +542,30 @@
     },
     {
       "key": {
+        "uuid": "7af820f2_65307f53",
+        "filename": "packages/Tethering/tests/unit/src/android/net/ip/IpServerTest.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 624,
+      "author": {
+        "id": 1348424
+      },
+      "writtenOn": "2020-06-06T15:55:33Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "45f1cade_c6277982",
+      "range": {
+        "startLine": 624,
+        "startChar": 11,
+        "endLine": 624,
+        "endChar": 12
+      },
+      "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "5bd49fea_e36d3dd8",
         "filename": "packages/Tethering/tests/unit/src/android/net/ip/IpServerTest.java",
         "patchSetId": 16
@@ -289,6 +577,30 @@
       "writtenOn": "2020-06-06T04:24:02Z",
       "side": 1,
       "message": "I don\u0027t think we should change this class. This class exists because we want to check that the TetherOffloadRuleParcel that is being sent to netd matches the Ipv6ForwardingRule that is being used in IpServer.\n\nIf we just want to check that two Ipv6ForwardingRule objects match, we should implement Ipv6ForwardingRule#equals. It\u0027s pretty simple, just:\n\n\n    public boolean equals(Object o) {\n        if (!(o instanceof Ipv6ForwardingRule)) return false;\n        Ipv6ForwardingRule that \u003d (Ipv6ForwardingRule) o;\n        return this.upstreamIfindex \u003d\u003d that.upstreamIfindex\n                \u0026\u0026 this.downstreamIfindex \u003d\u003d that.downstreamIfindex\n                \u0026\u0026 Objects.equals(this.address, that.address)\n                \u0026\u0026 Objects.equals(this.srcMac, that.srcMac)\n                \u0026\u0026 Objects.equals(this.dstMac, that.dstMac);\n    }\n\nIn a follow-up CL we should probably mark all the members of Ipv6ForwardingRule as @NonNull and throw if any caller ever passes in a null IPv6 address or src/dst MAC. Then we can replace Objects.equals() with just .equals().\n\nIf you implement equals() you should always implement hashCode, but I think that might be as simple as:\n\n    public int hashCode() {\n        // TODO: if this is ever used in production code, don\u0027t pass ifindices\n        // to Objects.hash() to avoid autoboxing overhead.\n        return objects.hash(upstreamIfindex, downstreamIfindex, address, srcMac, dstMac);\n    }",
+      "range": {
+        "startLine": 633,
+        "startChar": 0,
+        "endLine": 638,
+        "endChar": 49
+      },
+      "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "4e4b21ca_adad4b67",
+        "filename": "packages/Tethering/tests/unit/src/android/net/ip/IpServerTest.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 638,
+      "author": {
+        "id": 1348424
+      },
+      "writtenOn": "2020-06-06T15:55:33Z",
+      "side": 1,
+      "message": "A follow-up commit aosp/1311659 tests TetherOffloadRuleParcel (add/remove/clear/update rules) in mNetd.\n\nIf we could override #equals, #hashCode in Ipv6ForwardingRule, that will makes the rule comparison easier. I am not sure if we could add any \"test-only\" code in production code. After discuss with Junyu, I keep this class for testing.\n\nThanks for your sample code. We could update it in a follow-ip commit.",
+      "parentUuid": "5bd49fea_e36d3dd8",
       "range": {
         "startLine": 633,
         "startChar": 0,
@@ -324,6 +636,30 @@
     },
     {
       "key": {
+        "uuid": "9e76b8ce_e097793d",
+        "filename": "packages/Tethering/tests/unit/src/android/net/ip/IpServerTest.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 689,
+      "author": {
+        "id": 1348424
+      },
+      "writtenOn": "2020-06-06T15:55:33Z",
+      "side": 1,
+      "message": "We have aosp/1311659 (BpfCoordinatorTest) for testing limit, add/remove/clear/update rules with netd interaction. we can still catch some bugs in BpfCoordinatorTest.\n\nThe problem we have is that we can\u0027t verify \"the NUD events + netd interaction\" together now. The tests you did before is more useful. They check the nud event and the netd together.\n\nI have tired passing a mocked mNetd to a BpfCoordinator instance before. But some tests are broken. I try to fix them one by one but slowly. After discussed with Junyu, I decide to test mBpfCoordinator in IpServerTest and test mNetd in BpfCoordinatorTets first.\n\nMark has the same question before. I believe both of you are right. \nHere is the problems what I replied to Mark.\n\n\"For BpfCoordinator instance with mNetd in IpServerTest, I have tried. \n\nBut it breaks many existing IpServerTest tests because many functions of mNetd need to be mocked (when.. thenReturn) for BpfCoordinator instance. Unfortunately, even I mock them in Setup(), there are many reset(mNetd) in many tests. The reset(mNetd) clean my predefined mocked mNetd function. Then, tests maybe crash with null return value from clean mNetd. ex: mNetd.tetherOffloadGetStats() return null stats\n\nOr some tests expect no interaction (verifyNoMoreInteractions(mNetd..) in mNetd but BpfCoordinator instance uses mNetd in some situation. The test break again.\"\n\n\nMaybe need a follow-up commit try to fix problems in IpServerTest or they could be fixed in mBpfCoordinatorTest while IpNeighborMonitor is moved into mBpfCoordinator.",
+      "parentUuid": "9bef27fb_1aa08db7",
+      "range": {
+        "startLine": 689,
+        "startChar": 14,
+        "endLine": 689,
+        "endChar": 29
+      },
+      "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
         "uuid": "886f83c9_bd55e68c",
         "filename": "packages/Tethering/tests/unit/src/android/net/ip/IpServerTest.java",
         "patchSetId": 16
@@ -344,6 +680,30 @@
       "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "8d1a5146_1827f227",
+        "filename": "packages/Tethering/tests/unit/src/android/net/ip/IpServerTest.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 792,
+      "author": {
+        "id": 1348424
+      },
+      "writtenOn": "2020-06-06T15:55:33Z",
+      "side": 1,
+      "message": "These code can be keep. They don\u0027t really care about the rule content actually. They only care if any adding/removing rule operation be sent (or not) by flag.\n\nBefore all rule operation are controlled by flag in BpfCoordinator. We still need them to check in IpServer.",
+      "parentUuid": "886f83c9_bd55e68c",
+      "range": {
+        "startLine": 792,
+        "startChar": 14,
+        "endLine": 792,
+        "endChar": 29
+      },
+      "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
     }
   ]
 }
