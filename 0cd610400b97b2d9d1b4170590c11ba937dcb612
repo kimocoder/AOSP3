@@ -22,6 +22,30 @@
       "revId": "0cd610400b97b2d9d1b4170590c11ba937dcb612",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "ae7e9ca4_e69b09df",
+        "filename": "services/core/java/com/android/server/connectivity/ProxyTracker.java",
+        "patchSetId": 6
+      },
+      "lineNbr": 171,
+      "author": {
+        "id": 1131829
+      },
+      "writtenOn": "2020-06-07T23:06:29Z",
+      "side": 1,
+      "message": "I changed it to check if the proxy is actually a PAC one, so that on boot it doesn\u0027t do much additional work in the most common case: assign a member variable, do a null and empty string check. Should be completely negligible.\n\nI\u0027m not 100% sure about thread safety, there is synchronization in setCurrentProxyScriptUrl, but it doesn\u0027t protect all member access for some reason, so I changed it so that it happens on ConnectivityService handler.\n\nPAC processor doesn\u0027t seem to require anything. And out of curiosity I tried to make it run after the DcNetworkAgent is registered (that is used for connectivity) by adding a delay, it works in any order.\n\nThere is indeed some potential that proxy won\u0027t be ready if something is trying to using it early enough, but this still seems vastly better than not doing it at all. Do you think it is worth the additional complexity to make it more synchronous?",
+      "parentUuid": "a0f83e3b_32ad223c",
+      "range": {
+        "startLine": 171,
+        "startChar": 16,
+        "endLine": 171,
+        "endChar": 67
+      },
+      "revId": "0cd610400b97b2d9d1b4170590c11ba937dcb612",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
     }
   ]
 }
