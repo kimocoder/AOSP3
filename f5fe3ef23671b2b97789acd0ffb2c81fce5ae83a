@@ -660,6 +660,30 @@
     },
     {
       "key": {
+        "uuid": "0f8152e0_c2267c80",
+        "filename": "packages/Tethering/tests/unit/src/android/net/ip/IpServerTest.java",
+        "patchSetId": 16
+      },
+      "lineNbr": 689,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2020-06-08T16:10:31Z",
+      "side": 1,
+      "message": "I don\u0027t understand the problem. Before this CL, these tests verify all the calls to netd, and these tests pass. Instead of making all these changes to the test (and making it less realistic), can\u0027t we add extra expectations to netd for the other IPCs that BpfCoordinator calls?\n\nI think having this test continue to verify the calls to netd is important to ensure this CL doesn\u0027t introduce any regressions in the BPF tethering code. I know these tests are difficult and cumbersome to modify, but I think that it\u0027s best to keep them, especially since this code is mainlined and we\u0027re close to the end of the R release cycle.\n\nAs for the reset, perhaps you could try something like:\n\n    void resetAndSetEmptyStats(INetd netd, int ifindex) {\n        reset(netd);\n        when(mNetd.tetherOffloadGetStats()).thenReturn(\n                new TetherStatsParcel[] {buildTestTetherStatsParcel(ifindex, 0, 0, 0, 0)});\n    }\n\nand then use resetAndSetEmptyStats(mNetd) instead of reset(mNetd).\n\nAs for verifyNoMoreInteractions, I think the right thing to do is fix the test to expect the new calls.",
+      "parentUuid": "9e76b8ce_e097793d",
+      "range": {
+        "startLine": 689,
+        "startChar": 14,
+        "endLine": 689,
+        "endChar": 29
+      },
+      "revId": "f5fe3ef23671b2b97789acd0ffb2c81fce5ae83a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    },
+    {
+      "key": {
         "uuid": "886f83c9_bd55e68c",
         "filename": "packages/Tethering/tests/unit/src/android/net/ip/IpServerTest.java",
         "patchSetId": 16
