@@ -22,6 +22,30 @@
       "revId": "0560596913b55ce28a4a5a4264f0779b7be6f51a",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "62d1fdb5_2f5c7a94",
+        "filename": "services/core/java/com/android/server/connectivity/ProxyTracker.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 177,
+      "author": {
+        "id": 1131829
+      },
+      "writtenOn": "2020-06-09T22:32:52Z",
+      "side": 1,
+      "message": "Hmm, is there any code currently that modifies the deprecated proxy? I cannot find any, but maybe I\u0027m missing something. Because if there is none it feels like the device with deprecated settings will be stuck with it given it has higher priority.\nOr should setGlobalProxy maybe remove deprecated setting?\n\nDo you know what was deprecated setting used for? Was it also only settable by admin app via DevicePolicyManager.setRecommendedGlobalProxy()?",
+      "parentUuid": "f7b079bc_d4744ed2",
+      "range": {
+        "startLine": 177,
+        "startChar": 0,
+        "endLine": 177,
+        "endChar": 85
+      },
+      "revId": "0560596913b55ce28a4a5a4264f0779b7be6f51a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
     }
   ]
 }
