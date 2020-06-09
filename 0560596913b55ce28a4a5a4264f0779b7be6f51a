@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "f7b079bc_d4744ed2",
+        "filename": "services/core/java/com/android/server/connectivity/ProxyTracker.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 177,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2020-06-09T05:59:46Z",
+      "side": 1,
+      "message": "This will give precedence to the proxy in Settings.Global over the deprecated proxy below in case both are set, because setCurrentProxyScriptUrl will now be called for this proxy *after* it\u0027s set for the other one. This is probably a good thing in the great scheme of things, but it\u0027s also not backward compatible. The code path I\u0027m speaking about is loadDeprecatedGlobalHttpProxy → setGlobalProxy → sendProxyBroadcast.\n\nNow ISTM that through this path it\u0027s not possible that a global PAC proxy is set, because loadDeprecatedGlobalHttpProxy can\u0027t generate one. I don\u0027t think it\u0027s very likely any device really had a configuration with a PAC proxy set in the newer settings *and* a proxy set in the legacy setting and rely on the fact that the latter overrides the former, so maybe it doesn\u0027t matter too much ? It\u0027s also interesting to observe that this in fact already is running afoul of Lorenzo\u0027s previous comment about sending a broadcast before the system is ready, but as the broadcast is sticky with FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT I think it\u0027s not actually dangerous in practice... assuming nobody changes this without noticing.\n\nIf we wanted to fix this, we could have a return value to loadDeprecatedGlobalHttpProxy and only send this message if there was no deprecated global proxy.",
+      "range": {
+        "startLine": 177,
+        "startChar": 0,
+        "endLine": 177,
+        "endChar": 85
+      },
+      "revId": "0560596913b55ce28a4a5a4264f0779b7be6f51a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
+    }
+  ]
+}
