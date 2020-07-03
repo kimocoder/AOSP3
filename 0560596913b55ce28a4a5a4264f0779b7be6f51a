@@ -46,6 +46,30 @@
       "revId": "0560596913b55ce28a4a5a4264f0779b7be6f51a",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "28e8376f_b920542b",
+        "filename": "services/core/java/com/android/server/connectivity/ProxyTracker.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 177,
+      "author": {
+        "id": 1015428
+      },
+      "writtenOn": "2020-07-03T07:11:46Z",
+      "side": 1,
+      "message": "I don\u0027t know of any code that modifies or uses the deprecated proxy ; I was just noticing the change in behavior of the code in this case.\n\nI also think it\u0027s reasonable to have setGlobalProxy remove the deprecated setting. Maybe it\u0027s even fine if we completely remove the support for the deprecated proxy and write a backward compatibility note.\n\nDoing some spelunking revealed that the API was deprecated in API level 17 (JB MR1), November 2012, with the replacement you can see elsewhere in the file. Honestly I don\u0027t think any device of that time upgrades to S, and the old API relied on secure settings which apps can\u0027t use any more. I don\u0027t think we can really break anything substantial if we remove this code.",
+      "parentUuid": "62d1fdb5_2f5c7a94",
+      "range": {
+        "startLine": 177,
+        "startChar": 0,
+        "endLine": 177,
+        "endChar": 85
+      },
+      "revId": "0560596913b55ce28a4a5a4264f0779b7be6f51a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
     }
   ]
 }
