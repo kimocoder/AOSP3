@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "82a975ee_6679de1a",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 4
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1072623
+      },
+      "writtenOn": "2020-07-17T16:51:45Z",
+      "side": 1,
+      "message": "This patchset is failing due to:\n\n```\n--- frameworks/base/non-updatable-api/system-current.txt\t2020-07-15 20:57:04.506549113 +0000\n+++ out/soong/.intermediates/frameworks/base/system-api-stubs-docs-non-updatable/android_common/system-api-stubs-docs-non-updatable_api.txt\t2020-07-17 00:12:59.808693774 +0000\n@@ -1563,6 +1563,7 @@ public final class BluetoothUuid {\n     field @NonNull public static final android.os.ParcelUuid AVRCP_TARGET;\n     field @NonNull public static final android.os.ParcelUuid BASE_UUID;\n     field @NonNull public static final android.os.ParcelUuid BNEP;\n+    field @NonNull public static final android.os.ParcelUuid DIP;\n     field @NonNull public static final android.os.ParcelUuid HEARING_AID;\n     field @NonNull public static final android.os.ParcelUuid HFP;\n     field @NonNull public static final android.os.ParcelUuid HFP_AG;\n-e \n******************************\nYou have tried to change the API from what has been previously approved.\n\nTo make these errors go away, you have two choices:\n   1. You can add \u0027@hide\u0027 javadoc comments (and remove @SystemApi/@TestApi/etc)\n      to the new methods, etc. shown in the above diff.\n\n   2. You can update current.txt and/or removed.txt by executing the following command:\n         make system-api-stubs-docs-non-updatable-update-current-api\n\n      To submit the revised current.txt to the main Android repository,\n      you will need approval.\n******************************\n```\n\nIt seems like you need to update the `non-updatable-api/system-current.txt` file instead, can you try running the command provided in #2 above? Thanks!",
+      "revId": "16514dc0d3e8ef1936b85966b53d299e3d034157",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": false
+    }
+  ]
+}
