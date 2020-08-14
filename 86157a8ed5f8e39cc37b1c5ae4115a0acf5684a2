@@ -67,6 +67,24 @@
       "revId": "86157a8ed5f8e39cc37b1c5ae4115a0acf5684a2",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
       "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "564f2b99_3886b3fc",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1533184
+      },
+      "writtenOn": "2020-08-14T08:44:34Z",
+      "side": 1,
+      "message": "Can you please elaborate on this? What\u0027s your concern?\n\nIt seems to be an established pattern to grant to shell permissions needed for running instrumentation tests and then invoking `adoptShellPermissionIdentity()` to exercise those permissions.\n\nFrom Svetoslav Ganov on topic of \"Using privileged permissions in GTS\":\n   The shell has very dangerous signature permissions given to it and giving\n   it privileged permission is generally fine. There are some that are not a\n   good fit - such as the cross user permissions  which allow using cross user\n   interactions to peek into the managed profile\u0027s sandbox.\n\n\nAlso just quickly looking through Shell/AndroidManifest.xml I counted ~40 permissions granted to it just for this purpose. Some of them: CONTROL_KEYGUARD_SECURE_NOTIFICATIONS, CONTROL_INCALL_EXPERIENCE, PACKET_KEEPALIVE_OFFLOAD.",
+      "parentUuid": "fac37814_67996bec",
+      "revId": "86157a8ed5f8e39cc37b1c5ae4115a0acf5684a2",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
+      "unresolved": true
     }
   ]
 }
