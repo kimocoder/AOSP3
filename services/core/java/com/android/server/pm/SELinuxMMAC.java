@@ -77,6 +77,10 @@ public final class SELinuxMMAC {
     // Append targetSdkVersion=n to existing seinfo label where n is the app's targetSdkVersion
     private static final String TARGETSDKVERSION_STR = ":targetSdkVersion=";
 
+    // Append compatMode to existing seinfo label
+    private static final String COMPAT_MODE_STR = ":compatMode";
+
+
     /**
      * Allows opt-in to the latest targetSdkVersion enforced changes without changing target SDK.
      * Turning this change off for an app targeting the latest SDK is a no-op.
@@ -101,6 +105,17 @@ public final class SELinuxMMAC {
     @EnabledAfter(targetSdkVersion = android.os.Build.VERSION_CODES.Q)
     @ChangeId
     static final long SELINUX_R_CHANGES = 168782947L;
+
+    /**
+     * This change gates apps access to services restricted in latest release. Allows opt-out
+     * of new SELinux restrictions introduced in latest platform for development.
+     *
+     * <p>Has no effect for apps using shared user id.
+     *
+     * TODO(b/145652605): Update description with relevant SELINUX changes this opts out of.
+     */
+    @ChangeId
+    static final long SELINUX_LATEST_NON_GATED_CHANGES = 145652605L;
 
     // Only initialize sMacPermissions once.
     static {
@@ -364,12 +379,22 @@ public final class SELinuxMMAC {
         }
         final ApplicationInfo appInfo = pkg.toAppInfoWithoutState();
         if (compatibility.isChangeEnabledInternal(SELINUX_LATEST_CHANGES, appInfo)) {
-            return android.os.Build.VERSION_CODES.S;
+            // TODO(b/143539591): Use VERSION_CODES.S when it becomes available.
+            return android.os.Build.VERSION_CODES.CUR_DEVELOPMENT;
         } else if (compatibility.isChangeEnabledInternal(SELINUX_R_CHANGES, appInfo)) {
             return Math.max(android.os.Build.VERSION_CODES.R, pkg.getTargetSdkVersion());
         }
 
         return pkg.getTargetSdkVersion();
+    }
+
+    private static boolean isCompatModeRequested(AndroidPackage pkg,
+            SharedUserSetting sharedUserSetting, PlatformCompat compatibility) {
+        if ((sharedUserSetting != null) && (sharedUserSetting.packages.size() != 0)) {
+            return false;
+        }
+        return !compatibility.isChangeEnabledInternal(SELINUX_LATEST_NON_GATED_CHANGES,
+                                              pkg.toAppInfoWithoutState());
     }
 
     /**
@@ -391,7 +416,8 @@ public final class SELinuxMMAC {
         // They currently can be if the sharedUser apps are signed with the platform key.
         final boolean isPrivileged = (sharedUserSetting != null)
                 ? sharedUserSetting.isPrivileged() | pkg.isPrivileged() : pkg.isPrivileged();
-        return getSeInfo(pkg, isPrivileged, targetSdkVersion);
+        return getSeInfo(pkg, isPrivileged, targetSdkVersion, isCompatModeRequested(
+                pkg, sharedUserSetting, compatibility));
     }
 
     /**
@@ -405,10 +431,11 @@ public final class SELinuxMMAC {
      * @param targetSdkVersion int. If this pkg runs as a sharedUser, targetSdkVersion is the
      *        greater of: lowest targetSdk for all pkgs in the sharedUser, or
      *        MINIMUM_TARGETSDKVERSION.
+     * @param isCompatMode boolean
      * @return String representing the resulting seinfo.
      */
     public static String getSeInfo(AndroidPackage pkg, boolean isPrivileged,
-            int targetSdkVersion) {
+            int targetSdkVersion, boolean isCompatMode) {
         String seInfo = null;
         synchronized (sPolicies) {
             if (!sPolicyRead) {
@@ -431,6 +458,10 @@ public final class SELinuxMMAC {
 
         if (isPrivileged) {
             seInfo += PRIVILEGED_APP_STR;
+        }
+
+        if (isCompatMode) {
+            seInfo += COMPAT_MODE_STR;
         }
 
         seInfo += TARGETSDKVERSION_STR + targetSdkVersion;
