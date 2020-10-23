@@ -1,0 +1,326 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "0685922c_ff56fffc",
+        "filename": "core/java/android/content/pm/PackageInstaller.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 1470,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-23T06:03:03Z",
+      "side": 1,
+      "message": "add docs even if the other ones don\u0027t have it:\n\ne.g.\nThe install hints identify special user journeys that the system may handle differently in order to optimize the overall system health.",
+      "range": {
+        "startLine": 1470,
+        "startChar": 19,
+        "endLine": 1470,
+        "endChar": 30
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "09e43daa_1a4dacd8",
+        "filename": "core/java/android/content/pm/PackageManager.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 1045,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-23T06:03:03Z",
+      "side": 1,
+      "message": "We shouldn\u0027t mention compiler-filter in the docs here. That\u0027s an implementation detail we should not surface at the API level.\n\nYou can rephrase it as an objective/ CUJ. Maybe something along the lines... The install hints identify special user journeys that the system may handle differently in order to optimize the overall system health. The None filter identifies the generic use case who is not part of any special case. This is the default value.",
+      "range": {
+        "startLine": 1044,
+        "startChar": 7,
+        "endLine": 1045,
+        "endChar": 31
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c6bc08e5_e4647e9d",
+        "filename": "core/java/android/content/pm/PackageManager.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 1051,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-23T06:03:03Z",
+      "side": 1,
+      "message": "drop \"you\" from API docs",
+      "range": {
+        "startLine": 1051,
+        "startChar": 34,
+        "endLine": 1051,
+        "endChar": 37
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9069a1da_d388783d",
+        "filename": "core/java/android/content/pm/PackageManager.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 1062,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-23T06:03:03Z",
+      "side": 1,
+      "message": "We didn\u0027t have a CUJ for this in the design doc. Drop?",
+      "range": {
+        "startLine": 1057,
+        "startChar": 4,
+        "endLine": 1062,
+        "endChar": 50
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9efdcf0b_137f0dae",
+        "filename": "core/java/android/content/pm/PackageManager.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 1065,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-23T06:03:03Z",
+      "side": 1,
+      "message": "drop \"we\"s from API comments.",
+      "range": {
+        "startLine": 1065,
+        "startChar": 51,
+        "endLine": 1065,
+        "endChar": 53
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "3083709b_4d16e56e",
+        "filename": "core/java/android/content/pm/PackageManager.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 1067,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-23T06:03:03Z",
+      "side": 1,
+      "message": "ditto: let\u0027s not promise optimizations int the API docs.\n\nsuggestions: this covers the CUJ of critical apps installs (e.g. most recently used by an user) during a bulk install operation.",
+      "range": {
+        "startLine": 1065,
+        "startChar": 59,
+        "endLine": 1067,
+        "endChar": 72
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "81744136_ce5319a8",
+        "filename": "core/java/android/content/pm/PackageManager.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 1076,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-23T06:03:03Z",
+      "side": 1,
+      "message": "same as before, but for the non-critical apps (e.g. apps which may not be used the the user immediately after install/update).",
+      "range": {
+        "startLine": 1072,
+        "startChar": 1,
+        "endLine": 1076,
+        "endChar": 7
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b404b507_3720f4cf",
+        "filename": "core/java/com/android/internal/os/ZygoteInit.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 687,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-23T06:03:03Z",
+      "side": 1,
+      "message": "split the CLs.\n\nThe first CL should just add the Install Hint in the package session up to DexoptOptions, and not update the installd arguments, or the package dex optimizer logic. You can have a follow up for that.\n\nThe reason is that this CL will need to be approve by the framework team for the API changes and the extra logic adds complexity which makes it harder to get approval.",
+      "range": {
+        "startLine": 687,
+        "startChar": 45,
+        "endLine": 687,
+        "endChar": 71
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9576fd02_bded1db6",
+        "filename": "services/core/java/com/android/server/pm/PackageDexOptimizer.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 694,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-23T06:03:03Z",
+      "side": 1,
+      "message": "Could we apply this logic at a higher level? I think it will be cleaner to compute the hint-adjusted compiler filter at the time we created the dexoptOptions. DexManager is a good candidate I think. We might needs some extra design for it.",
+      "range": {
+        "startLine": 694,
+        "startChar": 15,
+        "endLine": 694,
+        "endChar": 98
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c0c791a8_cea3de2e",
+        "filename": "services/core/java/com/android/server/pm/PackageDexOptimizer.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 694,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-23T06:03:03Z",
+      "side": 1,
+      "message": "The Hint compiler filter should be as input to this method.\n\nThe adjustments we do here are actually needed for correctness and not for perf. That\u0027s why there are done at this low level. For the hints, I think we can have the logic higher, and keep PDO as a translation layer to the installer.",
+      "range": {
+        "startLine": 694,
+        "startChar": 8,
+        "endLine": 694,
+        "endChar": 14
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b1f78d18_bbad6606",
+        "filename": "services/core/java/com/android/server/pm/PackageDexOptimizer.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 744,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-23T06:03:03Z",
+      "side": 1,
+      "message": "See how PackageManagerServiceCompilerMapping.getCompilerFilterForReason is implemented.\nEverything is translated from system  properties. We should adopt a similar stregy.",
+      "range": {
+        "startLine": 744,
+        "startChar": 24,
+        "endLine": 744,
+        "endChar": 30
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "04717c14_4ce2ce46",
+        "filename": "services/core/java/com/android/server/pm/PackageDexOptimizer.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 747,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-23T06:03:03Z",
+      "side": 1,
+      "message": "could you separate this in a different CL?\n\nI think we should have a clean translation, only at the filter level, and then add extras.",
+      "range": {
+        "startLine": 747,
+        "startChar": 20,
+        "endLine": 747,
+        "endChar": 72
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f9d8ca6a_d049164f",
+        "filename": "services/core/java/com/android/server/pm/PackageDexOptimizer.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 773,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-23T06:03:03Z",
+      "side": 1,
+      "message": "We should rename this along the lines of aosp-master/system/core/libsystem/include/system/thread_defs.h\nSee my comments in the installd CL as well.",
+      "range": {
+        "startLine": 773,
+        "startChar": 33,
+        "endLine": 773,
+        "endChar": 45
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "277de93d_37bceaf4",
+        "filename": "services/core/java/com/android/server/pm/dex/DexoptOptions.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 88,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-23T06:03:03Z",
+      "side": 1,
+      "message": "add tests please. See /frameworks/base/services/tests/servicestests/src/com/android/server/pm/dex/DexoptOptionsTests.java",
+      "range": {
+        "startLine": 88,
+        "startChar": 22,
+        "endLine": 88,
+        "endChar": 34
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    }
+  ]
+}
