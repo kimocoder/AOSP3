@@ -1,0 +1,51 @@
+From a57bb6ad4e687f26b5efb345a31b1b097ee47c99 Mon Sep 17 00:00:00 2001
+From: Chiachang Wang <chiachangwang@google.com>
+Date: Fri, 23 Oct 2020 09:26:19 +0800
+Subject: [PATCH 1/1] aa
+
+Change-Id: I4616c1bea3b3ceb64549cc0a0d2b5894840a2c77
+---
+ api/current.txt                                               | 1 +
+ non-updatable-api/current.txt                                 | 1 +
+ telephony/java/android/telephony/NetworkRegistrationInfo.java | 1 -
+ 3 files changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/api/current.txt b/api/current.txt
+index b20b861b0412..1d66d1623215 100644
+--- a/api/current.txt
++++ b/api/current.txt
+@@ -47863,6 +47863,7 @@ package android.telephony {
+     method @NonNull public java.util.List<java.lang.Integer> getAvailableServices();
+     method @Nullable public android.telephony.CellIdentity getCellIdentity();
+     method public int getDomain();
++    method public int getNrState();
+     method @Nullable public String getRegisteredPlmn();
+     method public int getTransportType();
+     method public boolean isRegistered();
+diff --git a/non-updatable-api/current.txt b/non-updatable-api/current.txt
+index babd54d723b8..6b1e7d95125e 100644
+--- a/non-updatable-api/current.txt
++++ b/non-updatable-api/current.txt
+@@ -45995,6 +45995,7 @@ package android.telephony {
+     method @NonNull public java.util.List<java.lang.Integer> getAvailableServices();
+     method @Nullable public android.telephony.CellIdentity getCellIdentity();
+     method public int getDomain();
++    method public int getNrState();
+     method @Nullable public String getRegisteredPlmn();
+     method public int getTransportType();
+     method public boolean isRegistered();
+diff --git a/telephony/java/android/telephony/NetworkRegistrationInfo.java b/telephony/java/android/telephony/NetworkRegistrationInfo.java
+index aee1e84ca356..3be33a3f5157 100644
+--- a/telephony/java/android/telephony/NetworkRegistrationInfo.java
++++ b/telephony/java/android/telephony/NetworkRegistrationInfo.java
+@@ -370,7 +370,6 @@ public final class NetworkRegistrationInfo implements Parcelable {
+      * Get the 5G NR connection state.
+      *
+      * @return the 5G NR connection state.
+-     * @hide
+      */
+     public @NRState int getNrState() {
+         return mNrState;
+-- 
+2.29.0.rc1.297.gfa9743e501-goog
+
