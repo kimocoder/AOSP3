@@ -33,6 +33,24 @@
       "message": "Please explain more precisely what the problem is here.\n\nUpdating the mode owner should only reflect the actual mode, not the requested mode.\n",
       "revId": "ee69848a53da0c14cfb922117829f4339916fe14",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "f88afa15_2f4ae3c0",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1226158
+      },
+      "writtenOn": "2020-10-27T05:02:47Z",
+      "side": 1,
+      "message": "1. Some VoIP application set mode as MODE_IN_COMMUNICATION\n2. MSG_CHECK_MODE_FOR_UID is sent. And this message is sent repeatedly every 3 seconds for checking capturing or playback\n3. Set to MODE_NORMAL in another app(ex. telecom service).\n4. actualMode is set as MODE_IN_COMMUNICATION caused by below code.\n```\nif (mode \u003d\u003d AudioSystem.MODE_NORMAL) {\n    // get new mode from client at top the list if any\n    if (!mSetModeDeathHandlers.isEmpty()) {\n        hdlr \u003d mSetModeDeathHandlers.get(0);\n        cb \u003d hdlr.getBinder();\n        actualMode \u003d hdlr.getMode()\n```\n5. MSG_CHECK_MODE_FOR_UID is sent once more.\n6. And each of these messages are checking the capturing or playback (less then 3 seconds)\n\nAnd it is sent repeatedly whenever normal mode is set.\n\nSo I modified it with switching SENDMSG_QUEUE to SENDMSG_REPLACE, but it has still problem.\nIf MSG_CHECK_MODE_FOR_UID has already been delivered and is waiting for a mSetModeLock, it cannot be replaced.",
+      "parentUuid": "aea98c98_3414c706",
+      "revId": "ee69848a53da0c14cfb922117829f4339916fe14",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
