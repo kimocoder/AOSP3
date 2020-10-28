@@ -283,6 +283,30 @@
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "27589d16_98396a3b",
+        "filename": "core/java/android/content/pm/PackageManager.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 1067,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-28T05:15:32Z",
+      "side": 1,
+      "message": "The new phrasing lgtm.",
+      "parentUuid": "993c2d6d_bdce3e05",
+      "range": {
+        "startLine": 1065,
+        "startChar": 59,
+        "endLine": 1067,
+        "endChar": 72
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "ec86cb6b_69c07b08",
@@ -496,6 +520,30 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "3dc8ddcf_178e1a86",
+        "filename": "services/core/java/com/android/server/pm/PackageDexOptimizer.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 694,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-28T05:15:32Z",
+      "side": 1,
+      "message": "See my other comment bellow. \n\nI agree that DexoptOptions should not contain any manager reference. I was suggesting that whoever creates the dexoptions should compute that before. Let\u0027s chat offline, might be faster :).\n\nAnd yea, I think the install scenario will just override the default install filter. I don\u0027t see a case where we\u0027d mix them.",
+      "parentUuid": "45c4e0b1_afcfacf1",
+      "range": {
+        "startLine": 694,
+        "startChar": 15,
+        "endLine": 694,
+        "endChar": 98
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "b1f78d18_bbad6606",
         "filename": "services/core/java/com/android/server/pm/PackageDexOptimizer.java",
         "patchSetId": 5
@@ -543,6 +591,30 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "990c2406_9e8c8fb9",
+        "filename": "services/core/java/com/android/server/pm/PackageDexOptimizer.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 744,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-28T05:15:32Z",
+      "side": 1,
+      "message": "There\u0027s no need to rename the current ones (not worth it imo).\n\nI propose pm.dexopt.install.*** These are all install refinements after all.\n\nI also say to start with the trivial ones that only change the filter, and add subsequent refinements in different CLs. The main rationale here is that when I see the implementation and the number of dynamic variants it makes me a bit unease. We\u0027re introducing a lot of variability in the system and we won\u0027t be able to easily tell why something was optimized the way it was. Scoping that in a different CLs can allow us to discuss more without blocking or prolonging the main functionality.\n\nAlso, you should first check if we still enforce property name limits. We used to....",
+      "parentUuid": "d845e3ca_fc987e80",
+      "range": {
+        "startLine": 744,
+        "startChar": 24,
+        "endLine": 744,
+        "endChar": 30
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "04717c14_4ce2ce46",
         "filename": "services/core/java/com/android/server/pm/PackageDexOptimizer.java",
         "patchSetId": 5
@@ -578,6 +650,30 @@
       "side": 1,
       "message": "I can do that if you\u0027d like, but wouldn\u0027t it be easier if the CL accurately reflected the description in the design doc, instead of having intermediate stages, especially when it\u0027s only a couple of lines of difference?  I think it\u0027ll also impact the design of some other pieces of the code in important ways (see my comments about the system manager references).",
       "parentUuid": "04717c14_4ce2ce46",
+      "range": {
+        "startLine": 747,
+        "startChar": 20,
+        "endLine": 747,
+        "endChar": 72
+      },
+      "revId": "9a7e5e277ff441ba24099072d4c6b874cca14219",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "61548529_18af7119",
+        "filename": "services/core/java/com/android/server/pm/PackageDexOptimizer.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 747,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-28T05:15:32Z",
+      "side": 1,
+      "message": "Could you do that please? 😊\n\nIf there are issues in the implementation that requires revert you will need to revert an API change and get re-approval for it. That\u0027s a lengthy process. the first API change should be a no-op to facilitate the reviews.",
+      "parentUuid": "62bc3ce5_95bdd6e2",
       "range": {
         "startLine": 747,
         "startChar": 20,
