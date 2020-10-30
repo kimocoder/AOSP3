@@ -97,6 +97,30 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "80b7cf50_c83b7ded",
+        "filename": "core/java/android/content/pm/PackageManager.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 1061,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T20:35:31Z",
+      "side": 1,
+      "message": "(btw, this is mostly a doc nits)\nI\u0027m asking to clarify this comment with some guidelines for the user of the API.\n\nFrom the perspective of someone using this API:\n- bulk operations could include: restore cases, background multiple app updates, user initiated (multiple) installs/updates. Do we want an engineer working on the store to pass BULK_CRITICAL in all these cases? or in some cases it may be better to go with the default?\n- who decides on what CRITICAL means? We can offer guidelines - as Alexey mentioned in a previous comment, that was not initially clear to him (we should capture it in some explanatory footnote).\n- there is also no mentioning that this may impact the install latency.",
+      "parentUuid": "51cfa434_03a98076",
+      "range": {
+        "startLine": 1061,
+        "startChar": 5,
+        "endLine": 1061,
+        "endChar": 6
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "a7cb66d2_afea0607",
         "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
         "patchSetId": 9
@@ -132,6 +156,30 @@
       "side": 1,
       "message": "Done",
       "parentUuid": "a7cb66d2_afea0607",
+      "range": {
+        "startLine": 869,
+        "startChar": 1,
+        "endLine": 872,
+        "endChar": 29
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "198352cc_9694b182",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 872,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T20:35:31Z",
+      "side": 1,
+      "message": "btw, as a reviewer, it helps me if you mark the comments \"Done\" only when you upload the next PS. You don\u0027t need to upload the next PS until you clarified the main questions (if any).",
+      "parentUuid": "32be91db_c236c3ee",
       "range": {
         "startLine": 869,
         "startChar": 1,
@@ -285,6 +333,53 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "b8a9c0b8_8a049905",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 17018,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T20:35:31Z",
+      "side": 1,
+      "message": "The DM is not initialized as a service, it\u0027s just an instance field of the PMS: https://cs.android.com/android/platform/superproject/+/master:frameworks/base/services/core/java/com/android/server/pm/PackageManagerService.java;l\u003d2918",
+      "parentUuid": "3fc67eb5_5a49fad1",
+      "range": {
+        "startLine": 17018,
+        "startChar": 36,
+        "endLine": 17018,
+        "endChar": 74
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "72b8a51c_5f9473c3",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 17030,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T20:35:31Z",
+      "side": 1,
+      "message": "I missed this one. Should this be guarded by the BULK reason as well? can be done as a TODO in the next CL.",
+      "range": {
+        "startLine": 17029,
+        "startChar": 15,
+        "endLine": 17030,
+        "endChar": 93
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "a189d329_16fbbe91",
         "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
         "patchSetId": 9
@@ -426,6 +521,30 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "de61560f_bbe637eb",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 17132,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T20:35:31Z",
+      "side": 1,
+      "message": "We should have a balance between flexibility and maintaining a large number of configs. The runtime options are extract/verify/speed-profile  + cpuset/thread-nr. Quicken is being deprecated and speed is sub-optimal in many cases. \n\nIf you have a vision that the upgraded option would offer something on top the DEFAULT or CRITICAL than it\u0027s ok to leave it. If you can\u0027t think of a clear advantage I\u0027m in favor of choosing the default.",
+      "parentUuid": "d31954f8_cd8cfa9b",
+      "range": {
+        "startLine": 17132,
+        "startChar": 27,
+        "endLine": 17132,
+        "endChar": 68
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "ce7931ab_d117a539",
         "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
         "patchSetId": 9
@@ -520,6 +639,30 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "f52c2087_5c21035e",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 17162,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T20:35:31Z",
+      "side": 1,
+      "message": "Can you use the existing constants for low/critical battery level. I think it\u0027s better than us managing a parallel config (especially if we need to hard code it). If you thing adding some weight to it is worthwhile that could work as well.\n\nHere\u0027s the values https://cs.android.com/android/platform/superproject/+/master:frameworks/base/core/res/res/values/config.xml;l\u003d1080\n\nand here\u0027s how others read them\nhttps://cs.android.com/android/platform/superproject/+/master:out/soong/.intermediates/frameworks/base/services/core/services.core.unboosted/android_common/xref/srcjars.xref/frameworks/base/services/core/java/com/android/server/BatteryService.java;l\u003d210",
+      "parentUuid": "77f389b5_566c68d9",
+      "range": {
+        "startLine": 17162,
+        "startChar": 23,
+        "endLine": 17162,
+        "endChar": 45
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "34a8358b_bc396055",
         "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
         "patchSetId": 9
@@ -555,6 +698,30 @@
       "side": 1,
       "message": "\u003e How often will this condition be triggered?\n\nI have no data on this.\n\n\u003e Is it the case for example that in idleMaintenanceMode the memory could be low even if the user doesn\u0027t use the device?\n\nI don\u0027t believe that idle maintenance uses install scenarios, but if they do, then yes that could happen.  If we are under memory pressure and don\u0027t downgrade then it is possible we could cause page thrashing and slow down the entire process.  I would suggest that in that situation we would either want to do the downgrade or skip idle maintenance all together and try again after some cooldown period to see if more memory is available.\n\n\u003e Also, would a low end device effectively always report this?\n\nNo, this is an indication of the amount of installed memory that is occupied.  There is a separate field for the total installed memory.",
       "parentUuid": "34a8358b_bc396055",
+      "range": {
+        "startLine": 17168,
+        "startChar": 0,
+        "endLine": 17171,
+        "endChar": 40
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a81f4ff0_9627f386",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 17171,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T20:35:31Z",
+      "side": 1,
+      "message": "Good point about the maintenance mode: we don\u0027t use the install reasoning. Though I know that stores use idle cycles to update the apps. E.g. GMS only updates when the device is idle and I think there might be interactions.\n\nI wasn\u0027t clear in my low-end device question: with less overall memory, a much higher percentage will be constantly used which my trigger this to be constantly set. It is worth asking rajekumar@ who works with such devices in case he has any data.\n\nI want to make sure that the memory checks don\u0027t get us into a position where we\u0027d not use a lower compilation filter because of many false positives. What\u0027s your opinion?",
+      "parentUuid": "5ec91f0c_cd653dd7",
       "range": {
         "startLine": 17168,
         "startChar": 0,
@@ -654,6 +821,30 @@
         "startChar": 20,
         "endLine": 17180,
         "endChar": 34
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4fb73ada_22bbd6a3",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 17180,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T20:35:31Z",
+      "side": 1,
+      "message": "no strong options here. I prefer names that reflective the current state not a future state that might not be updated.\n\nIf you keep the name add extra docs about why it\u0027s called active but only uses display-on as a proxy.",
+      "parentUuid": "c68511ac_b087dc29",
+      "range": {
+        "startLine": 17180,
+        "startChar": 20,
+        "endLine": 17180,
+        "endChar": 32
       },
       "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
