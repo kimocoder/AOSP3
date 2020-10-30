@@ -1,0 +1,372 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9ac9d93b_d6ba7cc1",
+        "filename": "core/java/android/content/pm/PackageInstaller.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 1472,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T05:08:31Z",
+      "side": 1,
+      "message": "nit: typo, installation.",
+      "range": {
+        "startLine": 1472,
+        "startChar": 37,
+        "endLine": 1472,
+        "endChar": 49
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e28bd7a8_69a5509e",
+        "filename": "core/java/android/content/pm/PackageManager.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 1061,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T05:08:31Z",
+      "side": 1,
+      "message": "In addition to my previous comments: could you extend this with some guidelines?\n\nI\u0027m thinking something along the following lines:\n\nBULK_CRITICAL and NON_CRITICAL should be used to split a long chain of installs based on the importance of the app. For example, during a restore operation, you may indicate which apps are critical to the system and user (e.g. recently used). This will allow the system to ensure the best user experience while speeding up a long chain of installation. If the installation speed is not relevant (e.g. a nightly bulk update, you should use the default scenario)",
+      "range": {
+        "startLine": 1061,
+        "startChar": 5,
+        "endLine": 1061,
+        "endChar": 6
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a7cb66d2_afea0607",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 872,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T05:08:31Z",
+      "side": 1,
+      "message": "nit: avoid abbreviations in class fields.",
+      "range": {
+        "startLine": 869,
+        "startChar": 1,
+        "endLine": 872,
+        "endChar": 29
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "0335e8e8_c465df38",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 2840,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T05:08:31Z",
+      "side": 1,
+      "message": "double check that these services start before PMS:\n\nThe orders is here: frameworks/base/services/java/com/android/server/SystemServer.java",
+      "range": {
+        "startLine": 2837,
+        "startChar": 0,
+        "endLine": 2840,
+        "endChar": 60
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "8ff81e1b_ab49df4c",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 2876,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T05:08:31Z",
+      "side": 1,
+      "message": "Did you validate that these services start before",
+      "range": {
+        "startLine": 2874,
+        "startChar": 8,
+        "endLine": 2876,
+        "endChar": 60
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "010a863a_914fb360",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 17018,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T05:08:31Z",
+      "side": 1,
+      "message": "move this method and the related logic in DexManager and call it through there.",
+      "range": {
+        "startLine": 17018,
+        "startChar": 36,
+        "endLine": 17018,
+        "endChar": 74
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a189d329_16fbbe91",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 17059,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T05:08:31Z",
+      "side": 1,
+      "message": "add TODO, that instantApp and onIncremental should be removed and their install path move to SCENARIO_FAST.",
+      "range": {
+        "startLine": 17059,
+        "startChar": 22,
+        "endLine": 17059,
+        "endChar": 32
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e1f53d5e_dc6501d5",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 17063,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T05:08:31Z",
+      "side": 1,
+      "message": "abstract away in dextoptions.isCompilationEnabled() and make \"skip\" a class level constant.",
+      "range": {
+        "startLine": 17063,
+        "startChar": 23,
+        "endLine": 17063,
+        "endChar": 72
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "0c6fd6f5_a3a68f8b",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 17132,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T05:08:31Z",
+      "side": 1,
+      "message": "should this just be the default, or REASON_INSTALL_BULK_CRITICAL? I\u0027m tempted to say just the default.",
+      "range": {
+        "startLine": 17132,
+        "startChar": 27,
+        "endLine": 17132,
+        "endChar": 68
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ce7931ab_d117a539",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 17136,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T05:08:31Z",
+      "side": 1,
+      "message": "this is hard to read as I have to go back to the constants to actual make the right calculation and if someone changes the order they won\u0027t know it will break this logic. Let\u0027s try returning the actual reason without \u0027+\u0027 for better readability.",
+      "range": {
+        "startLine": 17136,
+        "startChar": 16,
+        "endLine": 17136,
+        "endChar": 56
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "73ac283d_dc37403a",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 17162,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T05:08:31Z",
+      "side": 1,
+      "message": "Is this value arbitrary?",
+      "range": {
+        "startLine": 17162,
+        "startChar": 23,
+        "endLine": 17162,
+        "endChar": 45
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "34a8358b_bc396055",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 17171,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T05:08:31Z",
+      "side": 1,
+      "message": "Some questions about this:\n\nHow often will this condition be triggered? Is it the case for example that in idleMaintenanceMode the memory could be low even if the user doesn\u0027t use the device? (there are lots of tasks executed)\n\nAlso, would a low end device effectively always report this?",
+      "range": {
+        "startLine": 17168,
+        "startChar": 0,
+        "endLine": 17171,
+        "endChar": 40
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "cea01157_c3cc8f91",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 17180,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T05:08:31Z",
+      "side": 1,
+      "message": "The usual restore case will have the screen on but the device will not be in used. I\u0027m not sure we should downgrade critical based on that - we risk of always doing less for restore-critical. We should send a question to the backup and restore team.",
+      "range": {
+        "startLine": 17180,
+        "startChar": 20,
+        "endLine": 17180,
+        "endChar": 34
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "5031886c_59fb6846",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerService.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 17180,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T05:08:31Z",
+      "side": 1,
+      "message": "nit: isDisplayOn seems like a better name, since that\u0027s what you test.",
+      "range": {
+        "startLine": 17180,
+        "startChar": 20,
+        "endLine": 17180,
+        "endChar": 32
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "7cc8ef95_fac8928f",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerServiceCompilerMapping.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 36,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T05:08:31Z",
+      "side": 1,
+      "message": "did you check if the property name limit is ok?",
+      "range": {
+        "startLine": 36,
+        "startChar": 8,
+        "endLine": 36,
+        "endChar": 47
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "feb63692_71be3e2c",
+        "filename": "services/core/java/com/android/server/pm/PackageManagerServiceCompilerMapping.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 44,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-10-30T05:08:31Z",
+      "side": 1,
+      "message": "needs update",
+      "range": {
+        "startLine": 44,
+        "startChar": 43,
+        "endLine": 44,
+        "endChar": 44
+      },
+      "revId": "b43415ddb44fffc8262529eb14b14665aae01a8f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    }
+  ]
+}
