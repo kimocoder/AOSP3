@@ -62,6 +62,29 @@
       "message": "Patt can you re-approve as well?",
       "revId": "87d5ab523bb7223817a7b81ce9c3f96436511297",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2a85d2eb_d676985d",
+        "filename": "core/java/android/content/pm/PackageManager.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 1068,
+      "author": {
+        "id": 1022077
+      },
+      "writtenOn": "2020-11-10T01:19:06Z",
+      "side": 1,
+      "message": "While reviewing the other CLs I think it would be good to add an extra recommendation here.\n\nWe should mention that we recommend using BULK_CRITICAL and NON_CRITICAL only when the installation overlaps with user activity so that the system can prioritize a good experience. For background/idle case, even for bulk operations, the recommendation is to go with INSTALL_SCENARIO_DEFAULT.\n\n\nThe reason to add extra notes is to prevent unintended edge cases like: \n- the store uses CRITICAL/NON_CRITICAL during a bulk idle update which will cause mostly a \"verify\" install. Then the bg dexopt kicks in and re-compiles everything that was just installed with the store provided profiles (doubling the amount of work).\n\nSuch fine operating details are usually not known to the store developers so we better highlight what we, as the platform, recommend.",
+      "range": {
+        "startLine": 1068,
+        "startChar": 5,
+        "endLine": 1068,
+        "endChar": 6
+      },
+      "revId": "87d5ab523bb7223817a7b81ce9c3f96436511297",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
