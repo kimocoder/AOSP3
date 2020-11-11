@@ -16,6 +16,23 @@
       "message": "Dear friends\n\nWe found the must-see reproduce test steps, it will always change to error status for both MTK \u0026 Qcom platform, so we think it is AOSP issue：\nIssue reproduce steps:\n1. start sound trigger recognition\n2.start audio record\n3.then soundtrigger service\u0027s status will be changed to disable\n4.kill audio server\n5.sound trigger module will remove  all sessions\n6.audio server restarted and later audio record is stopped\n7.sound trigger module  try to notice the sound trigger service to change to enable, but there is no session, so it can not work.\n8.when sound trigger client app want to start recognition again, it will be blocked by the sound trigger server because the service status is  disabled.\n9.the sound trigger module session can not be created again becasue the sound trigger service  block it ,too. so only reboot the device can fix this issue\n\nand we add one simple fix patch:\nhttps://android-review.googlesource.com/c/platform/frameworks/base/+/1492596\nwhen audio server died, and sound trigger module want to remove all sessions, it need to nodify sound trigger service to change to default status.\ni test it works well ,can you help us to check it ?\nor is there a better solution?",
       "revId": "6d0003bba0259c4b86856e668b03c26832521148",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "91a70586_055f293e",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1574221
+      },
+      "writtenOn": "2020-11-11T00:42:15Z",
+      "side": 1,
+      "message": "I want to take the time to analyze what it happening and make sure that this approach for fixing is the correct way to go. For example, there is likely a deadlock potential with this fix as calls are done from within a critical section, but there might be other issues too that make this solution problematic even if it works.\nI have the bug assigned to me, I\u0027ll tend to it in priority order.",
+      "revId": "6d0003bba0259c4b86856e668b03c26832521148",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
