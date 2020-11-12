@@ -49,6 +49,30 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "70fdc2b6_2aa8b32f",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 12
+      },
+      "lineNbr": 14,
+      "author": {
+        "id": 1047255
+      },
+      "writtenOn": "2020-11-12T03:57:39Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "894cae4e_a3da24f6",
+      "range": {
+        "startLine": 14,
+        "startChar": 6,
+        "endLine": 14,
+        "endChar": 14
+      },
+      "revId": "87d5ab523bb7223817a7b81ce9c3f96436511297",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "4546af01_d4467543",
         "filename": "/PATCHSET_LEVEL",
         "patchSetId": 12
@@ -77,6 +101,30 @@
       "writtenOn": "2020-11-10T20:18:57Z",
       "side": 1,
       "message": "Please create a new @InstallScenario @IntDef to use here.",
+      "range": {
+        "startLine": 2143,
+        "startChar": 15,
+        "endLine": 2143,
+        "endChar": 29
+      },
+      "revId": "87d5ab523bb7223817a7b81ce9c3f96436511297",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "22d23995_22b131d7",
+        "filename": "core/java/android/content/pm/PackageInstaller.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 2143,
+      "author": {
+        "id": 1047255
+      },
+      "writtenOn": "2020-11-12T03:57:39Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "51a070e4_567762ba",
       "range": {
         "startLine": 2143,
         "startChar": 15,
@@ -123,6 +171,30 @@
       "writtenOn": "2020-11-10T01:19:06Z",
       "side": 1,
       "message": "While reviewing the other CLs I think it would be good to add an extra recommendation here.\n\nWe should mention that we recommend using BULK_CRITICAL and NON_CRITICAL only when the installation overlaps with user activity so that the system can prioritize a good experience. For background/idle case, even for bulk operations, the recommendation is to go with INSTALL_SCENARIO_DEFAULT.\n\n\nThe reason to add extra notes is to prevent unintended edge cases like: \n- the store uses CRITICAL/NON_CRITICAL during a bulk idle update which will cause mostly a \"verify\" install. Then the bg dexopt kicks in and re-compiles everything that was just installed with the store provided profiles (doubling the amount of work).\n\nSuch fine operating details are usually not known to the store developers so we better highlight what we, as the platform, recommend.",
+      "range": {
+        "startLine": 1068,
+        "startChar": 5,
+        "endLine": 1068,
+        "endChar": 6
+      },
+      "revId": "87d5ab523bb7223817a7b81ce9c3f96436511297",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "75f0c27f_93dbccb4",
+        "filename": "core/java/android/content/pm/PackageManager.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 1068,
+      "author": {
+        "id": 1047255
+      },
+      "writtenOn": "2020-11-12T03:57:39Z",
+      "side": 1,
+      "message": "Do you think it would be better to recommend the use of CRITICAL but not NON_CRITICAL during bulk idle updates?  The reason being that a BULK_CRITICAL install will use speed-profile unless there are thermal or battery issues, which would also prevent bgdexopt from triggering.  When they use the BULK_CRITICAL hint we get the opportunity to downgrade the filter to improve system health, but if everything is fine they get the same behavior as default.",
+      "parentUuid": "2a85d2eb_d676985d",
       "range": {
         "startLine": 1068,
         "startChar": 5,
