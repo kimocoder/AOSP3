@@ -275,6 +275,30 @@
       },
       "revId": "87d5ab523bb7223817a7b81ce9c3f96436511297",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "1f3313e4_3f702c5f",
+        "filename": "core/java/android/content/pm/PackageManager.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 1068,
+      "author": {
+        "id": 1047255
+      },
+      "writtenOn": "2020-11-18T18:11:59Z",
+      "side": 1,
+      "message": "The JobScheduler considers the device to be idle if the screens have been off for several minutes.  I don\u0027t think that\u0027s fine-grained enough to be making this decision for the same reason we dropped the check in our code.  I think the recommendation should be to just use BULK_CRITICAL and BULK_NON_CRITICAL, regardless of the \"device idle status\".",
+      "parentUuid": "3a8e6977_3057d2e2",
+      "range": {
+        "startLine": 1068,
+        "startChar": 5,
+        "endLine": 1068,
+        "endChar": 6
+      },
+      "revId": "87d5ab523bb7223817a7b81ce9c3f96436511297",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
