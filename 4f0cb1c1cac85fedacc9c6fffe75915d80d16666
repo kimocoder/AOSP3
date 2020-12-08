@@ -41,6 +41,30 @@
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "22cb6963_35ff19be",
+        "filename": "core/jni/android_os_Parcel.cpp",
+        "patchSetId": 2
+      },
+      "lineNbr": 535,
+      "author": {
+        "id": 1377660
+      },
+      "writtenOn": "2020-12-08T15:56:54Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "4ae48628_6c55d105",
+      "range": {
+        "startLine": 535,
+        "startChar": 26,
+        "endLine": 535,
+        "endChar": 33
+      },
+      "revId": "4f0cb1c1cac85fedacc9c6fffe75915d80d16666",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "55614267_4f47fd34",
@@ -64,6 +88,30 @@
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "2ae8bb89_ca6811d3",
+        "filename": "core/jni/android_os_Parcel.cpp",
+        "patchSetId": 2
+      },
+      "lineNbr": 538,
+      "author": {
+        "id": 1377660
+      },
+      "writtenOn": "2020-12-08T15:56:54Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "55614267_4f47fd34",
+      "range": {
+        "startLine": 533,
+        "startChar": 0,
+        "endLine": 538,
+        "endChar": 41
+      },
+      "revId": "4f0cb1c1cac85fedacc9c6fffe75915d80d16666",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "a256c810_f6348e7a",
@@ -77,6 +125,30 @@
       "writtenOn": "2020-12-07T17:52:00Z",
       "side": 1,
       "message": "\u0026android_os_Parcel_create",
+      "range": {
+        "startLine": 554,
+        "startChar": 26,
+        "endLine": 554,
+        "endChar": 33
+      },
+      "revId": "4f0cb1c1cac85fedacc9c6fffe75915d80d16666",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "0c365017_271b7d15",
+        "filename": "core/jni/android_os_Parcel.cpp",
+        "patchSetId": 2
+      },
+      "lineNbr": 554,
+      "author": {
+        "id": 1377660
+      },
+      "writtenOn": "2020-12-08T15:56:54Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "a256c810_f6348e7a",
       "range": {
         "startLine": 554,
         "startChar": 26,
@@ -128,6 +200,78 @@
         "startChar": 73,
         "endLine": 1418,
         "endChar": 103
+      },
+      "revId": "4f0cb1c1cac85fedacc9c6fffe75915d80d16666",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "3ea033c5_73840c7b",
+        "filename": "core/jni/android_util_Binder.cpp",
+        "patchSetId": 2
+      },
+      "lineNbr": 1418,
+      "author": {
+        "id": 1377660
+      },
+      "writtenOn": "2020-12-08T15:56:54Z",
+      "side": 1,
+      "message": "\u003e maybe one alternative:\n\u003e - use Parcel* here (don\u0027t create new transact functions)\n\u003e - mark the Parcel object internally as ref\u0027d\n\u003e - if it is marked that way, use that data inside of ::transact to know that you need to set post decrefs/etc...\n\nThanks for the enlightenment. It is a good idea. However, I have worry/concern on the binary-compatibility(or ABI).  If we modifying the class Parcel, it may break all the application depending on the NDK? Is \"Parcel\" class public as NDK? I am not sure.",
+      "parentUuid": "762e4f99_6424af40",
+      "range": {
+        "startLine": 1418,
+        "startChar": 73,
+        "endLine": 1418,
+        "endChar": 103
+      },
+      "revId": "4f0cb1c1cac85fedacc9c6fffe75915d80d16666",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "423b2957_37f4d57f",
+        "filename": "core/jni/android_util_Binder.cpp",
+        "patchSetId": 2
+      },
+      "lineNbr": 1418,
+      "author": {
+        "id": 1377660
+      },
+      "writtenOn": "2020-12-08T15:56:54Z",
+      "side": 1,
+      "message": "okay, I will check.",
+      "parentUuid": "9204d9c1_1dd88d18",
+      "range": {
+        "startLine": 1418,
+        "startChar": 19,
+        "endLine": 1418,
+        "endChar": 49
+      },
+      "revId": "4f0cb1c1cac85fedacc9c6fffe75915d80d16666",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "83784b63_22ae6117",
+        "filename": "core/jni/android_util_Binder.cpp",
+        "patchSetId": 2
+      },
+      "lineNbr": 1418,
+      "author": {
+        "id": 1377660
+      },
+      "writtenOn": "2020-12-08T15:56:54Z",
+      "side": 1,
+      "message": "\u003e Lines longer than 100 characters should be wrapped to improve readability; see https://source.android.com/setup/contribute/code-style#limit-line-length for more details.\n\nPlease fix.",
+      "parentUuid": "6704205d_0334b539",
+      "range": {
+        "startLine": 1418,
+        "startChar": 0,
+        "endLine": 1418,
+        "endChar": 112
       },
       "revId": "4f0cb1c1cac85fedacc9c6fffe75915d80d16666",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
