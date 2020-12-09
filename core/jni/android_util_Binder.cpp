@@ -1373,6 +1373,57 @@ static bool should_time_binder_calls() {
   return (getpid() == gettid());
 }
 
+namespace android {
+
+class JavaObjectTempRef : public RefBase
+{
+public:
+    static void createTempRef(JNIEnv* env, jobject object)
+    {
+        if (object)
+        {
+            auto * p = new JavaObjectTempRef(env, object);
+            p->incStrong(reinterpret_cast<const void *>(JavaObjectTempRef::createTempRef));
+            IPCThreadState::self()->appendPostWriteStrongDeref(p);
+        }
+    }
+
+protected:
+    JavaObjectTempRef(JNIEnv* env, jobject object)
+        : mVM(jnienv_to_javavm(env)), mObject(env->NewGlobalRef(object))
+    {
+    }
+
+    virtual ~JavaObjectTempRef()
+    {
+        JNIEnv* env = javavm_to_jnienv(mVM);
+        bool attached = false;
+        if (!env)
+        {
+            const int result = mVM->AttachCurrentThread(&env, NULL);
+            attached = (env != nullptr);
+            if (!attached)
+            {
+                ALOGE("thread attach failed: %#x", result);
+            }
+        }
+        if (env)
+        {
+            env->DeleteGlobalRef(mObject);
+        }
+        if (attached)
+        {
+            mVM->DetachCurrentThread();
+        }
+    }
+
+private:
+    JavaVM* const   mVM;
+    jobject const   mObject;  // GlobalRef to Java Obj
+};
+
+}
+
 static jboolean android_os_BinderProxy_transact(JNIEnv* env, jobject obj,
         jint code, jobject dataObj, jobject replyObj, jint flags) // throws RemoteException
 {
@@ -1415,6 +1466,8 @@ static jboolean android_os_BinderProxy_transact(JNIEnv* env, jobject obj,
     //printf("Transact from Java code to %p sending: ", target); data->print();
     status_t err = target->transact(code, *data, reply, flags);
     //if (reply) printf("Transact from Java code to %p received: ", target); reply->print();
+
+    JavaObjectTempRef::createTempRef(env, replyObj);
 
     if (kEnableBinderSample) {
         if (time_binder_calls) {
