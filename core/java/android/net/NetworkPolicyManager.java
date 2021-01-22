@@ -585,6 +585,8 @@ public class NetworkPolicyManager {
     /**
      * @hide
      */
+    @SystemApi
+    @NonNull
     public static String uidRulesToString(int uidRules) {
         final StringBuilder string = new StringBuilder().append(uidRules).append(" (");
         if (uidRules == RULE_NONE) {
