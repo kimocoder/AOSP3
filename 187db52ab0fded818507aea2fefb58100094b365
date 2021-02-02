@@ -41,6 +41,30 @@
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "6ba3e970_d7537d85",
+        "filename": "tests/net/java/com/android/server/ConnectivityServiceTest.java",
+        "patchSetId": 6
+      },
+      "lineNbr": 7216,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2021-02-02T14:55:39Z",
+      "side": 1,
+      "message": "It\u0027s not needed here since the only callers of this method wait for a callback immediately after calling it.",
+      "parentUuid": "027b92b7_e727a3b0",
+      "range": {
+        "startLine": 7216,
+        "startChar": 4,
+        "endLine": 7216,
+        "endChar": 5
+      },
+      "revId": "187db52ab0fded818507aea2fefb58100094b365",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "676df1f9_bf6d0490",
@@ -54,6 +78,30 @@
       "writtenOn": "2021-02-02T14:33:27Z",
       "side": 1,
       "message": "Question: IIUC the new code doesn\u0027t do\n mNetworkCapabilities.setOwnerUid(uid);\n mNetworkCapabilities.setAdministratorUids(new int[]{uid});\nIs it needed somewhere?\nIf the test passes maybe it is not used.",
+      "range": {
+        "startLine": 7312,
+        "startChar": 8,
+        "endLine": 7312,
+        "endChar": 34
+      },
+      "revId": "187db52ab0fded818507aea2fefb58100094b365",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b4fbcff9_5b88f1c8",
+        "filename": "tests/net/java/com/android/server/ConnectivityServiceTest.java",
+        "patchSetId": 6
+      },
+      "lineNbr": 7312,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2021-02-02T14:55:39Z",
+      "side": 1,
+      "message": "The test does pass, yes. These fields aren\u0027t used. I can make this more realistic by setting the owner UID in a follow-up CL if you\u0027d like.",
+      "parentUuid": "676df1f9_bf6d0490",
       "range": {
         "startLine": 7312,
         "startChar": 8,
