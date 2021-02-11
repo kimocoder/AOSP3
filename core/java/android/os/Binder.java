@@ -87,7 +87,7 @@ public class Binder implements IBinder {
     static final String TAG = "Binder";
 
     /** @hide */
-    public static boolean LOG_RUNTIME_EXCEPTION = false; // DO NOT SUBMIT WITH TRUE
+    public static boolean LOG_RUNTIME_EXCEPTION = true; // DO NOT SUBMIT WITH TRUE
 
     /**
      * Value to represents that a calling work source is not set.
