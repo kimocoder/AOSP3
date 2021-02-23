@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d12590c8_c74a7f77",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 15
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1003618
+      },
+      "writtenOn": "2021-02-23T23:09:05Z",
+      "side": 1,
+      "message": "This exposed api will let any app (with phone permission) query the SmsManager with any package name for the premium sms consent value. Could a malicious app go on a fishing expedition on a phone, testing the package names of all the apps? A messaging app is really interested in its own value, not the values of some other random packages. Would it be better to leave this method hidden and add a new method that takes no parameters? The new function would get the package name of the caller and then call the existing function and return the value.",
+      "revId": "b900b462e56addc15a2a68a4a055d6a43f623fcd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    }
+  ]
+}
