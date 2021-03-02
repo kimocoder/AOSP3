@@ -22,6 +22,30 @@
       },
       "revId": "be08bc4688e7a71993ef42595b038151908fd9df",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d2000432_ebae743d",
+        "filename": "telephony/java/android/telephony/SmsManager.java",
+        "patchSetId": 25
+      },
+      "lineNbr": 2989,
+      "author": {
+        "id": 1054648
+      },
+      "writtenOn": "2021-03-02T23:25:53Z",
+      "side": 1,
+      "message": "Tyler, it is not documented but the implementation already checks that only the uid owning the package name can call the API: https://source.corp.google.com/android/frameworks/opt/telephony/src/java/com/android/internal/telephony/SmsUsageMonitor.java;l\u003d551\n\nSince this API already exists I suggested that exposing it as public might be acceptable. If it was a new API, I agree that the package name should not be a parameter. Do you still feel that it should be added as a separate API?",
+      "parentUuid": "e9fc52cf_a927d5e5",
+      "range": {
+        "startLine": 2989,
+        "startChar": 4,
+        "endLine": 2989,
+        "endChar": 69
+      },
+      "revId": "be08bc4688e7a71993ef42595b038151908fd9df",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
