@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e9fc52cf_a927d5e5",
+        "filename": "telephony/java/android/telephony/SmsManager.java",
+        "patchSetId": 25
+      },
+      "lineNbr": 2989,
+      "author": {
+        "id": 1056478
+      },
+      "writtenOn": "2021-03-02T23:20:34Z",
+      "side": 1,
+      "message": "It seems quite dangerous to make this require only READ_PHONE_STATE given that the packageName is being passed in; this means any app could pass in the package name of another app to read their settings.  Even though it doesn\u0027t look particularly sensitive that seems like a real back idea.\n\nI would recommend that the public equivalent of this API should be:\n@RequiresPermission(android.Manifest.permission.READ_PHONE_STATE)\npublic @PremiumSmsConsent int getPremiumSmsConsent()\n\nIn the new API you can use mContext.getOpPackageName() to get the package name of the calling app and pass that into getPremiumSmsPermission(..).\n\nThis will ensure that the caller can ONLY pass in their own package name.\nThen in the implementation on the other side of the binder call you\u0027d also need to ensure mAppOpsManager.checkPackage(Binder.getCallingUid(), packageName) is called to verify that the caller didn\u0027t spoof the package name.\n\nThere will definitely need to be code changes on the SmsController#getPremimumSmsPermission(...) side.  If you follow that code through, it looks like the SmsController code never calls Binder.clearCallingIdentity() like I\u0027d expect it to and there is no actual code to check the permission the API advertises is actually held.  \n\nPlease consult Amit for more information on these things.",
+      "range": {
+        "startLine": 2989,
+        "startChar": 4,
+        "endLine": 2989,
+        "endChar": 69
+      },
+      "revId": "be08bc4688e7a71993ef42595b038151908fd9df",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    }
+  ]
+}
