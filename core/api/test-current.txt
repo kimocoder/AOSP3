@@ -995,7 +995,9 @@ package android.net {
   }
 
   public class NetworkPolicyManager {
+    method public boolean checkUidNetworkingBlocked(int, int, boolean, boolean);
     method public boolean getRestrictBackground();
+    method public boolean isUidNetworkingBlocked(int, boolean);
     method @NonNull public static String resolveNetworkId(@NonNull android.net.wifi.WifiConfiguration);
     method public void setRestrictBackground(boolean);
   }

@@ -610,8 +610,6 @@ public class NetworkPolicyManager {
      * @param meteredNetwork True if the network is metered.
      * @return true if networking is blocked for the given uid according to current networking
      *         policies.
-     *
-     * @hide
      */
     public boolean isUidNetworkingBlocked(int uid, boolean meteredNetwork) {
         try {
@@ -633,8 +631,6 @@ public class NetworkPolicyManager {
      * @param isBackgroundRestricted True if data saver is enabled.
      *
      * @return true if networking is blocked for the UID under the specified conditions.
-     *
-     * @hide
      */
     public boolean checkUidNetworkingBlocked(int uid, int uidRules,
             boolean isNetworkMetered, boolean isBackgroundRestricted) {
