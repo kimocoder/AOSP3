@@ -49,6 +49,7 @@ import android.net.NetworkCapabilities;
 import android.net.NetworkProvider;
 import android.net.RouteInfo;
 import android.net.TelephonyNetworkSpecifier;
+import android.net.TunnelConnectionParams;
 import android.net.Uri;
 import android.net.annotations.PolicyDirection;
 import android.net.ipsec.ike.ChildSessionCallback;
@@ -58,10 +59,10 @@ import android.net.ipsec.ike.IkeSession;
 import android.net.ipsec.ike.IkeSessionCallback;
 import android.net.ipsec.ike.IkeSessionConfiguration;
 import android.net.ipsec.ike.IkeSessionParams;
+import android.net.ipsec.ike.IkeTunnelConnectionParams;
 import android.net.ipsec.ike.exceptions.IkeException;
 import android.net.ipsec.ike.exceptions.IkeInternalException;
 import android.net.ipsec.ike.exceptions.IkeProtocolException;
-import android.net.vcn.VcnControlPlaneIkeConfig;
 import android.net.vcn.VcnGatewayConnectionConfig;
 import android.net.vcn.VcnTransportInfo;
 import android.net.wifi.WifiInfo;
@@ -1908,8 +1909,14 @@ public class VcnGatewayConnection extends StateMachine {
             @NonNull IpSecTunnelInterface tunnelIface,
             @NonNull VcnChildSessionConfiguration childConfig,
             @Nullable UnderlyingNetworkRecord underlying) {
-        final VcnControlPlaneIkeConfig controlPlaneConfig =
-                (VcnControlPlaneIkeConfig) gatewayConnectionConfig.getControlPlaneConfig();
+        final TunnelConnectionParams tunnelParams =
+                gatewayConnectionConfig.getTunnelConnectionParams();
+        if (!(tunnelParams instanceof IkeTunnelConnectionParams)) {
+            throw new IllegalStateException(
+                    "TunnelConnectionParams is not IkeTunnelConnectionParams");
+        }
+
+        final IkeTunnelConnectionParams ikeTunnelParams = (IkeTunnelConnectionParams) tunnelParams;
         final LinkProperties lp = new LinkProperties();
 
         lp.setInterfaceName(tunnelIface.getInterfaceName());
@@ -1928,7 +1935,7 @@ public class VcnGatewayConnection extends StateMachine {
         final int underlyingMtu = (underlying == null) ? 0 : underlying.linkProperties.getMtu();
         lp.setMtu(
                 MtuUtils.getMtu(
-                        controlPlaneConfig.getChildSessionParams().getSaProposals(),
+                        ikeTunnelParams.getTunnelModeChildSessionParams().getSaProposals(),
                         gatewayConnectionConfig.getMaxMtu(),
                         underlyingMtu));
 
@@ -2102,19 +2109,32 @@ public class VcnGatewayConnection extends StateMachine {
     }
 
     private IkeSessionParams buildIkeParams(@NonNull Network network) {
-        final VcnControlPlaneIkeConfig controlPlaneConfig =
-                (VcnControlPlaneIkeConfig) mConnectionConfig.getControlPlaneConfig();
-        final IkeSessionParams.Builder builder =
-                new IkeSessionParams.Builder(controlPlaneConfig.getIkeSessionParams());
-        builder.setConfiguredNetwork(network);
+        final TunnelConnectionParams tunnelConnectionParams =
+                mConnectionConfig.getTunnelConnectionParams();
 
-        return builder.build();
+        if (tunnelConnectionParams instanceof IkeTunnelConnectionParams) {
+            final IkeTunnelConnectionParams ikeTunnelConnectionParams =
+                    (IkeTunnelConnectionParams) tunnelConnectionParams;
+            final IkeSessionParams.Builder builder =
+                    new IkeSessionParams.Builder(ikeTunnelConnectionParams.getIkeSessionParams());
+            builder.setConfiguredNetwork(network);
+
+            return builder.build();
+        }
+
+        throw new IllegalStateException("TunnelConnectionParams is not IkeTunnelConnectionParams");
     }
 
     private ChildSessionParams buildChildParams() {
-        final VcnControlPlaneIkeConfig controlPlaneConfig =
-                (VcnControlPlaneIkeConfig) mConnectionConfig.getControlPlaneConfig();
-        return controlPlaneConfig.getChildSessionParams();
+        final TunnelConnectionParams tunnelConnectionParams =
+                mConnectionConfig.getTunnelConnectionParams();
+
+        if (tunnelConnectionParams instanceof IkeTunnelConnectionParams) {
+            return ((IkeTunnelConnectionParams) tunnelConnectionParams)
+                    .getTunnelModeChildSessionParams();
+        }
+
+        throw new IllegalStateException("TunnelConnectionParams is not IkeTunnelConnectionParams");
     }
 
     @VisibleForTesting(visibility = Visibility.PRIVATE)
