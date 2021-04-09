@@ -1,0 +1,44 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "2e060d8b_4e3be99a",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2021-04-09T01:05:21Z",
+      "side": 1,
+      "message": "LGTM assuming we get the tests to pass.",
+      "revId": "8c50ff73a5e337089bb8d2e985644c58250b314e",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "3638c3a0_926854ca",
+        "filename": "tests/net/java/com/android/server/net/NetworkStatsServiceTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 213,
+      "author": {
+        "id": 1000835
+      },
+      "writtenOn": "2021-04-09T01:05:21Z",
+      "side": 1,
+      "message": "TH says that this code is causing all the tests to fail with:\n\njava.lang.NullPointerException: Attempt to invoke virtual method \u0027java.io.File[] java.io.File.listFiles()\u0027 on a null object reference\n\tat libcore.io.IoUtils.deleteContents(IoUtils.java:273)\n\tat com.android.server.net.NetworkStatsServiceTest.tearDown(NetworkStatsServiceTest.java:281)\n\nLooks like mStatsDir is null.\n\nI think this might be because the context passed to the NetworkStatsService constructor is the fake context, and thus when the service performs operations on it, nothing actually happens? If so then perhaps you could do something like:\n\n    private class MockContext extends BroadcastInterceptingContext {\n        private final Context mBaseContext;\n\n        MockContext(Context base) {\n            super(base);\n            mBaseContext \u003d base;\n        }\n\n        public File getFilesDir() {\n            return mBaseContext.getFilesDir();\n        }",
+      "range": {
+        "startLine": 210,
+        "startChar": 0,
+        "endLine": 213,
+        "endChar": 9
+      },
+      "revId": "8c50ff73a5e337089bb8d2e985644c58250b314e",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    }
+  ]
+}
