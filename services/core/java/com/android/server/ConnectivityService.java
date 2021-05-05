@@ -602,6 +602,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
     private static final int EVENT_UID_BLOCKED_REASON_CHANGED = 51;
 
     /**
+     * Used internally when MOBILE_DATA_PREFERRED_UIDS setting changed.
+     */
+    private static final int EVENT_SET_MOBILE_DATA_PREFERENCE = 52;
+
+    /**
      * Argument for {@link #EVENT_PROVISIONING_NOTIFICATION} to indicate that the notification
      * should be shown.
      */
@@ -1448,6 +1453,12 @@ public class ConnectivityService extends IConnectivityManager.Stub
         mHandler.sendEmptyMessage(EVENT_PRIVATE_DNS_SETTINGS_CHANGED);
     }
 
+    // Used only for testing. See FakeSettingsProvider comment above.
+    @VisibleForTesting
+    void updateMobileDataPreferredAppsSettings() {
+        mHandler.sendEmptyMessage(EVENT_SET_MOBILE_DATA_PREFERENCE);
+    }
+
     private void handleAlwaysOnNetworkRequest(NetworkRequest networkRequest, @BoolRes int id) {
         final boolean enable = mContext.getResources().getBoolean(id);
         handleAlwaysOnNetworkRequest(networkRequest, enable);
@@ -1507,6 +1518,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
         mSettingsObserver.observe(
                 Settings.Global.getUriFor(ConnectivitySettingsManager.WIFI_ALWAYS_REQUESTED),
                 EVENT_CONFIGURE_ALWAYS_ON_NETWORKS);
+
+        // Watch for mobile data preferred uids changes.
+        mSettingsObserver.observe(
+                Settings.Secure.getUriFor(ConnectivitySettingsManager.MOBILE_DATA_PREFERRED_UIDS),
+                EVENT_SET_MOBILE_DATA_PREFERENCE);
     }
 
     private void registerPrivateDnsSettingsCallbacks() {
@@ -4773,6 +4789,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 case EVENT_REPORT_NETWORK_ACTIVITY:
                     mNetworkActivityTracker.handleReportNetworkActivity();
                     break;
+                case EVENT_SET_MOBILE_DATA_PREFERENCE:
+                    handleSetMobileDataPreference();
+                    break;
             }
         }
     }
@@ -6261,6 +6280,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
     // the OEM network preferences above.
     @NonNull
     private ProfileNetworkPreferences mProfileNetworkPreferences = new ProfileNetworkPreferences();
+    // A set of UIDs that should use mobile data preferentially if available.
+    @NonNull
+    private Set<Integer> mMobileDataPreferences = new ArraySet<>();
 
     // OemNetworkPreferences activity String log entries.
     private static final int MAX_OEM_NETWORK_PREFERENCE_LOGS = 20;
@@ -9647,6 +9669,50 @@ public class ConnectivityService extends IConnectivityManager.Stub
             throw new UnsupportedOperationException(
                     "setOemNetworkPreference() is only available on automotive devices.");
         }
+    }
+
+    @VisibleForTesting
+    ArraySet<NetworkRequestInfo> createNrisFromMobileDataPreferences(
+            @NonNull final Set<Integer> preferences) {
+        final ArraySet<NetworkRequestInfo> nris = new ArraySet<>();
+        if (preferences.size() == 0) {
+            // Should not create NetworkRequestInfo if no preferences. Without uid range in
+            // NetworkRequestInfo, makeDefaultForApps() would treat it as a illegal NRI.
+            if (DBG) log("Don't create NetworkRequestInfo because no preferences");
+            return nris;
+        }
+
+        final List<NetworkRequest> requests = new ArrayList<>();
+        requests.add(createDefaultInternetRequestForTransport(
+                TRANSPORT_CELLULAR, NetworkRequest.Type.REQUEST));
+        final Set<UidRange> ranges = new ArraySet<>();
+        for (final int uid : preferences) {
+            ranges.add(new UidRange(uid, uid));
+        }
+        setNetworkRequestUids(requests, ranges);
+        nris.add(new NetworkRequestInfo(Process.myUid(), requests));
+        return nris;
+    }
+
+    private void handleSetMobileDataPreference() {
+        // mProfileNetworkPreferences, mOemNetworkPreferences and mMobileDataPreferences are
+        // mutually exclusive, in particular because it's not clear what preference should win in
+        // case both apply to the same app.
+        if (!mOemNetworkPreferences.isEmpty() || !mProfileNetworkPreferences.isEmpty()) {
+            loge("Ignore mobile data preference change because other preferences are not empty");
+            return;
+        }
+
+        mMobileDataPreferences = ConnectivitySettingsManager.getMobileDataPreferredUids(mContext);
+        mSystemNetworkRequestCounter.transact(
+                mDeps.getCallingUid(), 1 /* numOfNewRequests */,
+                () -> {
+                    final ArraySet<NetworkRequestInfo> nris =
+                            createNrisFromMobileDataPreferences(mMobileDataPreferences);
+                    replaceDefaultNetworkRequestsForPreference(nris);
+                });
+        // Finally, rematch.
+        rematchAllNetworksAndRequests();
     }
 
     /**

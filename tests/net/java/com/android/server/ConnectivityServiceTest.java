@@ -296,6 +296,7 @@ import com.android.internal.util.test.BroadcastInterceptingContext;
 import com.android.internal.util.test.FakeSettingsProvider;
 import com.android.net.module.util.ArrayTrackRecord;
 import com.android.server.ConnectivityService.ConnectivityDiagnosticsCallbackInfo;
+import com.android.server.ConnectivityService.NetworkRequestInfo;
 import com.android.server.connectivity.ConnectivityConstants;
 import com.android.server.connectivity.MockableSystemProperties;
 import com.android.server.connectivity.Nat464Xlat;
@@ -1530,6 +1531,8 @@ public class ConnectivityServiceTest {
     private static final UserInfo PRIMARY_USER_INFO = new UserInfo(PRIMARY_USER, "",
             UserInfo.FLAG_PRIMARY);
     private static final UserHandle PRIMARY_USER_HANDLE = new UserHandle(PRIMARY_USER);
+    private static final int SECONDARY_USER = 10;
+    private static final UserHandle SECONDARY_USER_HANDLE = new UserHandle(SECONDARY_USER);
 
     private static final int RESTRICTED_USER = 1;
     private static final UserInfo RESTRICTED_USER_INFO = new UserInfo(RESTRICTED_USER, "",
@@ -9987,7 +9990,7 @@ public class ConnectivityServiceTest {
         mCm.registerNetworkCallback(cellRequest, cellNetworkCallback);
         waitForIdle();
 
-        final ConnectivityService.NetworkRequestInfo[] nriOutput = mService.requestsSortedById();
+        final NetworkRequestInfo[] nriOutput = mService.requestsSortedById();
 
         assertTrue(nriOutput.length > 1);
         for (int i = 0; i < nriOutput.length - 1; i++) {
@@ -10270,8 +10273,7 @@ public class ConnectivityServiceTest {
                 .thenReturn(hasFeature);
     }
 
-    private Range<Integer> getNriFirstUidRange(
-            @NonNull final ConnectivityService.NetworkRequestInfo nri) {
+    private Range<Integer> getNriFirstUidRange(@NonNull final NetworkRequestInfo nri) {
         return nri.mRequests.get(0).networkCapabilities.getUids().iterator().next();
     }
 
@@ -10310,7 +10312,7 @@ public class ConnectivityServiceTest {
                 OEM_NETWORK_PREFERENCE_OEM_PAID;
 
         // Act on OemNetworkRequestFactory.createNrisFromOemNetworkPreferences()
-        final ArraySet<ConnectivityService.NetworkRequestInfo> nris =
+        final ArraySet<NetworkRequestInfo> nris =
                 mService.new OemNetworkRequestFactory()
                         .createNrisFromOemNetworkPreferences(
                                 createDefaultOemNetworkPreferences(prefToTest));
@@ -10339,7 +10341,7 @@ public class ConnectivityServiceTest {
                 OEM_NETWORK_PREFERENCE_OEM_PAID_NO_FALLBACK;
 
         // Act on OemNetworkRequestFactory.createNrisFromOemNetworkPreferences()
-        final ArraySet<ConnectivityService.NetworkRequestInfo> nris =
+        final ArraySet<NetworkRequestInfo> nris =
                 mService.new OemNetworkRequestFactory()
                         .createNrisFromOemNetworkPreferences(
                                 createDefaultOemNetworkPreferences(prefToTest));
@@ -10365,7 +10367,7 @@ public class ConnectivityServiceTest {
                 OEM_NETWORK_PREFERENCE_OEM_PAID_ONLY;
 
         // Act on OemNetworkRequestFactory.createNrisFromOemNetworkPreferences()
-        final ArraySet<ConnectivityService.NetworkRequestInfo> nris =
+        final ArraySet<NetworkRequestInfo> nris =
                 mService.new OemNetworkRequestFactory()
                         .createNrisFromOemNetworkPreferences(
                                 createDefaultOemNetworkPreferences(prefToTest));
@@ -10388,7 +10390,7 @@ public class ConnectivityServiceTest {
                 OEM_NETWORK_PREFERENCE_OEM_PRIVATE_ONLY;
 
         // Act on OemNetworkRequestFactory.createNrisFromOemNetworkPreferences()
-        final ArraySet<ConnectivityService.NetworkRequestInfo> nris =
+        final ArraySet<NetworkRequestInfo> nris =
                 mService.new OemNetworkRequestFactory()
                         .createNrisFromOemNetworkPreferences(
                                 createDefaultOemNetworkPreferences(prefToTest));
@@ -10421,7 +10423,7 @@ public class ConnectivityServiceTest {
                 .build();
 
         // Act on OemNetworkRequestFactory.createNrisFromOemNetworkPreferences()
-        final ArraySet<ConnectivityService.NetworkRequestInfo> nris =
+        final ArraySet<NetworkRequestInfo> nris =
                 mService.new OemNetworkRequestFactory().createNrisFromOemNetworkPreferences(pref);
 
         assertNotNull(nris);
@@ -10446,7 +10448,7 @@ public class ConnectivityServiceTest {
                 .build();
 
         // Act on OemNetworkRequestFactory.createNrisFromOemNetworkPreferences()
-        final List<ConnectivityService.NetworkRequestInfo> nris =
+        final List<NetworkRequestInfo> nris =
                 new ArrayList<>(
                         mService.new OemNetworkRequestFactory().createNrisFromOemNetworkPreferences(
                                 pref));
@@ -10478,7 +10480,7 @@ public class ConnectivityServiceTest {
                 .build();
 
         // Act on OemNetworkRequestFactory.createNrisFromOemNetworkPreferences()
-        final List<ConnectivityService.NetworkRequestInfo> nris =
+        final List<NetworkRequestInfo> nris =
                 new ArrayList<>(
                         mService.new OemNetworkRequestFactory().createNrisFromOemNetworkPreferences(
                                 pref));
@@ -10520,7 +10522,7 @@ public class ConnectivityServiceTest {
                 .build();
 
         // Act on OemNetworkRequestFactory.createNrisFromOemNetworkPreferences()
-        final ArraySet<ConnectivityService.NetworkRequestInfo> nris =
+        final ArraySet<NetworkRequestInfo> nris =
                 mService.new OemNetworkRequestFactory().createNrisFromOemNetworkPreferences(pref);
 
         assertEquals(expectedNumOfNris, nris.size());
@@ -10613,8 +10615,7 @@ public class ConnectivityServiceTest {
         // each time to confirm it doesn't change under test.
         final int expectedDefaultNetworkRequestsSize = 2;
         assertEquals(expectedDefaultNetworkRequestsSize, mService.mDefaultNetworkRequests.size());
-        for (final ConnectivityService.NetworkRequestInfo defaultRequest
-                : mService.mDefaultNetworkRequests) {
+        for (final NetworkRequestInfo defaultRequest : mService.mDefaultNetworkRequests) {
             final Network defaultNetwork = defaultRequest.getSatisfier() == null
                     ? null : defaultRequest.getSatisfier().network();
             // If this is the default request.
@@ -12441,5 +12442,70 @@ public class ConnectivityServiceTest {
                 mCm.unregisterNetworkCallback(cb);
             }
         }
+    }
+
+    /**
+     * Test createNrisFromMobileDataPreferences returns correct NetworkRequestInfos.
+     */
+    @Test
+    public void testCreateNrisFromMobileDataPreferences() {
+        final Set<NetworkRequestInfo> nris1 =
+                mService.createNrisFromMobileDataPreferences(new ArraySet<>());
+        assertEquals(0, nris1.size());
+
+        final int primaryTestPkgUid = PRIMARY_USER_HANDLE.getUid(TEST_PACKAGE_UID);
+        final int secondaryTestPkgUid = SECONDARY_USER_HANDLE.getUid(TEST_PACKAGE_UID);
+        final Set<NetworkRequestInfo> nris2 = mService.createNrisFromMobileDataPreferences(
+                new ArraySet<>(new Integer[] { primaryTestPkgUid, secondaryTestPkgUid }));
+        assertEquals(1, nris2.size());
+        final NetworkRequestInfo nri = nris2.iterator().next();
+        final NetworkCapabilities nc = nri.mRequests.get(0).networkCapabilities;
+        assertFalse(nri.isMultilayerRequest());
+        assertTrue(nc.hasTransport(TRANSPORT_CELLULAR));
+        assertTrue(nc.hasCapability(NET_CAPABILITY_INTERNET));
+        assertEquals(2, nc.getUidRanges().size());
+        assertTrue(nc.getUidRanges().contains(new UidRange(primaryTestPkgUid, primaryTestPkgUid)));
+        assertTrue(nc.getUidRanges().contains(
+                new UidRange(secondaryTestPkgUid, secondaryTestPkgUid)));
+    }
+
+    /**
+     * Test that MOBILE_DATA_PREFERRED_APPS changes will send correct net id and uid ranges to netd.
+     */
+    @Test
+    public void testMobileDataPreferredUidsChanged() throws Exception {
+        final InOrder inorder = inOrder(mMockNetd);
+        ConnectivitySettingsManager.setMobileDataPreferredUids(mServiceContext,
+                new ArraySet<>(new Integer[] {PRIMARY_USER_HANDLE.getUid(TEST_PACKAGE_UID)}));
+        mService.updateMobileDataPreferredAppsSettings();
+
+        mCellNetworkAgent = new TestNetworkAgentWrapper(TRANSPORT_CELLULAR);
+        mCellNetworkAgent.connect(true);
+        waitForIdle();
+
+        final int cellNetId = mCellNetworkAgent.getNetwork().netId;
+        inorder.verify(mMockNetd, times(1)).networkCreatePhysical(cellNetId, INetd.PERMISSION_NONE);
+
+        final UidRangeParcel[] uidRanges1 = toUidRangeStableParcels(
+                uidRangesForUids(PRIMARY_USER_HANDLE.getUid(TEST_PACKAGE_UID)));
+        inorder.verify(mMockNetd, times(1)).networkAddUidRanges(cellNetId, uidRanges1);
+        inorder.verify(mMockNetd, times(0)).networkRemoveUidRanges(cellNetId, uidRanges1);
+
+        final int testPackageUid = 321;
+        ConnectivitySettingsManager.setMobileDataPreferredUids(mServiceContext,
+                new ArraySet<>(new Integer[] {
+                        PRIMARY_USER_HANDLE.getUid(TEST_PACKAGE_UID),
+                        PRIMARY_USER_HANDLE.getUid(testPackageUid),
+                        SECONDARY_USER_HANDLE.getUid(TEST_PACKAGE_UID)
+                }));
+        mService.updateMobileDataPreferredAppsSettings();
+        waitForIdle();
+
+        final UidRangeParcel[] uidRanges2 = toUidRangeStableParcels(uidRangesForUids(
+                PRIMARY_USER_HANDLE.getUid(TEST_PACKAGE_UID),
+                PRIMARY_USER_HANDLE.getUid(testPackageUid),
+                SECONDARY_USER_HANDLE.getUid(TEST_PACKAGE_UID)));
+        inorder.verify(mMockNetd, times(1)).networkRemoveUidRanges(cellNetId, uidRanges1);
+        inorder.verify(mMockNetd, times(1)).networkAddUidRanges(cellNetId, uidRanges2);
     }
 }
