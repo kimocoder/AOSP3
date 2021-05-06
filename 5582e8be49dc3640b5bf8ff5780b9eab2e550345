@@ -87,6 +87,30 @@
       },
       "revId": "5582e8be49dc3640b5bf8ff5780b9eab2e550345",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d5688d58_7bd920ef",
+        "filename": "core/java/com/android/internal/app/ResolverActivity.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 567,
+      "author": {
+        "id": 1754603
+      },
+      "writtenOn": "2021-05-06T14:04:11Z",
+      "side": 1,
+      "message": "I mean the first one in the collection returned by UserManager.getProfiles(). That\u0027s the case in ResolverActivity until Android 11 with new tab UI introduced.\n\n-----\n\nTo setup multiple profiles, it requires \"ro.debuggable\", and \"persist.sys.max_profiles \u003e 2\", then create each work profile manually in ADB:\n\npm create-user --profileOf 0 --managed ProfileN\ndpm set-profile-owner --user ...",
+      "parentUuid": "c3ecd463_6dcfaaf0",
+      "range": {
+        "startLine": 567,
+        "startChar": 16,
+        "endLine": 567,
+        "endChar": 22
+      },
+      "revId": "5582e8be49dc3640b5bf8ff5780b9eab2e550345",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
