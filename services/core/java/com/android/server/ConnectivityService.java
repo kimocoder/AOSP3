@@ -618,6 +618,15 @@ public class ConnectivityService extends IConnectivityManager.Stub
      */
     private static final int PROVISIONING_NOTIFICATION_HIDE = 0;
 
+    /**
+     * Priority for network preferences to indicate the uid ranges which is set by each preference
+     * have higher priority on routing rule.
+     */
+    private static final int NO_PREFERENCE_PRIORITY = 0;
+    private static final int OEM_NETWORK_PREFERENCE_PRIORITY = 10;
+    private static final int PROFILE_NETWORK_PREFERENCE_PRIORITY = 20;
+    private static final int MOBILE_DATA_PREFERENCE_PRIORITY = 30;
+
     private static String eventName(int what) {
         return sMagicDecoderRing.get(what, Integer.toString(what));
     }
@@ -3887,10 +3896,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
     }
 
     private void handleRegisterNetworkRequest(@NonNull final NetworkRequestInfo nri) {
-        handleRegisterNetworkRequests(Collections.singleton(nri));
+        handleRegisterNetworkRequests(Collections.singleton(nri), NO_PREFERENCE_PRIORITY);
     }
 
-    private void handleRegisterNetworkRequests(@NonNull final Set<NetworkRequestInfo> nris) {
+    private void handleRegisterNetworkRequests(@NonNull final Set<NetworkRequestInfo> nris,
+            final int priority) {
         ensureRunningOnConnectivityServiceThread();
         for (final NetworkRequestInfo nri : nris) {
             mNetworkRequestInfoLogs.log("REGISTER " + nri);
@@ -3915,7 +3925,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
             }
         }
 
-        rematchAllNetworksAndRequests();
+        rematchAllNetworksAndRequests(priority);
         for (final NetworkRequestInfo nri : nris) {
             // If the nri is satisfied, return as its score has already been sent if needed.
             if (nri.isBeingSatisfied()) {
@@ -4073,7 +4083,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         if (VDBG || (DBG && nri.mRequests.get(0).isRequest())) {
             log("releasing " + nri.mRequests.get(0) + " (timeout)");
         }
-        handleRemoveNetworkRequest(nri);
+        handleRemoveNetworkRequest(nri, NO_PREFERENCE_PRIORITY);
         callCallbackForRequest(
                 nri, null, ConnectivityManager.CALLBACK_UNAVAIL, 0);
     }
@@ -4089,13 +4099,14 @@ public class ConnectivityService extends IConnectivityManager.Stub
         if (VDBG || (DBG && request.isRequest())) {
             log("releasing " + request + " (release request)");
         }
-        handleRemoveNetworkRequest(nri);
+        handleRemoveNetworkRequest(nri, NO_PREFERENCE_PRIORITY);
         if (callOnUnavailable) {
             callCallbackForRequest(nri, null, ConnectivityManager.CALLBACK_UNAVAIL, 0);
         }
     }
 
-    private void handleRemoveNetworkRequest(@NonNull final NetworkRequestInfo nri) {
+    private void handleRemoveNetworkRequest(@NonNull final NetworkRequestInfo nri,
+            final int priority) {
         ensureRunningOnConnectivityServiceThread();
         nri.unlinkDeathRecipient();
         for (final NetworkRequest req : nri.mRequests) {
@@ -4115,8 +4126,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
             final NetworkAgentInfo satisfier = nri.getSatisfier();
             if (null != satisfier) {
                 try {
+                    // TODO: Passing uid range priority to netd.
                     mNetd.networkRemoveUidRanges(satisfier.network.getNetId(),
-                            toUidRangeStableParcels(nri.getUids()));
+                            toUidRangeStableParcels(nri.getUids()) /* , priority */);
                 } catch (RemoteException e) {
                     loge("Exception setting network preference default network", e);
                 }
@@ -4136,13 +4148,14 @@ public class ConnectivityService extends IConnectivityManager.Stub
         cancelNpiRequests(nri);
     }
 
-    private void handleRemoveNetworkRequests(@NonNull final Set<NetworkRequestInfo> nris) {
+    private void handleRemoveNetworkRequests(@NonNull final Set<NetworkRequestInfo> nris,
+            final int priority) {
         for (final NetworkRequestInfo nri : nris) {
             if (mDefaultRequest == nri) {
                 // Make sure we never remove the default request.
                 continue;
             }
-            handleRemoveNetworkRequest(nri);
+            handleRemoveNetworkRequest(nri, priority);
         }
     }
 
@@ -7601,7 +7614,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
     }
 
-    private void processDefaultNetworkChanges(@NonNull final NetworkReassignment changes) {
+    private void processDefaultNetworkChanges(@NonNull final NetworkReassignment changes,
+            final int priority) {
         boolean isDefaultChanged = false;
         for (final NetworkRequestInfo defaultRequestInfo : mDefaultNetworkRequests) {
             final NetworkReassignment.RequestReassignment reassignment =
@@ -7612,7 +7626,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
             // reassignment only contains those instances where the satisfying network changed.
             isDefaultChanged = true;
             // Notify system services of the new default.
-            makeDefault(defaultRequestInfo, reassignment.mOldNetwork, reassignment.mNewNetwork);
+            makeDefault(defaultRequestInfo, reassignment.mOldNetwork, reassignment.mNewNetwork,
+                    priority);
         }
 
         if (isDefaultChanged) {
@@ -7623,7 +7638,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
     private void makeDefault(@NonNull final NetworkRequestInfo nri,
             @Nullable final NetworkAgentInfo oldDefaultNetwork,
-            @Nullable final NetworkAgentInfo newDefaultNetwork) {
+            @Nullable final NetworkAgentInfo newDefaultNetwork,
+            final int priority) {
         if (DBG) {
             log("Switching to new default network for: " + nri + " using " + newDefaultNetwork);
         }
@@ -7636,7 +7652,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         // Set an app level managed default and return since further processing only applies to the
         // default network.
         if (mDefaultRequest != nri) {
-            makeDefaultForApps(nri, oldDefaultNetwork, newDefaultNetwork);
+            makeDefaultForApps(nri, oldDefaultNetwork, newDefaultNetwork, priority);
             return;
         }
 
@@ -7655,7 +7671,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
     private void makeDefaultForApps(@NonNull final NetworkRequestInfo nri,
             @Nullable final NetworkAgentInfo oldDefaultNetwork,
-            @Nullable final NetworkAgentInfo newDefaultNetwork) {
+            @Nullable final NetworkAgentInfo newDefaultNetwork,
+            final int priority) {
         try {
             if (VDBG) {
                 log("Setting default network for " + nri
@@ -7670,14 +7687,16 @@ public class ConnectivityService extends IConnectivityManager.Stub
                         + " any applications to set as the default." + nri);
             }
             if (null != newDefaultNetwork) {
+                // TODO: Passing uid range priority to netd.
                 mNetd.networkAddUidRanges(
                         newDefaultNetwork.network.getNetId(),
-                        toUidRangeStableParcels(nri.getUids()));
+                        toUidRangeStableParcels(nri.getUids()) /* , priority */);
             }
             if (null != oldDefaultNetwork) {
+                // TODO: Passing uid range priority to netd.
                 mNetd.networkRemoveUidRanges(
                         oldDefaultNetwork.network.getNetId(),
-                        toUidRangeStableParcels(nri.getUids()));
+                        toUidRangeStableParcels(nri.getUids()) /* , priority */);
             }
         } catch (RemoteException | ServiceSpecificException e) {
             loge("Exception setting app default network", e);
@@ -7917,7 +7936,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
      * being disconnected.
      */
     private void rematchAllNetworksAndRequests() {
-        rematchNetworksAndRequests(getNrisFromGlobalRequests());
+        rematchAllNetworksAndRequests(NO_PREFERENCE_PRIORITY);
+    }
+
+    private void rematchAllNetworksAndRequests(final int priority) {
+        rematchNetworksAndRequests(getNrisFromGlobalRequests(), priority);
     }
 
     /**
@@ -7925,7 +7948,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
      * being disconnected.
      */
     private void rematchNetworksAndRequests(
-            @NonNull final Set<NetworkRequestInfo> networkRequests) {
+            @NonNull final Set<NetworkRequestInfo> networkRequests, final int priority) {
         ensureRunningOnConnectivityServiceThread();
         // TODO: This may be slow, and should be optimized.
         final long now = SystemClock.elapsedRealtime();
@@ -7935,11 +7958,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
         } else if (DBG) {
             log(changes.toString()); // Shorter form, only one line of log
         }
-        applyNetworkReassignment(changes, now);
+        applyNetworkReassignment(changes, now, priority);
     }
 
     private void applyNetworkReassignment(@NonNull final NetworkReassignment changes,
-            final long now) {
+            final long now, final int priority) {
         final Collection<NetworkAgentInfo> nais = mNetworkAgentInfos;
 
         // Since most of the time there are only 0 or 1 background networks, it would probably
@@ -7961,7 +7984,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
 
         // Process default network changes if applicable.
-        processDefaultNetworkChanges(changes);
+        processDefaultNetworkChanges(changes, priority);
 
         // Notify requested networks are available after the default net is switched, but
         // before LegacyTypeTracker sends legacy broadcasts
@@ -9648,10 +9671,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 () -> {
                     final ArraySet<NetworkRequestInfo> nris =
                             createNrisFromProfileNetworkPreferences(mProfileNetworkPreferences);
-                    replaceDefaultNetworkRequestsForPreference(nris);
+                    replaceDefaultNetworkRequestsForPreference(
+                            nris, PROFILE_NETWORK_PREFERENCE_PRIORITY);
                 });
         // Finally, rematch.
-        rematchAllNetworksAndRequests();
+        rematchAllNetworksAndRequests(PROFILE_NETWORK_PREFERENCE_PRIORITY);
 
         if (null != listener) {
             try {
@@ -9709,10 +9733,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 () -> {
                     final ArraySet<NetworkRequestInfo> nris =
                             createNrisFromMobileDataPreferences(mMobileDataPreferences);
-                    replaceDefaultNetworkRequestsForPreference(nris);
+                    replaceDefaultNetworkRequestsForPreference(
+                            nris, MOBILE_DATA_PREFERENCE_PRIORITY);
                 });
         // Finally, rematch.
-        rematchAllNetworksAndRequests();
+        rematchAllNetworksAndRequests(MOBILE_DATA_PREFERENCE_PRIORITY);
     }
 
     /**
@@ -9787,7 +9812,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
                     final ArraySet<NetworkRequestInfo> nris =
                             new OemNetworkRequestFactory()
                                     .createNrisFromOemNetworkPreferences(preference);
-                    replaceDefaultNetworkRequestsForPreference(nris);
+                    replaceDefaultNetworkRequestsForPreference(
+                            nris, OEM_NETWORK_PREFERENCE_PRIORITY);
                 });
         mOemNetworkPreferences = preference;
 
@@ -9801,13 +9827,14 @@ public class ConnectivityService extends IConnectivityManager.Stub
     }
 
     private void replaceDefaultNetworkRequestsForPreference(
-            @NonNull final Set<NetworkRequestInfo> nris) {
+            @NonNull final Set<NetworkRequestInfo> nris, final int priority) {
         // Pass in a defensive copy as this collection will be updated on remove.
-        handleRemoveNetworkRequests(new ArraySet<>(mDefaultNetworkRequests));
-        addPerAppDefaultNetworkRequests(nris);
+        handleRemoveNetworkRequests(new ArraySet<>(mDefaultNetworkRequests), priority);
+        addPerAppDefaultNetworkRequests(nris, priority);
     }
 
-    private void addPerAppDefaultNetworkRequests(@NonNull final Set<NetworkRequestInfo> nris) {
+    private void addPerAppDefaultNetworkRequests(@NonNull final Set<NetworkRequestInfo> nris,
+            final int priority) {
         ensureRunningOnConnectivityServiceThread();
         mDefaultNetworkRequests.addAll(nris);
         final ArraySet<NetworkRequestInfo> perAppCallbackRequestsToUpdate =
@@ -9818,8 +9845,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 () -> {
                     nrisToRegister.addAll(
                             createPerAppCallbackRequestsToRegister(perAppCallbackRequestsToUpdate));
-                    handleRemoveNetworkRequests(perAppCallbackRequestsToUpdate);
-                    handleRegisterNetworkRequests(nrisToRegister);
+                    handleRemoveNetworkRequests(perAppCallbackRequestsToUpdate, priority);
+                    handleRegisterNetworkRequests(nrisToRegister, priority);
                 });
     }
 
