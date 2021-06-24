@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<issues format="5" by="lint 4.1.0" client="cli" variant="all" version="4.1.0">
+<issues format="6" by="lint 7.1.0-dev" type="baseline" client="" name="" variant="all" version="7.1.0-dev">
+
 
     <issue
         id="NewApi"
-        message="Call requires API level R (current min is 26): `android.os.RemoteException#rethrowFromSystemServer`"
+        message="Call requires API level 30 (current min is 26): `android.os.RemoteException#rethrowFromSystemServer`"
         errorLine1="            throw e.rethrowFromSystemServer();"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -21,6 +22,28 @@
             file="frameworks/base/packages/SystemUI/shared/src/com/android/systemui/shared/recents/utilities/BitmapUtil.java"
             line="84"
             column="23"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 29 (current min is 26): `android.graphics.Insets#CREATOR`"
+        errorLine1="            _arg2 = android.graphics.Insets.CREATOR.createFromParcel(data);"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="out/.intermediates/frameworks/base/packages/SystemUI/shared/SystemUISharedLib/android_common/gen/aidl/aidl0.srcjar!/com/android/systemui/shared/recents/ISystemUiProxy.java"
+            line="382"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 29 (current min is 26): `android.graphics.Insets#CREATOR`"
+        errorLine1="            _arg2 = android.graphics.Insets.CREATOR.createFromParcel(data);"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="out/.intermediates/frameworks/base/packages/SystemUI/shared/SystemUISharedLib/android_common/gen/aidl/aidl0.srcjar!/com/android/systemui/shared/recents/ISystemUiProxy.java"
+            line="446"
+            column="21"/>
     </issue>
 
     <issue
@@ -91,7 +114,7 @@
 
     <issue
         id="NewApi"
-        message="Call requires API level R (current min is 26): `android.view.SurfaceControlViewHost#release`"
+        message="Call requires API level 30 (current min is 26): `android.view.SurfaceControlViewHost#release`"
         errorLine1="            mSurfaceControlViewHost.release();"
         errorLine2="                                    ~~~~~~~">
         <location
@@ -102,7 +125,7 @@
 
     <issue
         id="NewApi"
-        message="Call requires API level R (current min is 26): `android.view.SurfaceView#getHostToken`"
+        message="Call requires API level 30 (current min is 26): `android.view.SurfaceView#getHostToken`"
         errorLine1="        bundle.putBinder(KEY_HOST_TOKEN, surfaceView.getHostToken());"
         errorLine2="                                                     ~~~~~~~~~~~~">
         <location
@@ -278,7 +301,7 @@
 
     <issue
         id="NewApi"
-        message="Field requires API level 29 (current min is 26): `android.app.ActivityManager.RunningTaskInfo#taskId`"
+        message="Field requires API level 29 (current min is 26): `android.app.TaskInfo#taskId`"
         errorLine1="        onTaskMovedToFront(taskInfo.taskId);"
         errorLine2="                           ~~~~~~~~~~~~~~~">
         <location
