@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4154fe0f_ce53734e",
+        "filename": "services/core/java/com/android/server/hdmi/HdmiControlService.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 3201,
+      "author": {
+        "id": 1725686
+      },
+      "writtenOn": "2021-06-24T16:41:34Z",
+      "side": 1,
+      "message": "We can\u0027t move this to the beginning of the method:\nafter we call these 3 methods, we are no longer able to send and receive CEC messages. But we might need to send or receive CEC messages during the process of clearing the pending actions. So that\u0027s why they should be called at the end.\n\nWe could try leaving these 3 methods where they are now, but putting the whole block in a synchronized lock. Although, that might not work because these 3 methods are called inside a callback.",
+      "range": {
+        "startLine": 3199,
+        "startChar": 0,
+        "endLine": 3201,
+        "endChar": 66
+      },
+      "revId": "65444bd2dbb176d8453cdf4f2f7e0605ff772e2f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    }
+  ]
+}
