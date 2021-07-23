@@ -27,14 +27,18 @@ import android.database.ContentObserver;
 import android.debug.AdbManager;
 import android.debug.AdbManagerInternal;
 import android.debug.AdbTransportType;
+import android.debug.IAdbCallback;
+import android.debug.IAdbCallbackManager;
 import android.debug.IAdbManager;
 import android.debug.IAdbTransport;
 import android.debug.PairDevice;
 import android.hardware.usb.UsbManager;
 import android.net.Uri;
 import android.os.Binder;
+import android.os.DeadObjectException;
 import android.os.IBinder;
 import android.os.ParcelFileDescriptor;
+import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.SystemProperties;
 import android.os.UserHandle;
@@ -59,6 +63,7 @@ import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -101,6 +106,7 @@ public class AdbService extends IAdbManager.Stub {
         public void onStart() {
             mAdbService = new AdbService(getContext());
             publishBinderService(Context.ADB_SERVICE, mAdbService);
+            publishBinderService(IAdbCallbackManager.DESCRIPTOR + "/default", mAdbService.mCallbackManager.asBinder());
         }
 
         @Override
@@ -220,7 +226,7 @@ public class AdbService extends IAdbManager.Stub {
     }
 
     private static final String TAG = "AdbService";
-    private static final boolean DEBUG = false;
+    private static final boolean DEBUG = true;
 
     /**
      * The persistent property which stores whether adb is enabled or not.
@@ -401,6 +407,17 @@ public class AdbService extends IAdbManager.Stub {
         return mConnectionPort.get();
     }
 
+    private final RemoteCallbackList<IAdbCallback> mCallbacks = new RemoteCallbackList<>();
+    private final IAdbCallbackManager mCallbackManager = new IAdbCallbackManager.Stub() {
+        @Override
+        public void registerCallback(IAdbCallback callback) throws RemoteException {
+            if (DEBUG) {
+                Slog.d(TAG, "Registering callback " + callback);
+            }
+            mCallbacks.register(callback);
+        }
+    };
+
     /**
      * This listener is only used when ro.adb.secure=0. Otherwise, AdbDebuggingManager will
      * do this.
@@ -507,6 +524,16 @@ public class AdbService extends IAdbManager.Stub {
         if (mDebuggingManager != null) {
             mDebuggingManager.setAdbEnabled(enable, transportType);
         }
+
+        mCallbacks.broadcast((callback) -> {
+            try {
+                callback.debuggingChanged(enable, transportType);
+            } catch (RemoteException ex) {
+                if (DEBUG) {
+                    Slog.d(TAG, "Unable to send debuggingChanged:", ex);
+                }
+            }
+        });
     }
 
     @Override
