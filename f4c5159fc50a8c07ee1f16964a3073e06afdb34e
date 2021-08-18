@@ -94,6 +94,30 @@
       },
       "revId": "f4c5159fc50a8c07ee1f16964a3073e06afdb34e",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4f1f147c_bcf68f30",
+        "filename": "services/core/java/com/android/server/audio/AudioDeviceBroker.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 1651,
+      "author": {
+        "id": 1003259
+      },
+      "writtenOn": "2021-08-18T14:01:45Z",
+      "side": 1,
+      "message": "You are right, removeCommunicationRouteClient() will not stop BT SCO, just remove the client from the comm client list. It is necessary to call setCommunicationRouteForClient() here",
+      "parentUuid": "58c07677_36fd8adc",
+      "range": {
+        "startLine": 1651,
+        "startChar": 8,
+        "endLine": 1651,
+        "endChar": 38
+      },
+      "revId": "f4c5159fc50a8c07ee1f16964a3073e06afdb34e",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
