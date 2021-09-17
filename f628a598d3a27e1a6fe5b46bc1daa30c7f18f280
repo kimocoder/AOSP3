@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ec8a9f05_7565a10d",
+        "filename": "core/tests/hosttests/test-apps/DownloadManagerTestApp/Android.bp",
+        "patchSetId": 1
+      },
+      "lineNbr": 14,
+      "author": {
+        "id": 1863140
+      },
+      "writtenOn": "2021-09-17T03:38:38Z",
+      "side": 1,
+      "message": "I think we may need to handle the license part in line 27-29 in the Make file (?). For this one (which belongs to this case, https://docs.google.com/document/d/18GqQj5DzRHgYgJ7CBVPVEykLHE9jFYBgb96pYyruzjs/edit#bookmark\u003did.9sdqtupu1ica), maybe we can just refer to the license in the parent directory?\n\npackage {\n    default_applicable_licenses: [\"frameworks_base_license\"],\n}\n\nhttps://cs.android.com/android/platform/superproject/+/master:frameworks/base/Android.bp;l\u003d28",
+      "revId": "f628a598d3a27e1a6fe5b46bc1daa30c7f18f280",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "efe58254_cdd0f47d",
+        "filename": "core/tests/hosttests/test-apps/DownloadManagerTestApp/Android.bp",
+        "patchSetId": 1
+      },
+      "lineNbr": 30,
+      "author": {
+        "id": 1863140
+      },
+      "writtenOn": "2021-09-17T03:38:38Z",
+      "side": 1,
+      "message": "Should we need to handle the logic in Make by introducing a bool product_variable? For example,\n\nproduct_variables: {\n    TARGET_BUILD_VARIANT_is_not_user: {\n        certificate: \"platform\",\n    }\n}",
+      "revId": "f628a598d3a27e1a6fe5b46bc1daa30c7f18f280",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    }
+  ]
+}
