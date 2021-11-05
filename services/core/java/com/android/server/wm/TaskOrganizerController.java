@@ -384,7 +384,7 @@ class TaskOrganizerController extends ITaskOrganizerController.Stub {
                 if (mOrganizedTasks.contains(t)) {
                     // updateTaskOrganizerState should remove the task from the list, but still
                     // check it again to avoid while-loop isn't terminate.
-                    if (removeTask(t, t.mRemoveWithTaskOrganizer)) {
+                    if (removeTask(t, t.mRemoveWithTaskOrganizer || t.inPinnedWindowingMode())) {
                         TaskOrganizerController.this.onTaskVanishedInternal(
                                 mOrganizer.mTaskOrganizer, t);
                     }
