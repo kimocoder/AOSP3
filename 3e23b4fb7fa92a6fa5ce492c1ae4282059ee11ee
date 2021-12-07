@@ -1,0 +1,222 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "16022475_49b91ece",
+        "filename": "core/java/android/telephony/TelephonyRegistryManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 1217,
+      "author": {
+        "id": 1609802
+      },
+      "writtenOn": "2021-12-07T06:17:48Z",
+      "side": 1,
+      "message": "Frankly speaking, I can\u0027t get why two level of WeakReference are used:\n\nHere we have a WeakReference of CarrierPrivilegesListenerWrapper which hold a WeakReference of CarrierPrivilegesListener...\n\nI do see similar example in\nhttps://cs.android.com/android/platform/superproject/+/master:frameworks/layoutlib/bridge/src/com/android/layoutlib/bridge/impl/DelegateManager.java;l\u003d104\n\nBut most of other cases just have one level of WeakReference.e.g.\n\nhttps://cs.android.com/android/platform/superproject/+/master:frameworks/base/location/java/android/location/LocationManager.java;l\u003d431\n\nI need to find some java book/doc to catch up :-)",
+      "range": {
+        "startLine": 1217,
+        "startChar": 47,
+        "endLine": 1217,
+        "endChar": 60
+      },
+      "revId": "3e23b4fb7fa92a6fa5ce492c1ae4282059ee11ee",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "87ab6d02_c42803de",
+        "filename": "services/core/java/com/android/server/TelephonyRegistry.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 412,
+      "author": {
+        "id": 1609802
+      },
+      "writtenOn": "2021-12-07T06:17:48Z",
+      "side": 1,
+      "message": "TelephonyRegistry is the best place to learn how to use various collections, in depth :-)\n\nMaybe a few lines of comments on the meaning of the embedded collection will help to maintain the logic?",
+      "range": {
+        "startLine": 412,
+        "startChar": 12,
+        "endLine": 412,
+        "endChar": 43
+      },
+      "revId": "3e23b4fb7fa92a6fa5ce492c1ae4282059ee11ee",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ac79b263_e92defcc",
+        "filename": "services/core/java/com/android/server/TelephonyRegistry.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 2757,
+      "author": {
+        "id": 1609802
+      },
+      "writtenOn": "2021-12-07T06:17:48Z",
+      "side": 1,
+      "message": "nits: I know this is auto-formatted. But it looks like the formatter really prefer to starting a new line, even we have space to put into one line :-)",
+      "range": {
+        "startLine": 2757,
+        "startChar": 11,
+        "endLine": 2757,
+        "endChar": 16
+      },
+      "revId": "3e23b4fb7fa92a6fa5ce492c1ae4282059ee11ee",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a52e13fc_ab1ad3c5",
+        "filename": "services/core/java/com/android/server/TelephonyRegistry.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 2773,
+      "author": {
+        "id": 1609802
+      },
+      "writtenOn": "2021-12-07T06:17:48Z",
+      "side": 1,
+      "message": "Move out of synchronized block?",
+      "range": {
+        "startLine": 2771,
+        "startChar": 12,
+        "endLine": 2773,
+        "endChar": 13
+      },
+      "revId": "3e23b4fb7fa92a6fa5ce492c1ae4282059ee11ee",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c2101d62_f39faabd",
+        "filename": "services/core/java/com/android/server/TelephonyRegistry.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 2814,
+      "author": {
+        "id": 1609802
+      },
+      "writtenOn": "2021-12-07T06:17:48Z",
+      "side": 1,
+      "message": "if (!validatePhoneId(phoneId)) return; to remove one level of indent.\n\nand again, move out of synchronized block.",
+      "range": {
+        "startLine": 2814,
+        "startChar": 12,
+        "endLine": 2814,
+        "endChar": 43
+      },
+      "revId": "3e23b4fb7fa92a6fa5ce492c1ae4282059ee11ee",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e3ce633c_dc0a1e04",
+        "filename": "services/core/java/com/android/server/TelephonyRegistry.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 2886,
+      "author": {
+        "id": 1609802
+      },
+      "writtenOn": "2021-12-07T06:17:48Z",
+      "side": 1,
+      "message": "Kindly reminder to check the dump to see if this is human-readable, mCarrierPrivilegeStates a bit too deeply embedded.",
+      "range": {
+        "startLine": 2886,
+        "startChar": 55,
+        "endLine": 2886,
+        "endChar": 86
+      },
+      "revId": "3e23b4fb7fa92a6fa5ce492c1ae4282059ee11ee",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d71cf2b5_b0d4bd40",
+        "filename": "telephony/java/android/telephony/TelephonyManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 15888,
+      "author": {
+        "id": 1609802
+      },
+      "writtenOn": "2021-12-07T06:17:48Z",
+      "side": 1,
+      "message": "@param ...",
+      "range": {
+        "startLine": 15888,
+        "startChar": 5,
+        "endLine": 15888,
+        "endChar": 6
+      },
+      "revId": "3e23b4fb7fa92a6fa5ce492c1ae4282059ee11ee",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "86c3855d_6c1b8452",
+        "filename": "telephony/java/android/telephony/TelephonyManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 15894,
+      "author": {
+        "id": 1609802
+      },
+      "writtenOn": "2021-12-07T06:17:48Z",
+      "side": 1,
+      "message": "Do we allow to use logical slot index as parameter in new API?\n\nAccording go/tel-ids, slot index in public API now switch to physical slot index (e.g. all iccXXXBySlot). And phoneId is used for logical slot index, although only internally.\n\nI searched only find IccSlotStatus class has a field called logicalSlotIndex:\n\nhttps://cs.android.com/search?q\u003dlogicalSlotIndex",
+      "range": {
+        "startLine": 15894,
+        "startChar": 16,
+        "endLine": 15894,
+        "endChar": 32
+      },
+      "revId": "3e23b4fb7fa92a6fa5ce492c1ae4282059ee11ee",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4be2f5a9_ba2e5b25",
+        "filename": "telephony/java/android/telephony/TelephonyManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 15905,
+      "author": {
+        "id": 1609802
+      },
+      "writtenOn": "2021-12-07T06:17:48Z",
+      "side": 1,
+      "message": "Usually lint will give a warning to use getSystemService(TelephonyRegistryManager.class) to avoid the casting soon :-)",
+      "revId": "3e23b4fb7fa92a6fa5ce492c1ae4282059ee11ee",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "7a1ee37c_f49629ed",
+        "filename": "telephony/java/android/telephony/TelephonyManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 15907,
+      "author": {
+        "id": 1609802
+      },
+      "writtenOn": "2021-12-07T06:17:48Z",
+      "side": 1,
+      "message": "nits: \"TelephonyRegistry service is null\"? And it will distinguish with null mContext case.",
+      "revId": "3e23b4fb7fa92a6fa5ce492c1ae4282059ee11ee",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    }
+  ]
+}
