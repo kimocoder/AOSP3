@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "40adcdf8_11e8e450",
+        "filename": "core/java/android/telephony/TelephonyRegistryManager.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 1218,
+      "author": {
+        "id": 1609802
+      },
+      "writtenOn": "2021-12-08T05:15:19Z",
+      "side": 1,
+      "message": "The WeakMashMap makes sense to me now after some investigation, although I think the weak reference of CarrierPrivilegesListener in CarrierPrivilegesListenerWrapper is not necessary.\n\nThe goal is to keep no strong references for the CarrierPrivilegesListener binder object in client side here. The only strong reference is managed in server side (TelephoneyRegistry.mRecord).\n\nWeakHashMap guarantees the key is weak referenced, and the explicit weak reference for the value make sure no indirect reference of CarrierPrivilegesListener. Considering CarrierPrivilegesListenerWrapper is static inner class, it is quite safe to remove WeakReference inside, IMO. \n\nAt least two classes in aosp have very similar requirement:\nAlarmManager: https://cs.android.com/android/platform/superproject/+/master:frameworks/base/apex/jobscheduler/framework/java/android/app/AlarmManager.java;l\u003d344\n\nand LocationManager:\nhttps://cs.android.com/android/platform/superproject/+/master:frameworks/base/location/java/android/location/LocationManager.java;l\u003d431?q\u003dWeakHashMap%20language:java\u0026start\u003d71\n\nBut feel free to keep the WeakReference inside CarrierPrivilegesListenerWrapper. As long as TelephonyRegistry properly hold the strong reference, it does not quite hurt (just one more get() check :-)",
+      "revId": "8c5e3f2e409ebbc294ece3cf2722b0de6bca87a3",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    }
+  ]
+}
