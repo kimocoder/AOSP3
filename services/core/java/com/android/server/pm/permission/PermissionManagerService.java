@@ -1739,11 +1739,32 @@ public class PermissionManagerService extends IPermissionManager.Stub {
     /**
      * Reverts user permission state changes (permissions and flags).
      *
-     * @param pkg The package for which to reset.
+     * @param pkgs The package collection for which to reset.
      * @param userId The device user for which to do a reset.
      */
-    private void resetRuntimePermissionsInternal(@NonNull AndroidPackage pkg,
+    private void resetRuntimePermissionsInternal(@NonNull Collection<AndroidPackage> pkgs,
             @UserIdInt int userId) {
+        final ArraySet<Integer> syncUpdatedUsers = new ArraySet<>();
+        final ArraySet<Integer> asyncUpdatedUsers = new ArraySet<>();
+
+        for (AndroidPackage pkg : pkgs) {
+            resetRuntimePermissionsInternal(pkg, userId, syncUpdatedUsers, asyncUpdatedUsers);
+        }
+
+        mPackageManagerInt.writePermissionSettings(toIntArray(syncUpdatedUsers), false);
+        mPackageManagerInt.writePermissionSettings(toIntArray(asyncUpdatedUsers), true);
+    }
+
+    private static int[] toIntArray(ArraySet<Integer> users) {
+        int[] userId = new int[users.size()];
+        for (int i = 0; i < users.size(); i++) {
+            userId[i] = users.valueAt(i);
+        }
+        return userId;
+    }
+
+    private void resetRuntimePermissionsInternal(@NonNull AndroidPackage pkg, @UserIdInt int userId,
+            Set<Integer> syncUpdatedUsers, Set<Integer> asyncUpdatedUsers) {
         final String packageName = pkg.getPackageName();
 
         // These are flags that can change base on user actions.
@@ -1761,8 +1782,6 @@ public class PermissionManagerService extends IPermissionManager.Stub {
         final int permissionCount = ArrayUtils.size(pkg.getRequestedPermissions());
         final boolean[] permissionRemoved = new boolean[1];
         final ArraySet<Long> revokedPermissions = new ArraySet<>();
-        final IntArray syncUpdatedUsers = new IntArray(permissionCount);
-        final IntArray asyncUpdatedUsers = new IntArray(permissionCount);
 
         PermissionCallback delayingPermCallback = new PermissionCallback() {
             public void onGidsChanged(int appId, int userId) {
@@ -1798,7 +1817,7 @@ public class PermissionManagerService extends IPermissionManager.Stub {
                         asyncUpdatedUsers.remove(userId);
                     } else {
                         // Don't override sync=true by sync=false
-                        if (syncUpdatedUsers.indexOf(userId) == -1) {
+                        if (!syncUpdatedUsers.contains(userId)) {
                             asyncUpdatedUsers.add(userId);
                         }
                     }
@@ -1923,9 +1942,6 @@ public class PermissionManagerService extends IPermissionManager.Stub {
                         KILL_APP_REASON_PERMISSIONS_REVOKED));
             }
         }
-
-        mPackageManagerInt.writePermissionSettings(syncUpdatedUsers.toArray(), false);
-        mPackageManagerInt.writePermissionSettings(asyncUpdatedUsers.toArray(), true);
     }
 
     /**
@@ -4920,7 +4936,7 @@ public class PermissionManagerService extends IPermissionManager.Stub {
             // pregranted permission state so that it still works once it gets reinstalled, thus
             // only reset the user modifications to its permission state.
             for (final int userId : userIds) {
-                resetRuntimePermissionsInternal(pkg, userId);
+                resetRuntimePermissionsInternal(Collections.singleton(pkg), userId);
             }
             return;
         }
@@ -5087,11 +5103,20 @@ public class PermissionManagerService extends IPermissionManager.Stub {
         public void onStorageVolumeMounted(@Nullable String volumeUuid, boolean fingerprintChanged) {
             updateAllPermissions(volumeUuid, fingerprintChanged);
         }
+
         @Override
         public void resetRuntimePermissions(@NonNull AndroidPackage pkg, @UserIdInt int userId) {
             Objects.requireNonNull(pkg, "pkg");
             Preconditions.checkArgumentNonNegative(userId, "userId");
-            resetRuntimePermissionsInternal(pkg, userId);
+            resetRuntimePermissionsInternal(Collections.singleton(pkg), userId);
+        }
+
+        @Override
+        public void resetRuntimePermissions(@NonNull Collection<AndroidPackage> pkgs,
+                @UserIdInt int userId) {
+            Objects.requireNonNull(pkgs, "pkg");
+            Preconditions.checkArgumentNonNegative(userId, "userId");
+            resetRuntimePermissionsInternal(pkgs, userId);
         }
 
         @Override

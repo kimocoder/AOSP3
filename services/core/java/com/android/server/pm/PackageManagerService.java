@@ -22963,11 +22963,8 @@ public class PackageManagerService extends IPackageManager.Stub
             synchronized (mLock) {
                 mSettings.applyDefaultPreferredAppsLPw(userId);
                 mDomainVerificationManager.clearUser(userId);
-                final int numPackages = mPackages.size();
-                for (int i = 0; i < numPackages; i++) {
-                    final AndroidPackage pkg = mPackages.valueAt(i);
-                    mPermissionManager.resetRuntimePermissions(pkg, userId);
-                }
+                Collection<AndroidPackage> packages = mPackages.values();
+                mPermissionManager.resetRuntimePermissions(packages, userId);
             }
             updateDefaultHomeNotLocked(userId);
             resetNetworkPolicies(userId);

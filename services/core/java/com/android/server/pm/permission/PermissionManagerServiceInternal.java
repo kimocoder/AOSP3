@@ -26,6 +26,7 @@ import android.permission.PermissionManagerInternal;
 import com.android.server.pm.parsing.pkg.AndroidPackage;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -99,6 +100,18 @@ public interface PermissionManagerServiceInternal extends PermissionManagerInter
      */
     //@SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
     void resetRuntimePermissions(@NonNull AndroidPackage pkg,
+            @UserIdInt int userId);
+
+    /**
+     *  Reset the runtime permission state changes for package list.
+     *
+     * TODO(zhanghai): Turn this into package change callback?
+     *
+     * @param pkgs the package collection
+     * @param userId the userId
+     */
+    //@SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
+    void resetRuntimePermissions(@NonNull Collection<AndroidPackage> pkgs,
             @UserIdInt int userId);
 
     /**
