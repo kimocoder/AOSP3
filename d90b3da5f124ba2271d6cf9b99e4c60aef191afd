@@ -16,6 +16,52 @@
       "message": "PendingTempAllowlists is not thread-safe when calling gc.",
       "revId": "d90b3da5f124ba2271d6cf9b99e4c60aef191afd",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "5b21fb2c_ba134935",
+        "filename": "services/core/java/com/android/server/am/ActivityManagerService.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 14757,
+      "author": {
+        "id": 1301101
+      },
+      "writtenOn": "2021-12-09T21:27:51Z",
+      "side": 1,
+      "message": "ActivityManagerService.this and mProcLock are two different locks. \n\nThe lock requirement to access mPendingTempAllowlist is:\n*** For write-operation, both ActivityManagerService.this and mProcLock  need to be held.\n*** For read-operation, either ActivityManagerService.this or mProcLock need to be held. \n\nThe access here is read-operation, so only hold mProcLock is ok. \n\nI looked at every place mPendingTempAllowlist is write-operation, they all hold both ActivityManagerService.this and mProcLock locks. \n\nAnd every place mPendingTempAllowlist is read-operation, they hold either ActivityManagerService.this or mProcLock. \n\n###############\n    @CompositeRWLock({\"this\", \"mProcLock\"})\n    final PendingTempAllowlists mPendingTempAllowlist \u003d new PendingTempAllowlists(this);\n    \n    \n###############\n    /**\n     * The lock for process management.\n     *\n     * \u003cp\u003e\n     * This lock is widely used in conjunction with the {@link #mGlobalLock} at present,\n     * where it\u0027ll require any of the locks to read from a data class, and both of the locks\n     * to write into that data class.\n     *\n     * For the naming convention of function suffixes:\n     * \u003cul\u003e\n     *    \u003cli\u003e-LOSP:    Locked with any Of global am Service or Process lock\u003c/li\u003e\n     *    \u003cli\u003e-LSP:     Locked with both of global am Service and Process lock\u003c/li\u003e\n     *    \u003cli\u003e-Locked:  Locked with global am service lock alone\u003c/li\u003e\n     *    \u003cli\u003e-LPr:     Locked with Process lock alone\u003c/li\u003e\n     * \u003c/ul\u003e\n     * For the simplicity, the getters/setters of the fields in data classes usually don\u0027t end with\n     * the above suffixes even if they\u0027re guarded by the locks here.\n     * \u003c/p\u003e\n     *\n     * \u003cp\u003e\n     * In terms of locking order, it should be right below to the {@link #mGlobalLock},\n     * and above everything else which used to be underneath the {@link #mGlobalLock}.\n     * As of today, the core components(services/providers/broadcasts) are still guarded by\n     * the {@link #mGlobalLock} alone, so be cautious, avoid from acquiring the {@link #mGlobalLock}\n     * while holding this lock.\n     * \u003c/p\u003e\n     *\n     */\n    final ActivityManagerGlobalLock mProcLock \u003d ENABLE_PROC_LOCK\n            ? new ActivityManagerProcLock() : mGlobalLock;",
+      "range": {
+        "startLine": 14757,
+        "startChar": 22,
+        "endLine": 14757,
+        "endChar": 26
+      },
+      "revId": "d90b3da5f124ba2271d6cf9b99e4c60aef191afd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c469036c_978432f4",
+        "filename": "services/core/java/com/android/server/am/ActivityManagerService.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 14762,
+      "author": {
+        "id": 1301101
+      },
+      "writtenOn": "2021-12-09T21:27:51Z",
+      "side": 1,
+      "message": "The access here is read-operation, so only hold mProcLock is ok.",
+      "range": {
+        "startLine": 14762,
+        "startChar": 52,
+        "endLine": 14762,
+        "endChar": 59
+      },
+      "revId": "d90b3da5f124ba2271d6cf9b99e4c60aef191afd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
