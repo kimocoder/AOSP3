@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "7cd3ed14_7f739136",
+        "filename": "telephony/java/android/telephony/TelephonyManager.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 15871,
+      "author": {
+        "id": 1081638
+      },
+      "writtenOn": "2021-12-10T19:57:55Z",
+      "side": 1,
+      "message": "I understand the part you mentioned that this needs to be per phone/slot instead of per sub.\n\nBut if we add this new API here, then in the future all the slot-based xxx listener needs to be defined here and is going to flood already-overloaded telephony manager API surface.\n\nSo I think at least CarrierPrivilegesListener can be moved to TelephonyCallback.java, and we should research if it\u0027s possible to add a generic TelephonyManager.registerTelephonyCallback(slot, executor, callback). Otherwise we\u0027ll have to add \"addXyzListener\" every time when it needs to be a slot-based listener.\n\nAdd @Tyler/@Brad to see if they have better ideas.",
+      "range": {
+        "startLine": 15871,
+        "startChar": 16,
+        "endLine": 15871,
+        "endChar": 44
+      },
+      "revId": "866d3a4d038671e8f822d3dfe92cb31ed636798a",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    }
+  ]
+}
