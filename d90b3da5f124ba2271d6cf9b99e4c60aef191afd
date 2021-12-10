@@ -43,6 +43,30 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "abe1f077_251c8f02",
+        "filename": "services/core/java/com/android/server/am/ActivityManagerService.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 14757,
+      "author": {
+        "id": 1929021
+      },
+      "writtenOn": "2021-12-10T16:06:11Z",
+      "side": 1,
+      "message": "The mPendingTempAllowlist is a SparseArray object.\n\nFor read-operation on SparseArray like indexOfKey() or size(), sometimes it calls gc()\n    public int indexOfKey(int key) {\n        if (mGarbage) {\n            gc();\n        }\n        return ContainerHelpers.binarySearch(mKeys, mSize, key);\n    }\ngc() is a writ-operation, it will happen some non-thread-safe risk.\n\nlink: https://cs.android.com/android/platform/superproject/+/master:frameworks/base/core/java/android/util/SparseArray.java?q\u003dSparseArray.java",
+      "parentUuid": "5b21fb2c_ba134935",
+      "range": {
+        "startLine": 14757,
+        "startChar": 22,
+        "endLine": 14757,
+        "endChar": 26
+      },
+      "revId": "d90b3da5f124ba2271d6cf9b99e4c60aef191afd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "c469036c_978432f4",
         "filename": "services/core/java/com/android/server/am/ActivityManagerService.java",
         "patchSetId": 2
