@@ -65,6 +65,30 @@
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "7c350aba_64142c0c",
+        "filename": "services/core/java/com/android/server/am/ActivityManagerService.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 14757,
+      "author": {
+        "id": 1301101
+      },
+      "writtenOn": "2021-12-10T19:38:37Z",
+      "side": 1,
+      "message": "Thanks, the locking around mPendingTempAllowlist (also other SparseArray objects) needs to be restructured. \n\nThe early declaration:\n    @CompositeRWLock({\"this\", \"mProcLock\"})\n    final PendingTempAllowlists mPendingTempAllowlist \u003d new PendingTempAllowlists(this);\n    \nNeeds to be changed to: \n\n    @GuardedBy(\"this\")\n    final PendingTempAllowlists mPendingTempAllowlist \u003d new PendingTempAllowlists(this);\n    \nThat would be separate CL.",
+      "parentUuid": "abe1f077_251c8f02",
+      "range": {
+        "startLine": 14757,
+        "startChar": 22,
+        "endLine": 14757,
+        "endChar": 26
+      },
+      "revId": "d90b3da5f124ba2271d6cf9b99e4c60aef191afd",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "c469036c_978432f4",
