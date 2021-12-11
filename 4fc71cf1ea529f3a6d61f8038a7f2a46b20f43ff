@@ -18,6 +18,24 @@
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "8d6f6ee5_a4209d97",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1928384
+      },
+      "writtenOn": "2021-12-11T01:32:20Z",
+      "side": 1,
+      "message": "Update carrier config assets.\n\nhttps://android-review.googlesource.com/c/platform/packages/apps/CarrierConfig/+/1917162",
+      "parentUuid": "559bbc09_343b5c0d",
+      "revId": "4fc71cf1ea529f3a6d61f8038a7f2a46b20f43ff",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "52946744_53bf6a1b",
@@ -41,6 +59,30 @@
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "6d150a81_dda29ac1",
+        "filename": "telephony/java/android/telephony/CarrierConfigManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 495,
+      "author": {
+        "id": 1928384
+      },
+      "writtenOn": "2021-12-11T01:32:20Z",
+      "side": 1,
+      "message": "Updated the detail.",
+      "parentUuid": "52946744_53bf6a1b",
+      "range": {
+        "startLine": 495,
+        "startChar": 7,
+        "endLine": 495,
+        "endChar": 68
+      },
+      "revId": "4fc71cf1ea529f3a6d61f8038a7f2a46b20f43ff",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "7b4969f2_a3b47b93",
@@ -54,6 +96,30 @@
       "writtenOn": "2021-12-10T01:14:18Z",
       "side": 1,
       "message": "This should not be @hide since it is used by the Settings application. \n\nPlease update and run \"m update-api\" and include updated current.txt API file.\n\nAlso, is \"prefer\" the correct term? this implies that it is somehow related to preferring 3G networks. Should this instead be \"KEY_SHOW_3G_SETTINGS_PREFERENCE_BOOL\" or similar?",
+      "range": {
+        "startLine": 496,
+        "startChar": 7,
+        "endLine": 496,
+        "endChar": 12
+      },
+      "revId": "4fc71cf1ea529f3a6d61f8038a7f2a46b20f43ff",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a1a5addb_97ae4c2c",
+        "filename": "telephony/java/android/telephony/CarrierConfigManager.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 496,
+      "author": {
+        "id": 1928384
+      },
+      "writtenOn": "2021-12-11T01:32:20Z",
+      "side": 1,
+      "message": "Remove @hide and update current.txt done.\n\nThe name is similar with the KEY_PREFER_2G_BOOL which defined to config 2G option.\nBecause of the affected user settings of the two carrier configs is similar.\nI think KEY_PREFER_2G_BOOL and KEY_PREFER_3G_BOOL should be named in the same way.\n--\npublic static final String KEY_PREFER_2G_BOOL \u003d \"prefer_2g_bool\";",
+      "parentUuid": "7b4969f2_a3b47b93",
       "range": {
         "startLine": 496,
         "startChar": 7,
