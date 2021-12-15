@@ -52,6 +52,24 @@
       "parentUuid": "9b4e3ad8_b5824ad6",
       "revId": "8c5e3f2e409ebbc294ece3cf2722b0de6bca87a3",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c1ceecf5_474ae467",
+        "filename": "core/java/android/telephony/TelephonyRegistryManager.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 1218,
+      "author": {
+        "id": 1098053
+      },
+      "writtenOn": "2021-12-15T19:54:08Z",
+      "side": 1,
+      "message": "If i use the following pattern:\n\nmTelephonyManager.addCarrierPrivilegesListener(mExecutor, (package, uids) -\u003e {\n  // do stuff\n});\n\nWould this cause WeakReference to the listener inside of CarrierPrivilegesListenerWrapper to GC the CarrierPrivilegesListener instance? I do not think we want a WeakReference here.\n\nAs for the WeakReference holding the wrapper, I believe Binder will hold a strong reference to the wrapper until the remote side GCs all references using the remote endpoint of the binder so i dont think the WeakHashMap will have an issue.\n\nIs the goal here to stop memory leaks on the client side when telephony dies?",
+      "parentUuid": "669c9bfe_a1800afd",
+      "revId": "8c5e3f2e409ebbc294ece3cf2722b0de6bca87a3",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
