@@ -70,6 +70,24 @@
       "parentUuid": "669c9bfe_a1800afd",
       "revId": "8c5e3f2e409ebbc294ece3cf2722b0de6bca87a3",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "8e0dd19d_f352f779",
+        "filename": "core/java/android/telephony/TelephonyRegistryManager.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 1218,
+      "author": {
+        "id": 1124543
+      },
+      "writtenOn": "2021-12-16T19:00:16Z",
+      "side": 1,
+      "message": "So passing an anonymous listener is an error on the caller\u0027s part - they wouldn\u0027t be holding a (strong) reference to it to unregister later. If they do drop the reference under normal operation (e.g. activity that originally registered the callback finishes but doesn\u0027t unregister), it should eventually get cleaned up (since that may be a leak of e.g. a Context object in their app), which then clears the key/value out of the callback -\u003e binder map in TelRegMan.\n\nSo the WeakReference on the map\u0027s values is potentially overkill since binder will still have a strong reference to it, but I\u0027m not 100% sure. I will be starting a thread to understand what the canonical way to do all of this is - I found multiple different patterns all over the framework (including multiple within telephony), and no clear conclusion on which is safest/best. I\u0027m going to go ahead and submit this as-is since it has CR+2 + PV+2 + API+1, and the happy path at least is ok here based on the CTS test results, but I\u0027ll be sure to follow up on this if that thread does produce a best practice that\u0027s different than this code.",
+      "parentUuid": "c1ceecf5_474ae467",
+      "revId": "8c5e3f2e409ebbc294ece3cf2722b0de6bca87a3",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
