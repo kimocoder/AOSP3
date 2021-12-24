@@ -151,6 +151,8 @@ import android.app.IUidObserver;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.usage.NetworkStats;
+import android.app.usage.NetworkStatsManager;
 import android.app.usage.UsageStatsManagerInternal;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -181,7 +183,6 @@ import android.net.NetworkRequest;
 import android.net.NetworkSpecifier;
 import android.net.NetworkStack;
 import android.net.NetworkStateSnapshot;
-import android.net.NetworkStats;
 import android.net.NetworkTemplate;
 import android.net.TelephonyNetworkSpecifier;
 import android.net.TrafficStats;
@@ -1405,15 +1406,13 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
         long maxBytes = 0;
         int maxUid = 0;
 
-        final NetworkStats stats = getNetworkUidBytes(template, start, end);
-        NetworkStats.Entry entry = null;
-        for (int i = 0; i < stats.size(); i++) {
-            entry = stats.getValues(i, entry);
-            final long bytes = entry.rxBytes + entry.txBytes;
+        final List<NetworkStats.Bucket> stats = getNetworkUidBytes(template, start, end);
+        for (final NetworkStats.Bucket entry : stats) {
+            final long bytes = entry.getRxBytes() + entry.getTxBytes();
             totalBytes += bytes;
             if (bytes > maxBytes) {
                 maxBytes = bytes;
-                maxUid = entry.uid;
+                maxUid = entry.getUid();
             }
         }
 
@@ -5367,21 +5366,38 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
     }
 
     private long getNetworkTotalBytes(NetworkTemplate template, long start, long end) {
+        Trace.traceBegin(TRACE_TAG_NETWORK, "getNetworkTotalBytes");
         try {
-            return mNetworkStats.getNetworkTotalBytes(template, start, end);
+            final NetworkStats.Bucket ret = mContext.getSystemService(NetworkStatsManager.class)
+                    .querySummaryForDevice(template, start, end);
+            return ret.getRxBytes() + ret.getTxBytes();
         } catch (RuntimeException e) {
             Slog.w(TAG, "Failed to read network stats: " + e);
             return 0;
+        } finally {
+            Trace.traceEnd(TRACE_TAG_NETWORK);
         }
     }
 
-    private NetworkStats getNetworkUidBytes(NetworkTemplate template, long start, long end) {
+    @NonNull
+    private List<NetworkStats.Bucket> getNetworkUidBytes(
+            @NonNull NetworkTemplate template, long start, long end) {
+        Trace.traceBegin(TRACE_TAG_NETWORK, "getNetworkUidBytes");
+        final List<NetworkStats.Bucket> buckets = new ArrayList<>();
         try {
-            return mNetworkStats.getNetworkUidBytes(template, start, end);
+            final NetworkStats stats = mContext.getSystemService(NetworkStatsManager.class)
+                    .querySummary(template, start, end);
+            while (stats.hasNextBucket()) {
+                final NetworkStats.Bucket bucket = new NetworkStats.Bucket();
+                stats.getNextBucket(bucket);
+                buckets.add(bucket);
+            }
         } catch (RuntimeException e) {
             Slog.w(TAG, "Failed to read network stats: " + e);
-            return new NetworkStats(SystemClock.elapsedRealtime(), 0);
+        } finally {
+            Trace.traceEnd(TRACE_TAG_NETWORK);
         }
+        return buckets;
     }
 
     private boolean isBandwidthControlEnabled() {
