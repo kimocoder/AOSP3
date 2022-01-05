@@ -26,6 +26,30 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "7c02fb83_63c88a82",
+        "filename": "core/java/android/bluetooth/BluetoothLeAudio.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 456,
+      "author": {
+        "id": 1929540
+      },
+      "writtenOn": "2022-01-05T14:18:39Z",
+      "side": 1,
+      "message": "Not sure if @SystemApi is still used. For new code we have been asked to remove it.",
+      "parentUuid": "15ec4738_af97e2fc",
+      "range": {
+        "startLine": 456,
+        "startChar": 0,
+        "endLine": 456,
+        "endChar": 36
+      },
+      "revId": "e2c21adcb10e6cf4918c86ded5bff2c77b62fc27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "86398fce_17809a61",
         "filename": "core/java/android/bluetooth/BluetoothLeAudio.java",
         "patchSetId": 1
@@ -37,6 +61,30 @@
       "writtenOn": "2022-01-04T22:40:09Z",
       "side": 1,
       "message": "Also how is lead device picked by the stack? Does the API user need to know the mechanism? What name and MAC address would the lead device show? \n\nsay we have a set of ear buds left and right, both represented by a BluetoothDevice object in getConnectedDevices(). Would the lead BluetoothDevice be one of them or a totally different BluetoothDevice() object?",
+      "range": {
+        "startLine": 457,
+        "startChar": 7,
+        "endLine": 457,
+        "endChar": 18
+      },
+      "revId": "e2c21adcb10e6cf4918c86ded5bff2c77b62fc27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d3674144_2803e56a",
+        "filename": "core/java/android/bluetooth/BluetoothLeAudio.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 457,
+      "author": {
+        "id": 1929540
+      },
+      "writtenOn": "2022-01-05T14:18:39Z",
+      "side": 1,
+      "message": "Lead device is just the first connected one. This mechanism does not need to be know. I will add note that, lead device might change when one of the device got disconnected.\n\nRegarding your example: \nAnd Lead device is a BluetoothDevice() representing one of the connected devices.",
+      "parentUuid": "86398fce_17809a61",
       "range": {
         "startLine": 457,
         "startChar": 7,
@@ -106,6 +154,54 @@
       "writtenOn": "2022-01-05T04:55:10Z",
       "side": 1,
       "message": "How to map the BluetoothConnectedDevice and LeadDevices? Why we need to get a list of the lead devices? Is it good to know that the lead devices is for which group?",
+      "range": {
+        "startLine": 467,
+        "startChar": 42,
+        "endLine": 467,
+        "endChar": 70
+      },
+      "revId": "e2c21adcb10e6cf4918c86ded5bff2c77b62fc27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "237588fa_60361244",
+        "filename": "core/java/android/bluetooth/BluetoothLeAudio.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 467,
+      "author": {
+        "id": 1929540
+      },
+      "writtenOn": "2022-01-05T14:18:39Z",
+      "side": 1,
+      "message": "@Alice will know I guess.",
+      "parentUuid": "4a1bebf9_3fd3234b",
+      "range": {
+        "startLine": 467,
+        "startChar": 42,
+        "endLine": 467,
+        "endChar": 70
+      },
+      "revId": "e2c21adcb10e6cf4918c86ded5bff2c77b62fc27",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9ad12d82_018f9faa",
+        "filename": "core/java/android/bluetooth/BluetoothLeAudio.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 467,
+      "author": {
+        "id": 1929540
+      },
+      "writtenOn": "2022-01-05T14:18:39Z",
+      "side": 1,
+      "message": "the reason for this comes from Telecom:\nhttps://android-review.googlesource.com/c/platform/packages/services/Telecomm/+/1928166\n\nIssue there was as follow\n1) Telecom pick device A from the group and called setActiveDevice\n2) Bluetooth pick the device B from the group as an Active Device\n3) Telecom never received that Device A is active, instead it received Device B is active -\u003e issue\n\nBut Telecom also knows available group ids, so maybe indeed getConnectedGroupLeadDevice(groupId) would be good enough.\n\nNot sure how it will help in Settings.\n\nLeadDevice has only meaning for that Active Device, so the application which is calling \"SetActiveDevice(Device)\" will get an Intent with this specific ACTIVE device.\n\nStill I will probably got with your suggests.",
+      "parentUuid": "977852bd_61548acf",
       "range": {
         "startLine": 467,
         "startChar": 42,
