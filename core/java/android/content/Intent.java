@@ -4214,18 +4214,37 @@ public class Intent implements Parcelable, Cloneable {
      * @see #EXTRA_SETTING_PREVIOUS_VALUE
      * @see #EXTRA_SETTING_NEW_VALUE
      * @see #EXTRA_SETTING_RESTORED_FROM_SDK_INT
-     * {@hide}
      */
-    public static final String ACTION_SETTING_RESTORED = "android.os.action.SETTING_RESTORED";
+    public static final String ACTION_SETTING_RESTORED = "android.intent.action.SETTING_RESTORED";
 
-    /** {@hide} */
-    public static final String EXTRA_SETTING_NAME = "setting_name";
-    /** {@hide} */
-    public static final String EXTRA_SETTING_PREVIOUS_VALUE = "previous_value";
-    /** {@hide} */
-    public static final String EXTRA_SETTING_NEW_VALUE = "new_value";
-    /** {@hide} */
-    public static final String EXTRA_SETTING_RESTORED_FROM_SDK_INT = "restored_from_sdk_int";
+    /**
+     * String intent extra to be used with {@link ACTION_SETTING_RESTORED}.
+     * Contain the name of the restored setting.
+     */
+    public static final String EXTRA_SETTING_NAME = "android.intent.extra.SETTING_NAME";
+
+    /**
+     * String intent extra to be used with {@link ACTION_SETTING_RESTORED}.
+     * Contain the value of the {@link EXTRA_SETTING_NAME} settings entry prior to the restore
+     * operation.
+     */
+    public static final String EXTRA_SETTING_PREVIOUS_VALUE =
+            "android.intent.extra.SETTING_PREVIOUS_VALUE";
+
+    /**
+     * String intent extra to be used with {@link ACTION_SETTING_RESTORED}.
+     * Contain the value of the {@link EXTRA_SETTING_NAME} settings entry being restored.
+     */
+    public static final String EXTRA_SETTING_NEW_VALUE =
+            "android.intent.extra.SETTING_NEW_VALUE";
+
+    /**
+     * Int intent extra to be used with {@link ACTION_SETTING_RESTORED}.
+     * Contain the version of the SDK that the setting has been restored from (corresponds to
+     * {@link android.os.Build.VERSION#SDK_INT}).
+     */
+    public static final String EXTRA_SETTING_RESTORED_FROM_SDK_INT =
+            "android.intent.extra.SETTING_RESTORED_FROM_SDK_INT";
 
     /**
      * Activity Action: Process a piece of text.
