@@ -87,6 +87,24 @@
       "parentUuid": "77269647_1d54e8c4",
       "revId": "b1fd3ab16d13f8b70dd85cb6be85a40d6a45628c",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2c8e785d_3fe9727e",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1003259
+      },
+      "writtenOn": "2022-01-19T15:16:27Z",
+      "side": 1,
+      "message": "There must be a way to reject a device connection if a descriptor size is above the limit (in this case 8kB)?\nlibusbhost also has a max descriptor length of 4kB. Should we modify it too?\n\nI think truncating a formatted container like a descriptor in a byte array is a recipe for later disaster given how of then the USB code jumps forward into the byte stream without checking.\nIncreasing the buffer size just pushes the problem further away.\n\nBadhri owns this code so I let him weight in and decide.",
+      "parentUuid": "fa11ab8e_315a94b9",
+      "revId": "b1fd3ab16d13f8b70dd85cb6be85a40d6a45628c",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
