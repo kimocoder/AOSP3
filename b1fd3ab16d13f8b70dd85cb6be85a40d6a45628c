@@ -123,6 +123,91 @@
       "parentUuid": "2c8e785d_3fe9727e",
       "revId": "b1fd3ab16d13f8b70dd85cb6be85a40d6a45628c",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "3250270e_089e8a45",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1003224
+      },
+      "writtenOn": "2022-01-19T18:12:01Z",
+      "side": 1,
+      "message": "rather than just say \"please make a bigger change\", i\u0027ll send out my alternative suggestion shortly. (or come back with my tail between my legs with a reason why it\u0027s _not_ a good idea :-) )",
+      "revId": "b1fd3ab16d13f8b70dd85cb6be85a40d6a45628c",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2820a489_5c456795",
+        "filename": "services/core/jni/com_android_server_UsbDescriptorParser.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 49,
+      "author": {
+        "id": 1003224
+      },
+      "writtenOn": "2022-01-19T18:12:01Z",
+      "side": 1,
+      "message": "looking at that function, it\u0027s already using a *16Kib* buffer...\n\n/me wonders whether we should factor this code out into libusbhost and just have these two routines call it. (that way only libusbhost needs to change if/when we need an even bigger buffer...)",
+      "revId": "b1fd3ab16d13f8b70dd85cb6be85a40d6a45628c",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e232a8dd_4bbe6e0b",
+        "filename": "services/core/jni/com_android_server_UsbDescriptorParser.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 52,
+      "author": {
+        "id": 1003224
+      },
+      "writtenOn": "2022-01-19T18:12:01Z",
+      "side": 1,
+      "message": "seems like there should at least be a TEMP_FAILURE_RETRY around this?",
+      "revId": "b1fd3ab16d13f8b70dd85cb6be85a40d6a45628c",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "539e0280_5ccc0f07",
+        "filename": "services/core/jni/com_android_server_UsbDescriptorParser.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 60,
+      "author": {
+        "id": 1003224
+      },
+      "writtenOn": "2022-01-19T18:12:01Z",
+      "side": 1,
+      "message": "and a %m here\n\n(on the bright side, i think this copy\u0027s use of SetByteArrayRegion is a better idea than the other copy\u0027s Get/ReleasePrimitiveArrayCritical...)",
+      "revId": "b1fd3ab16d13f8b70dd85cb6be85a40d6a45628c",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "8cd7928b_d87706be",
+        "filename": "services/core/jni/com_android_server_UsbHostManager.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 34,
+      "author": {
+        "id": 1003224
+      },
+      "writtenOn": "2022-01-19T18:12:01Z",
+      "side": 1,
+      "message": "this is actually unused, so we can just remove it instead...",
+      "revId": "b1fd3ab16d13f8b70dd85cb6be85a40d6a45628c",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
