@@ -69,6 +69,24 @@
       "parentUuid": "9bfbe38b_7835bc4b",
       "revId": "b1fd3ab16d13f8b70dd85cb6be85a40d6a45628c",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "fa11ab8e_315a94b9",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1041495
+      },
+      "writtenOn": "2022-01-19T14:40:18Z",
+      "side": 1,
+      "message": "From other places than the various dump methods of ConnectionRecord? ConnectionRecord is only insantiated from usbDeviceAdded() and usbDeviceRemoved(). In the \u0027add\u0027 case, the instantiation is not reached because the exception mention in the commit msg happens first. In the \u0027remove\u0027 case, it won\u0027t be reached because mDevices.remove() will return null (because the add will have failed).\n\nA house of cards perhaps, but at least one built very carefully. :)\n\nIf we were to add a catch, where would you like it to be, and what should be done in the catch block? Surely, the UsbDescriptorParser constructor must still throw something, or we\u0027ll have an incomplete parser instance floating around, likely causing harder-to-debug problems somewhere else.",
+      "parentUuid": "77269647_1d54e8c4",
+      "revId": "b1fd3ab16d13f8b70dd85cb6be85a40d6a45628c",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
