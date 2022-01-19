@@ -105,6 +105,24 @@
       "parentUuid": "fa11ab8e_315a94b9",
       "revId": "b1fd3ab16d13f8b70dd85cb6be85a40d6a45628c",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ededc1cf_5e7093e3",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1041495
+      },
+      "writtenOn": "2022-01-19T15:35:34Z",
+      "side": 1,
+      "message": "\u003e There must be a way to reject a device connection if a descriptor size is above the limit (in this case 8kB)?\n\nI believe there\u0027s a \"length\" header for the descriptor, so I guess it would be possible to check that against the buffer size in the jni layer before even calling to add the device. But I don\u0027t know enough about USB to say how reliable that would be (e.g. can the length field / sent data size / parsing logic disagree?).\n\n\u003e libusbhost\n\nThat\u0027s the patch pointed to by Depends-On: I694e6294def439e1df3943b48e9fd38cb2a136b9.\n\n\u003e truncating [...] is a recipe for later disaster [...]\n\nAFAICT, the system handled it well: no crashes, no weird behavior. The only consequence was that the gadget did not function.\n\n\u003e Increasing the buffer size just pushes the problem further away.\n\nYes, but no amount of catches will make our gadget function. Further away is good.",
+      "parentUuid": "2c8e785d_3fe9727e",
+      "revId": "b1fd3ab16d13f8b70dd85cb6be85a40d6a45628c",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
