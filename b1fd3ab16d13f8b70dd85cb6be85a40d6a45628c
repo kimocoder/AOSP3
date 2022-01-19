@@ -33,6 +33,24 @@
       "message": "In addition to increasing the max buffer size, we should also catch this exception, especially if it can happen in system server",
       "revId": "b1fd3ab16d13f8b70dd85cb6be85a40d6a45628c",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9bfbe38b_7835bc4b",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1041495
+      },
+      "writtenOn": "2022-01-19T13:07:02Z",
+      "side": 1,
+      "message": "It\u0027s already checked, printed, and cleared in checkAndClearExceptionFromCallback(), called from usb_device_added() -- which AFAICT is currently the only caller of usbDeviceAdded():\n\nhttps://cs.android.com/android/platform/superproject/+/master:frameworks/base/services/core/jni/com_android_server_UsbHostManager.cpp;drc\u003dmaster;bpv\u003d1;bpt\u003d1;l\u003d48?q\u003dmonitorUsbHostBus\u0026gsn\u003dcheckAndClearExceptionFromCallback\u0026gs\u003dkythe%3A%2F%2Fandroid.googlesource.com%2Fplatform%2Fsuperproject%3Flang%3Dc%252B%252B%3Fpath%3Dframeworks%2Fbase%2Fservices%2Fcore%2Fjni%2Fcom_android_server_UsbHostManager.cpp%23kOjnG20vQjB0La_2R_5mcwW2T5daPzG6JORC5PAgHWw\n\nI haven\u0027t been involved with the issue directly, but I don\u0027t think we\u0027ve seen any crashes result from this -- just that the connected device didn\u0027t work and the callstack in the log.",
+      "parentUuid": "162bce31_ef007362",
+      "revId": "b1fd3ab16d13f8b70dd85cb6be85a40d6a45628c",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
