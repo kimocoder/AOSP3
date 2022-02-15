@@ -16,7 +16,7 @@
 
 package android.net.vcn;
 
-import static com.android.testutils.ParcelUtils.assertParcelSane;
+import static com.android.testutils.ParcelUtils.assertParcelingInvariants;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
@@ -46,6 +46,6 @@ public class VcnUnderlyingNetworkPolicyTest {
 
     @Test
     public void testParcelUnparcel() {
-        assertParcelSane(SAMPLE_NETWORK_POLICY, 1);
+        assertParcelingInvariants(SAMPLE_NETWORK_POLICY, 1);
     }
 }

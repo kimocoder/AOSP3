@@ -16,7 +16,7 @@
 
 package android.net.vcn;
 
-import static com.android.testutils.ParcelUtils.assertParcelSane;
+import static com.android.testutils.ParcelUtils.assertParcelingInvariants;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -46,7 +46,7 @@ public class VcnUnderlyingNetworkSpecifierTest {
     public void testParceling() {
         final VcnUnderlyingNetworkSpecifier specifier =
                 new VcnUnderlyingNetworkSpecifier(TEST_SUB_IDS);
-        assertParcelSane(specifier, 1);
+        assertParcelingInvariants(specifier, 1);
     }
 
     @Test
