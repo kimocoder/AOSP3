@@ -3465,6 +3465,43 @@ public class Vpn {
         }
     }
 
+    /**
+     * Set the application exclusion list for the specified VPN profile.
+     *
+     * @param packageName the package name of the app provisioning this profile
+     * @param excludedApps the list of excluded packages
+     */
+    public synchronized void setAppExclusionList(@NonNull String packageName,
+            List<String> excludedApps) {
+        // TODO: store in keystore
+        // Re-build and update NetworkCapabilities via NetworkAgent.
+        if (mNetworkAgent != null) {
+            mConfig.disallowedApplications = new ArrayList<>(excludedApps);
+            mNetworkCapabilities = new NetworkCapabilities.Builder(mNetworkCapabilities)
+                    .setUids(createUserAndRestrictedProfilesRanges(mUserId,
+                            mConfig.allowedApplications, mConfig.disallowedApplications)).build();
+            mNetworkAgent.sendNetworkCapabilities(mNetworkCapabilities);
+        }
+    }
+
+    /**
+     * Gets the application exclusion list for the specified VPN profile.
+     *
+     * @param packageName the package name of the app provisioning this profile
+     * @return the list of excluded packages for the specified VPN profile or empty list if there is
+     *         no running VPN network
+     */
+    @NonNull
+    public synchronized List<String> getAppExclusionList(@NonNull String packageName) {
+        // Get from current available configuration.
+        // TODO: Get from keystore.
+        if (mNetworkAgent != null) {
+            return mConfig.disallowedApplications;
+        } else {
+            return new ArrayList<>();
+        }
+    }
+
     private @VpnProfileState.State int getStateFromLegacyState(int legacyState) {
         switch (legacyState) {
             case LegacyVpnInfo.STATE_CONNECTING:
