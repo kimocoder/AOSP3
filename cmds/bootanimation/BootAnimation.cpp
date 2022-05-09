@@ -509,7 +509,8 @@ status_t BootAnimation::readyToRun() {
     resolution = limitSurfaceSize(resolution.width, resolution.height);
     // create the native surface
     sp<SurfaceControl> control = session()->createSurface(String8("BootAnimation"),
-            resolution.getWidth(), resolution.getHeight(), PIXEL_FORMAT_RGB_565);
+            resolution.getWidth(), resolution.getHeight(), PIXEL_FORMAT_RGB_565,
+            ISurfaceComposerClient::eOpaque);
 
     SurfaceComposerClient::Transaction t;
 
@@ -558,6 +559,11 @@ status_t BootAnimation::readyToRun() {
         .apply();
 
     sp<Surface> s = control->getSurface();
+
+    // On some MTK platforms, the BootAnimation with transparent background image shows
+    // transparent background unexpectedly, so we need to make it opaque.
+    t.setFlags(control->getParentingLayer(), layer_state_t::eLayerOpaque,
+        layer_state_t::eLayerOpaque).apply();
 
     // initialize opengl and egl
     EGLDisplay display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
