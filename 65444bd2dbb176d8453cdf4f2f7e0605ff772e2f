@@ -94,6 +94,30 @@
       },
       "revId": "65444bd2dbb176d8453cdf4f2f7e0605ff772e2f",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "22e0ff36_b82fa172",
+        "filename": "services/core/java/com/android/server/hdmi/HdmiControlService.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 3201,
+      "author": {
+        "id": 1725686
+      },
+      "writtenOn": "2022-05-12T08:18:39Z",
+      "side": 1,
+      "message": "I need to correct my original comment: I think it\u0027s fine after all to call these methods in the beginning of the method. Clearing pending actions and disabling devices shouldn\u0027t require sending or receiving CEC messages. From looking at the code, it looks like that only requires setting local values.\n\nHave you tested this CL, and also tested what happens to the ARC connection when CEC gets disabled?",
+      "parentUuid": "2e7a54a6_7a76f309",
+      "range": {
+        "startLine": 3199,
+        "startChar": 0,
+        "endLine": 3201,
+        "endChar": 66
+      },
+      "revId": "65444bd2dbb176d8453cdf4f2f7e0605ff772e2f",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
