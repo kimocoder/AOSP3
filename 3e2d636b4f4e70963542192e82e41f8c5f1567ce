@@ -16,6 +16,24 @@
       "message": "Hi Makoto, would you be willing to approve this? We haven\u0027t been able to repro the crash but ContentResolver.call is documented to possibly return null so the null check that this change adds is probably good to have regardless of the root cause.",
       "revId": "3e2d636b4f4e70963542192e82e41f8c5f1567ce",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "cccb5b21_8f00d811",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1003801
+      },
+      "writtenOn": "2022-06-23T16:09:26Z",
+      "side": 1,
+      "message": "Right, ContentResolver.call() could return null, e.g. when the CP2 process gets killed when the call is being processed. So yeah, something should be done here.\n\nHowever, I don\u0027t believe just swallowing the exception and returning an empty list is a good idea, because that would make the client believe the accounts are removed, and it may do some clean up, even though the accounts do still exist.\n\nSo I\u0027m not sure what we could do -- if we could throw a RemoteException, I\u0027d do it, but we can\u0027t because that\u0027s a checked exception.\n\nI _think_ we should throw a runtime exception instead. Let me discuss it with other API councils...",
+      "parentUuid": "73ab15a0_1e9fd508",
+      "revId": "3e2d636b4f4e70963542192e82e41f8c5f1567ce",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
