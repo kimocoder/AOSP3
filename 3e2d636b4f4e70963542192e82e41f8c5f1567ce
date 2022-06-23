@@ -34,6 +34,41 @@
       "parentUuid": "73ab15a0_1e9fd508",
       "revId": "3e2d636b4f4e70963542192e82e41f8c5f1567ce",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "015ee15e_54c701b8",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1003801
+      },
+      "writtenOn": "2022-06-23T18:14:33Z",
+      "side": 1,
+      "message": "Okay, talked with another API council.\n\nLet\u0027s make it like this.\nhttps://cs.android.com/android/platform/superproject/+/master:packages/providers/MediaProvider/apex/framework/java/android/provider/MediaStore.java;l\u003d4078-4086;drc\u003d1bbbbc180dbbbc5dae39005b7a0e8a360ab12cf6\n\n1. Explicitly get a ContentProviderClient and call `call()` on it. This allows you to catch a RemoteException.\n\n2. Then do throw e.rethrowAsRuntimeException(), in the catch (RemoteException).\n\n3. However, we should do it on all the `call()`s in ContacstContract, not just this method.\n\n4. So, I\u0027d add a static private method:\n```\n    private static Bundle nullSafeCall(@NonNull ContentResolver resolver, @NonNull Uri uri, @NonNull String method, @Nullable String arg, @Nullable Bundle extras) {\n        try (ContentProviderClient client resolver.acquireContentProviderClient(uri.getAuthority())) {\n            return client.call(uri, method, arg, ettras);\n        } catch (RemoteException e) {\n            throw e.rethrowAsRuntimeException();\n        }  \n    }\n```\n\nand replace all the `call()` calls with this.",
+      "parentUuid": "cccb5b21_8f00d811",
+      "revId": "3e2d636b4f4e70963542192e82e41f8c5f1567ce",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "fd331943_33d150c8",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1003801
+      },
+      "writtenOn": "2022-06-23T18:14:33Z",
+      "side": 1,
+      "message": "Hi I made a suggestion below, could you update it?",
+      "revId": "3e2d636b4f4e70963542192e82e41f8c5f1567ce",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
