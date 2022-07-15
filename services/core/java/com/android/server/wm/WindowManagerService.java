@@ -4908,8 +4908,17 @@ public class WindowManagerService extends IWindowManager.Stub
                 InputManagerService.BTN_MOUSE);
         int volumeDownState = mInputManager.getKeyCodeState(-1, InputDevice.SOURCE_ANY,
                 KeyEvent.KEYCODE_VOLUME_DOWN);
+		String reason = SystemProperties.get("sys.boot.reason", "");
+		String[] strArr;
+		boolean isFromShell = false;
+		if (!reason.isEmpty()) {
+			strArr = reason.split(",");
+			if (strArr.length > 1 && "safemode".equals(strArr[1]))
+				isFromShell = true;
+		}
+
         mSafeMode = menuState > 0 || sState > 0 || dpadState > 0 || trackballState > 0
-                || volumeDownState > 0;
+                || volumeDownState > 0 || isFromShell;
         try {
             if (SystemProperties.getInt(ShutdownThread.REBOOT_SAFEMODE_PROPERTY, 0) != 0
                     || SystemProperties.getInt(ShutdownThread.RO_SAFEMODE_PROPERTY, 0) != 0) {
