@@ -78,8 +78,8 @@ public class BrightnessSynchronizer {
     public BrightnessSynchronizer(Context context, Looper looper, Clock clock) {
         mContext = context;
         mClock = clock;
-        mBrightnessSyncObserver = new BrightnessSyncObserver();
         mHandler = new BrightnessSynchronizerHandler(looper);
+        mBrightnessSyncObserver = new BrightnessSyncObserver();
     }
 
     /**
