@@ -53,6 +53,8 @@ namespace android {
 FilterClient::FilterClient(DemuxFilterType type, shared_ptr<ITunerFilter> tunerFilter) {
     mTunerFilter = tunerFilter;
     mAvSharedHandle = NULL;
+    mFilterMQ = NULL;
+    mFilterMQEventFlag = NULL;
     checkIsMediaFilter(type);
 }
 
