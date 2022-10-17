@@ -189,11 +189,7 @@ public class QrCamera extends Handler {
         mCamera.setParameters(mParameters);
     }
 
-    private boolean startPreview() {
-        if (mContext.get() == null) {
-            return false;
-        }
-
+    private void startPreview() {
         final WindowManager winManager =
                 (WindowManager) mContext.get().getSystemService(Context.WINDOW_SERVICE);
         final int rotation = winManager.getDefaultDisplay().getRotation();
@@ -219,7 +215,6 @@ public class QrCamera extends Handler {
             mCamera.autoFocus(/* Camera.AutoFocusCallback */ null);
             sendMessageDelayed(obtainMessage(MSG_AUTO_FOCUS), AUTOFOCUS_INTERVAL_MS);
         }
-        return true;
     }
 
     private class DecodingTask extends AsyncTask<Void, Void, String> {
@@ -280,6 +275,7 @@ public class QrCamera extends Handler {
         }
 
         private boolean initCamera(SurfaceTexture surface) {
+            //1. Find an available camera and trying to open it (The front facing camera first).
             final int numberOfCameras = Camera.getNumberOfCameras();
             Camera.CameraInfo cameraInfo = new Camera.CameraInfo();
             try {
@@ -306,18 +302,29 @@ public class QrCamera extends Handler {
                 return false;
             }
 
+            // 2. Set parameters and configs, make sure everything is ready for starting a preview.
             try {
+                if (mContext.get() == null) {
+                    throw new IOException("Lost context");
+                }
                 if (mCamera == null) {
                     throw new IOException("Cannot find available camera");
                 }
                 mCamera.setPreviewTexture(surface);
                 setCameraParameter();
                 setTransformationMatrix();
-                if (!startPreview()) {
-                    throw new IOException("Lost contex");
-                }
-            } catch (IOException ioe) {
-                Log.e(TAG, "Fail to startPreview camera: " + ioe);
+            } catch (IOException | RuntimeException e) {
+                Log.e(TAG, "Fail to config camera: " + e);
+                mCamera = null;
+                mScannerCallback.handleCameraFailure();
+                return false;
+            }
+
+            // 3. Start preview.
+            try {
+                startPreview();
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Fail to startPreview camera: " + e);
                 mCamera = null;
                 mScannerCallback.handleCameraFailure();
                 return false;
