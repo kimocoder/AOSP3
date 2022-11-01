@@ -1,0 +1,73 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "775bc92c_a877b99c",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 13,
+      "author": {
+        "id": 1221725
+      },
+      "writtenOn": "2022-11-01T17:20:05Z",
+      "side": 1,
+      "message": "Presumably this is taking the place of clearing it in the onDefaultNetworkChanged? Why is this the right place instead of the onDefaultNetworkChanged()? It seems like that might be clearer to reset when the default network changes, rather than when cancelling?\n\nOr likely there\u0027s a case that i\u0027m missing?",
+      "range": {
+        "startLine": 13,
+        "startChar": 2,
+        "endLine": 13,
+        "endChar": 52
+      },
+      "revId": "73a7ec3d7acc3ab9183fdfaaadbdc10fc7470f3b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "775b320a_d97394c8",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 17,
+      "author": {
+        "id": 1221725
+      },
+      "writtenOn": "2022-11-01T17:20:05Z",
+      "side": 1,
+      "message": "Ahh, this is a good explanation of why we\u0027re moving it :)\n\nLet\u0027s do this for the other changes above? So we contextualize \"why\" we do it, not just \"what\" we do. (the \"why\" is often more important than the \"what\")",
+      "range": {
+        "startLine": 15,
+        "startChar": 53,
+        "endLine": 17,
+        "endChar": 15
+      },
+      "revId": "73a7ec3d7acc3ab9183fdfaaadbdc10fc7470f3b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "23b359d5_3cad953c",
+        "filename": "services/core/java/com/android/server/connectivity/Vpn.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 3388,
+      "author": {
+        "id": 1221725
+      },
+      "writtenOn": "2022-11-01T17:20:05Z",
+      "side": 1,
+      "message": "This is also called in onDefaultNetworkLost; is that an expected case where we clear the retry count? Why not just keep it and clear it on Session success? (We can actually omit resetting the counter, and just immediately retry on new networks, and then it\u0027ll push back the timer even further. That\u0027s probably safe)",
+      "range": {
+        "startLine": 3388,
+        "startChar": 21,
+        "endLine": 3388,
+        "endChar": 51
+      },
+      "revId": "73a7ec3d7acc3ab9183fdfaaadbdc10fc7470f3b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    }
+  ]
+}
