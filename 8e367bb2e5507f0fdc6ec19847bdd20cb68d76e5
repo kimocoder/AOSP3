@@ -1,6 +1,24 @@
 {
   "comments": [
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "118824c9_afe238bb",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1070923
+      },
+      "writtenOn": "2022-12-09T09:23:25Z",
+      "side": 1,
+      "message": "Hi Even we are facing this issue with this patch we found it is working.\nKindly let me know are we going with this patch?",
+      "revId": "8e367bb2e5507f0fdc6ec19847bdd20cb68d76e5",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": false,
       "key": {
         "uuid": "AAADVX///+U\u003d",
         "filename": "services/input/InputReader.cpp",
@@ -14,10 +32,10 @@
       "side": 1,
       "message": "mIsAbsoluteMouse(false)",
       "revId": "8e367bb2e5507f0fdc6ec19847bdd20cb68d76e5",
-      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
-      "unresolved": false
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     },
     {
+      "unresolved": false,
       "key": {
         "uuid": "AAADVX///+M\u003d",
         "filename": "services/input/InputReader.cpp",
@@ -31,10 +49,10 @@
       "side": 1,
       "message": "// If this device doesn\u0027t have BTN_TOUCH but does have BTN_MOUSE, then assume it is an absolute positioning mouse.\nif (!mHaveBtnTouch \u0026\u0026 device-\u003ehasKey(BTN_MOUSE)) {\n    mIsAbsoluteMouse \u003d true;\n}",
       "revId": "8e367bb2e5507f0fdc6ec19847bdd20cb68d76e5",
-      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
-      "unresolved": false
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     },
     {
+      "unresolved": false,
       "key": {
         "uuid": "AAADVX///+k\u003d",
         "filename": "services/input/InputReader.cpp",
@@ -48,10 +66,10 @@
       "side": 1,
       "message": "Remove this.\n\nFirst, mHaveBtnTouch is expected to be initialized in configure and then not changed.  We shouldn\u0027t be setting it here.\n\nSecond, we\u0027re trying to emulate an absolute mouse, so we should be using the mouse tool.  We don\u0027t actually care about the value of mBtnTouch anywhere except in isToolActive().  Likewise, we don\u0027t care about mBtnToolPen and the like except in isToolActive() and getToolType().\n\nSo a better change is to enhance those other methods to handle the case of an absolute mouse directly.",
       "revId": "8e367bb2e5507f0fdc6ec19847bdd20cb68d76e5",
-      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
-      "unresolved": false
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     },
     {
+      "unresolved": false,
       "key": {
         "uuid": "AAADVX///+g\u003d",
         "filename": "services/input/InputReader.cpp",
@@ -65,10 +83,10 @@
       "side": 1,
       "message": "Remove this.",
       "revId": "8e367bb2e5507f0fdc6ec19847bdd20cb68d76e5",
-      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
-      "unresolved": false
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     },
     {
+      "unresolved": false,
       "key": {
         "uuid": "AAADVX///+Q\u003d",
         "filename": "services/input/InputReader.cpp",
@@ -82,10 +100,10 @@
       "side": 1,
       "message": "if (mIsAbsoluteMouse) {\n    return AMOTION_EVENT_TOOL_TYPE_MOUSE;\n}",
       "revId": "8e367bb2e5507f0fdc6ec19847bdd20cb68d76e5",
-      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
-      "unresolved": false
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     },
     {
+      "unresolved": false,
       "key": {
         "uuid": "AAADVX///+Y\u003d",
         "filename": "services/input/InputReader.cpp",
@@ -99,10 +117,10 @@
       "side": 1,
       "message": "return mIsAbsoluteMouse || mBtnTouch || ...",
       "revId": "8e367bb2e5507f0fdc6ec19847bdd20cb68d76e5",
-      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
-      "unresolved": false
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     },
     {
+      "unresolved": false,
       "key": {
         "uuid": "AAADVX///+I\u003d",
         "filename": "services/input/InputReader.cpp",
@@ -116,8 +134,7 @@
       "side": 1,
       "message": "Why was the blank line removed?",
       "revId": "8e367bb2e5507f0fdc6ec19847bdd20cb68d76e5",
-      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889",
-      "unresolved": false
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
