@@ -865,6 +865,9 @@ public class MediaRouter {
      * @hide
      */
     public RouteInfo getFallbackRoute() {
+        if (sStatic.mSelectedRoute != null) {
+            return sStatic.mSelectedRoute;
+        }
         return (sStatic.mBluetoothA2dpRoute != null)
                 ? sStatic.mBluetoothA2dpRoute : sStatic.mDefaultAudioVideo;
     }
