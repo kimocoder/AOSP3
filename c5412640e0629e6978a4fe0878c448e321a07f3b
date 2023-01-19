@@ -101,6 +101,29 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "b04e5eb4_bbbfca49",
+        "filename": "media/java/android/media/MediaCodecInfo.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 4199,
+      "author": {
+        "id": 1133568
+      },
+      "writtenOn": "2023-01-19T02:35:23Z",
+      "side": 1,
+      "message": "Why is AC4PresentationVersion0 not 0?\nIf you look at the Profile definitions, they are defined according to\n\nProfile \u003d bitstream_version \u003c\u003c 8 | presentation_version\n\ncomment, such as\n\nAC4Profile00 \u003d AC4BitstreamVersion0 \u003c\u003c 8 | AC4PresentationVersion0;\n\nSo I\u0027m wondering what does it mean that AC4PresentationVersion0 is defined as 0x01, rather than 0.\n\nSimilar comment applies to the other definitions.",
+      "range": {
+        "startLine": 4199,
+        "startChar": 33,
+        "endLine": 4199,
+        "endChar": 63
+      },
+      "revId": "c5412640e0629e6978a4fe0878c448e321a07f3b",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "16c3fa93_647fdaee",
         "filename": "media/java/android/media/MediaCodecInfo.java",
         "patchSetId": 1
