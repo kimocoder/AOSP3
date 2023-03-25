@@ -24,6 +24,30 @@
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "a8eca8fd_08e73609",
+        "filename": "core/java/android/net/vcn/VcnConfig.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 164,
+      "author": {
+        "id": 1297255
+      },
+      "writtenOn": "2023-03-25T00:27:42Z",
+      "side": 1,
+      "message": "Yes it will throw when system server is parsing the PersistableBundle",
+      "parentUuid": "220a8741_19883d43",
+      "range": {
+        "startLine": 161,
+        "startChar": 0,
+        "endLine": 164,
+        "endChar": 13
+      },
+      "revId": "62224696babda580df195b10ac151d77d33a1fcc",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "2465cb71_33ad683e",
@@ -61,6 +85,30 @@
       "side": 1,
       "message": "We probably can.\n\nPreviously the main blocker is that we need to check subscription ID for network matching and a test network with TRANSPORT_CELLULAR cannot have subscription ID. I think with your change to use interface name, we don\u0027t need this change anymore.",
       "parentUuid": "2465cb71_33ad683e",
+      "range": {
+        "startLine": 1078,
+        "startChar": 36,
+        "endLine": 1078,
+        "endChar": 76
+      },
+      "revId": "62224696babda580df195b10ac151d77d33a1fcc",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "07434f76_5979db03",
+        "filename": "services/core/java/com/android/server/VcnManagementService.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 1078,
+      "author": {
+        "id": 1297255
+      },
+      "writtenOn": "2023-03-25T00:27:42Z",
+      "side": 1,
+      "message": "Just thought it again. We cannot use TRANSPORT_CELLULAR because we need to keep the subscription IDs. The route selection network request requires match on subscription IDs. Without subscription ID the test network cannot be selected as a underlying network",
+      "parentUuid": "47b6dc67_4373a1ce",
       "range": {
         "startLine": 1078,
         "startChar": 36,
