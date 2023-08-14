@@ -353,9 +353,15 @@ static void printCompatibleScreens(ResXMLTree& tree, String8* outError) {
 }
 
 static void printUsesPermission(const String8& name, bool optional=false, int maxSdkVersion=-1,
+<<<<<<< PATCH SET (d909db Don't use String8::empty)
+        const String8& requiredFeature = String8(),
+        const String8& requiredNotFeature = String8()) {
+    printf("uses-permission: name='%s'", ResTable::normalizeForOutput(name.c_str()).c_str());
+=======
         const String8& requiredFeature = String8::empty(),
         const String8& requiredNotFeature = String8::empty()) {
     printf("uses-permission: name='%s'", ResTable::normalizeForOutput(name.string()).string());
+>>>>>>> BASE      (d9491b Merge "Simplify some code in KeyStore2ParameterUtils#addUser)
     if (maxSdkVersion != -1) {
          printf(" maxSdkVersion='%d'", maxSdkVersion);
     }
