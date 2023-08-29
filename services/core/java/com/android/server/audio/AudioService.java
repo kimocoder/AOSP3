@@ -7161,9 +7161,13 @@ public class AudioService extends IAudioService.Stub
                                 != null);
                 break;
             case AudioManager.DEVICE_VOLUME_BEHAVIOR_FULL:
+                if (AudioManager.DEVICE_OUT_HDMI != audioSystemDeviceOut
+                    || (mHdmiCecSink && mHdmiCecVolumeControlEnabled)) {
+                    // If cec is not available, it may cause volume control is disabled absolutely.
+                    volumeBehaviorChanged |= addAudioSystemDeviceOutToFullVolumeDevices(audioSystemDeviceOut);
+                }
                 volumeBehaviorChanged |=
-                        addAudioSystemDeviceOutToFullVolumeDevices(audioSystemDeviceOut)
-                        | removeAudioSystemDeviceOutFromFixedVolumeDevices(audioSystemDeviceOut)
+                        removeAudioSystemDeviceOutFromFixedVolumeDevices(audioSystemDeviceOut)
                         | (removeAudioSystemDeviceOutFromAbsVolumeDevices(audioSystemDeviceOut)
                                 != null);
                 break;
@@ -10378,8 +10382,14 @@ public class AudioService extends IAudioService.Stub
 
     @GuardedBy("mHdmiClientLock")
     private void updateHdmiCecSinkLocked(boolean hdmiCecSink) {
-        if (!hasDeviceVolumeBehavior(AudioSystem.DEVICE_OUT_HDMI)) {
-            if (hdmiCecSink) {
+        mHdmiCecSink = hdmiCecSink;
+
+        // When the volume behaviour is DEVICE_VOLUME_BEHAVIOR_FULL, it should observe the current
+        // cec status to check whether cec volume keyevent messages could be transmitted.
+        if (!hasDeviceVolumeBehavior(AudioSystem.DEVICE_OUT_HDMI)
+                || (AudioManager.DEVICE_VOLUME_BEHAVIOR_FULL
+                        == retrieveStoredDeviceVolumeBehavior(AudioSystem.DEVICE_OUT_HDMI))) {
+            if (hdmiCecSink && mHdmiCecVolumeControlEnabled) {
                 if (DEBUG_VOL) {
                     Log.d(TAG, "CEC sink: setting HDMI as full vol device");
                 }
@@ -10410,7 +10420,12 @@ public class AudioService extends IAudioService.Stub
             synchronized (mHdmiClientLock) {
                 if (mHdmiManager == null) return;
                 boolean cecEnabled = isCecEnabled == HdmiControlManager.HDMI_CEC_CONTROL_ENABLED;
+                if (DEBUG_VOL) {
+                    Slog.d(TAG, "onStatusChange cecEnabled:" + cecEnabled + " available:" + isCecAvailable);
+                }
                 updateHdmiCecSinkLocked(cecEnabled ? isCecAvailable : false);
+                sDeviceLogger.enqueue(new EventLogger.StringEvent(
+                        "Hdmi cec enabled:" + cecEnabled + " available:" + isCecAvailable));
             }
         }
     };
@@ -10423,6 +10438,14 @@ public class AudioService extends IAudioService.Stub
                 if (mHdmiManager == null) return;
                 mHdmiCecVolumeControlEnabled =
                         hdmiCecVolumeControl == HdmiControlManager.VOLUME_CONTROL_ENABLED;
+                if (DEBUG_VOL) {
+                    Slog.d(TAG, "onHdmiCecVolumeControlFeature enabled:" + mHdmiCecVolumeControlEnabled);
+                }
+                // The volume control switch should influence the hdmi device status, or else
+                // if it's disabled and hdmi_out is a full device, adjusting volume is unavailable.
+                updateHdmiCecSinkLocked(mHdmiCecSink);
+                sDeviceLogger.enqueue(new EventLogger.StringEvent(
+                        "Hdmi cec volume control:" + mHdmiCecVolumeControlEnabled));
             }
         }
     };
@@ -10433,6 +10456,8 @@ public class AudioService extends IAudioService.Stub
     // Note that for CEC volume commands mHdmiCecVolumeControlEnabled will play a role on volume
     // commands
     private boolean mHdmiSystemAudioSupported = false;
+    // Whether cec is available to send volume keyevents between the source and the sink device.
+    private boolean mHdmiCecSink;
     // Set only when device is tv.
     @GuardedBy("mHdmiClientLock")
     private HdmiTvClient mHdmiTvClient;
@@ -10710,6 +10735,7 @@ public class AudioService extends IAudioService.Stub
         pw.print("  mHdmiTvClient="); pw.println(mHdmiTvClient);
         pw.print("  mHdmiSystemAudioSupported="); pw.println(mHdmiSystemAudioSupported);
         pw.print("  mHdmiCecVolumeControlEnabled="); pw.println(mHdmiCecVolumeControlEnabled);
+        pw.print("  mHdmiCecSink="); pw.println(mHdmiCecSink);
         pw.print("  mIsCallScreeningModeSupported="); pw.println(mIsCallScreeningModeSupported);
         pw.print("  mic mute FromSwitch=" + mMicMuteFromSwitch
                         + " FromRestrictions=" + mMicMuteFromRestrictions
