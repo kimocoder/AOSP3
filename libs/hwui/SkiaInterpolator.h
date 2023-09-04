@@ -77,6 +77,7 @@ protected:
     void* fStorage;
 #ifdef SK_DEBUG
     SkTimeCode (*fTimesArray)[10];
+    float (*fScalarsArray)[10];
 #endif
 };
 
