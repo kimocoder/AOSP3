@@ -2023,9 +2023,14 @@ public final class StrictMode {
             return;
         }
 
+        Boolean wasExplicitGcEnabled = ((mThreadPolicyMask & 
+            DETECT_THREAD_EXPLICIT_GC) != 0);
+        mThreadPolicyMask &= ~DETECT_THREAD_EXPLICIT_GC;
         System.gc();
         System.runFinalization();
         System.gc();
+        if (!wasExplicitGcEnabled)
+            mThreadPolicyMask |= DETECT_THREAD_EXPLICIT_GC;
 
         // Note: classInstanceLimit is immutable, so this is lock-free
         // Create the classes array.
