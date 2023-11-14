@@ -15386,6 +15386,13 @@ public final class Settings {
                 "updatable_driver_sphal_libraries";
 
         /**
+         * Package containing OpenXR runtime libraries.
+         * @hide
+         */
+        @Readable
+        public static final String OPENXR_RUNTIME_PACKAGE = "openxr_runtime_package";
+
+        /**
          * Ordered GPU debug layer list for Vulkan
          * i.e. <layer1>:<layer2>:...:<layerN>
          * @hide

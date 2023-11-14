@@ -2583,6 +2583,9 @@ class DatabaseHelper extends SQLiteOpenHelper {
             }
             loadSetting(stmt, Settings.Global.LID_BEHAVIOR, defaultLidBehavior);
 
+            loadStringSetting(stmt, Settings.Global.OPENXR_RUNTIME_PACKAGE,
+                    R.string.def_openxr_runtime_package);
+
             /*
              * IMPORTANT: Do not add any more upgrade steps here as the global,
              * secure, and system settings are no longer stored in a database

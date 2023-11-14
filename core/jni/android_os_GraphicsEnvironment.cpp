@@ -16,6 +16,7 @@
 
 #define LOG_TAG "GraphicsEnvironment"
 
+#include <androidfw/AssetManager.h>
 #include <graphicsenv/GraphicsEnv.h>
 #include <nativehelper/ScopedUtfChars.h>
 #include <nativeloader/native_loader.h>
@@ -110,6 +111,41 @@ void nativeToggleAngleAsSystemDriver_native(JNIEnv* env, jobject clazz, jboolean
     android::GraphicsEnv::getInstance().nativeToggleAngleAsSystemDriver(enabled);
 }
 
+void setOpenXrRuntimePathAndSphalLibraries_native(JNIEnv* env, jobject clazz, jstring path,
+                                                  jstring sphalLibraries) {
+    ScopedUtfChars pathChars(env, path);
+    ScopedUtfChars sphalLibrariesChars(env, sphalLibraries);
+    android::GraphicsEnv::getInstance()
+            .setOpenXrRuntimePathAndSphalLibraries(pathChars.c_str(), sphalLibrariesChars.c_str());
+}
+
+void setOpenXrRuntimeManifest_native(JNIEnv* env, jobject clazz, jstring apkPath) {
+    ScopedUtfChars apkPathChars(env, apkPath);
+    android::String8 apkPathStr(apkPathChars.c_str());
+    android::AssetManager assetManager;
+    int32_t cookie = 0;
+    if (!assetManager.addAssetPath(apkPathStr, &cookie)) {
+        return;
+    }
+    const std::string runtimeManifestFile =
+#if (defined(__aarch64__) && defined(__LP64__))
+            "active_runtime.aarch64.json";
+#elif (defined(__ARM_ARCH))
+            "active_runtime.armv7a-vfp.json";
+#elif (defined(__x86_64__))
+            "active_runtime.x86_64.json";
+#elif (defined(__i386__))
+            "active_runtime.i686.json";
+#endif
+    android::Asset* runtimeManifestPtr =
+            assetManager.open(runtimeManifestFile.c_str(),
+                              android::Asset::AccessMode::ACCESS_BUFFER);
+    std::unique_ptr<android::Asset> runtimeManifest(runtimeManifestPtr);
+    std::string manifestStr(reinterpret_cast<const char*>(runtimeManifest->getBuffer(false)),
+                            runtimeManifest->getLength());
+    android::GraphicsEnv::getInstance().setOpenXrRuntimeManifest(manifestStr);
+}
+
 const JNINativeMethod g_methods[] = {
         {"isDebuggable", "()Z", reinterpret_cast<void*>(isDebuggable_native)},
         {"setDriverPathAndSphalLibraries", "(Ljava/lang/String;Ljava/lang/String;)V",
@@ -128,6 +164,10 @@ const JNINativeMethod g_methods[] = {
         {"hintActivityLaunch", "()V", reinterpret_cast<void*>(hintActivityLaunch_native)},
         {"nativeToggleAngleAsSystemDriver", "(Z)V",
          reinterpret_cast<void*>(nativeToggleAngleAsSystemDriver_native)},
+        {"setOpenXrRuntimePathAndSphalLibraries", "(Ljava/lang/String;Ljava/lang/String;)V",
+         reinterpret_cast<void*>(setOpenXrRuntimePathAndSphalLibraries_native)},
+        {"setOpenXrRuntimeManifest", "(Ljava/lang/String;)V",
+         reinterpret_cast<void*>(setOpenXrRuntimeManifest_native)},
 };
 
 const char* const kGraphicsEnvironmentName = "android/os/GraphicsEnvironment";

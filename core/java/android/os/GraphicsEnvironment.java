@@ -149,6 +149,10 @@ public class GraphicsEnvironment {
         }
         Trace.traceEnd(Trace.TRACE_TAG_GRAPHICS);
 
+        Trace.traceBegin(Trace.TRACE_TAG_GRAPHICS, "setupOpenXrRuntime");
+        setupOpenXrRuntime(context, pm);
+        Trace.traceEnd(Trace.TRACE_TAG_GRAPHICS);
+
         Trace.traceBegin(Trace.TRACE_TAG_GRAPHICS, "chooseDriver");
         if (!chooseDriver(context, coreSettings, pm, packageName, appInfoWithMetaData)) {
             if (!mShouldUseAngle) {
@@ -346,6 +350,42 @@ public class GraphicsEnvironment {
         // Include the app's lib directory in all cases
         layerPaths += mLibrarySearchPaths;
         setLayerPaths(mClassLoader, layerPaths);
+    }
+
+    private void setupOpenXrRuntime(Context context, PackageManager pm) {
+        final String runtimePackageName;
+        ContentResolver contentResolver = context.getContentResolver();
+        runtimePackageName = Settings.Global.getString(contentResolver,
+                Settings.Global.OPENXR_RUNTIME_PACKAGE);
+
+        final PackageInfo runtimePackageInfo;
+        try {
+            runtimePackageInfo = pm.getPackageInfo(runtimePackageName,
+                PackageManager.GET_META_DATA);
+        } catch (PackageManager.NameNotFoundException e) {
+            Log.w(TAG, "OpenXR runtime package '" + runtimePackageName + "' not installed");
+            return;
+        }
+
+        final ApplicationInfo runtimeAppInfo = runtimePackageInfo.applicationInfo;
+        final String abi = chooseAbi(runtimeAppInfo);
+        if (abi == null) {
+            Log.w(TAG, "OpenXR runtime package does not match current ABI");
+            return;
+        }
+
+        final StringBuilder sb = new StringBuilder();
+        sb.append(runtimeAppInfo.nativeLibraryDir)
+                .append(File.pathSeparator);
+        sb.append(runtimeAppInfo.sourceDir)
+                .append("!/lib/")
+                .append(abi);
+        final String paths = sb.toString();
+        final String sphalLibraries = getSphalLibraries(context, runtimePackageName);
+        Log.v(TAG, "OpenXR runtime package search path: " + paths
+                + ", required sphal libraries: " + sphalLibraries);
+        setOpenXrRuntimePathAndSphalLibraries(paths, sphalLibraries);
+        setOpenXrRuntimeManifest(runtimeAppInfo.sourceDir);
     }
 
     private static List<String> getGlobalSettingsString(ContentResolver contentResolver,
@@ -915,6 +955,9 @@ public class GraphicsEnvironment {
             String packageName, String[] features);
     private static native boolean setInjectLayersPrSetDumpable();
     private static native void nativeToggleAngleAsSystemDriver(boolean enabled);
+    private static native void setOpenXrRuntimePathAndSphalLibraries(String path,
+            String sphalLibraries);
+    private static native void setOpenXrRuntimeManifest(String apkPath);
 
     /**
      * Hint for GraphicsEnvironment that an activity is launching on the process.
