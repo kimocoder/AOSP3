@@ -22,6 +22,30 @@
       },
       "revId": "4564739d4d4f3c33cec265f416f217b9ffa13e47",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "1957f6ba_20915b89",
+        "filename": "services/core/java/com/android/server/wm/Task.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 4652,
+      "author": {
+        "id": 1969520
+      },
+      "writtenOn": "2023-12-28T02:47:37Z",
+      "side": 1,
+      "message": "When Transitions.SHELL_TRANSITIONS_ROTATION is diabled, Click expand button to exiting pip.\n\nFirst, SHELL set ActivityWindowingMode to FULLSCREEN,\nWhen the exiting pip animation finish, SHELL calls PipTaskOrganizer.applyWindowingModeChangeOnExit to reset task and activity windowing mode.\n\nBut, when WM core handle task windowing mode change , the task top activity will reparents to origine parent.\n\nWhen WM core handle activity windowing mode change, the old pip task child is empty, so the activity windowing mode will keep FULLSCREEN mode.",
+      "parentUuid": "4f2366ee_85a342cb",
+      "range": {
+        "startLine": 4652,
+        "startChar": 0,
+        "endLine": 4652,
+        "endChar": 28
+      },
+      "revId": "4564739d4d4f3c33cec265f416f217b9ffa13e47",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
