@@ -174,8 +174,6 @@ public final class AltitudeConverter {
      * Same as {@link #addMslAltitudeToLocation(Context, Location)} except that data will not be
      * loaded from raw assets. Returns true if a Mean Sea Level altitude is added to the
      * {@code location}; otherwise, returns false and leaves the {@code location} unchanged.
-     *
-     * @hide
      */
     public boolean addMslAltitudeToLocation(@NonNull Location location) {
         validate(location);
