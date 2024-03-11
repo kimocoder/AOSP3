@@ -1,3 +1,5 @@
+<<<<<<< PATCH SET (aa1310 [CrashRecovery] Add System Apis from RescueParty)
+=======
 /*
  * Copyright (C) 2017 The Android Open Source Project
  *
@@ -856,3 +858,4 @@ public class RescueParty {
         }
     }
 }
+>>>>>>> BASE      (4cac2f Merge "framework-nfc: add aconfig_declarations block" into m)
