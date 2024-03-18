@@ -11833,8 +11833,8 @@ public class ActivityManagerService extends IActivityManager.Stub
                 if (dumpPrivateDirty) {
                     pw.printf("%s%s private dirty)", dumpSwapPss ? "" : "(",
                             stringifyKBSize(mi.mPrivateDirty));
+                    pw.printf("\n");
                 }
-                pw.printf("\n");
             } else if (mi.isProc) {
                 pw.print("proc,"); pw.print(tag); pw.print(","); pw.print(mi.shortLabel);
                 pw.print(","); pw.print(mi.id); pw.print(",");
