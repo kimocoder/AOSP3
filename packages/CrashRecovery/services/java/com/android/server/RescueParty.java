@@ -443,6 +443,8 @@ public class RescueParty {
         // package.
         if (failedPackage == null && mitigationCount > 0) {
             mitigationCount += 1;
+            // TODO: remove logs
+            Slog.i(TAG, "Failed package null. Skipping scoped device config");
         }
         if (mitigationCount == 1) {
             return RESCUE_LEVEL_SCOPED_DEVICE_CONFIG_RESET;
