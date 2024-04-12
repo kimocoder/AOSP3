@@ -26,6 +26,30 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "99fdcd63_98ed2dce",
+        "filename": "packages/SystemUI/src/com/android/keyguard/KeyguardAbsKeyInputViewController.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 214,
+      "author": {
+        "id": 1954616
+      },
+      "writtenOn": "2024-04-12T22:45:19Z",
+      "side": 1,
+      "message": "`mView` is constrained to be a subtype of `View`; but I\u0027m not sure if it would make sense to add a `wipePassword` method to that abstract class. What do you think?",
+      "parentUuid": "2dab5a4d_841a3b7b",
+      "range": {
+        "startLine": 214,
+        "startChar": 3,
+        "endLine": 214,
+        "endChar": 56
+      },
+      "revId": "a1ed4c12e24d634e9bd2ab98b85ddac9aefadd24",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "d6b6d24b_95a4d56c",
         "filename": "packages/SystemUI/src/com/android/keyguard/KeyguardAbsKeyInputViewController.java",
         "patchSetId": 11
@@ -60,6 +84,30 @@
       "writtenOn": "2024-04-12T02:13:09Z",
       "side": 1,
       "message": "Why not just use a finalizer on `KeyguardPasswordView` itself?",
+      "range": {
+        "startLine": 197,
+        "startChar": 36,
+        "endLine": 197,
+        "endChar": 88
+      },
+      "revId": "a1ed4c12e24d634e9bd2ab98b85ddac9aefadd24",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ed3dc3af_a3ac9509",
+        "filename": "packages/SystemUI/src/com/android/keyguard/KeyguardPasswordView.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 197,
+      "author": {
+        "id": 1954616
+      },
+      "writtenOn": "2024-04-12T22:45:19Z",
+      "side": 1,
+      "message": "This was to avoid changing the API of `KeyguardPasswordView` -- the `@hide` doesn\u0027t suppress the finalizer from being added to the API, maybe because it\u0027s an `@Override`?",
+      "parentUuid": "b3e4453b_f133962a",
       "range": {
         "startLine": 197,
         "startChar": 36,
