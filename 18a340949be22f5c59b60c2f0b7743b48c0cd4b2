@@ -70,6 +70,30 @@
       },
       "revId": "18a340949be22f5c59b60c2f0b7743b48c0cd4b2",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "0f408c97_ef5b8f92",
+        "filename": "services/core/java/com/android/server/vcn/VcnGatewayConnection.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 2613,
+      "author": {
+        "id": 1297255
+      },
+      "writtenOn": "2024-04-18T21:42:32Z",
+      "side": 1,
+      "message": "Oh this method is always run on the VCN thread.\n\nIn [VcnManagementService#dump](https://osscs.corp.google.com/android/platform/superproject/main/+/main:frameworks/base/services/core/java/com/android/server/VcnManagementService.java;l\u003d1317?q\u003dVcnManagementService), it posts Vcn#dump (and thus VcnGatewayConnection#dump) to the VCN thread.\n\nI added some docs.",
+      "parentUuid": "6f37420a_909ffb67",
+      "range": {
+        "startLine": 2613,
+        "startChar": 21,
+        "endLine": 2613,
+        "endChar": 30
+      },
+      "revId": "18a340949be22f5c59b60c2f0b7743b48c0cd4b2",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
