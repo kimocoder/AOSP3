@@ -46,6 +46,30 @@
       },
       "revId": "18a340949be22f5c59b60c2f0b7743b48c0cd4b2",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "6f37420a_909ffb67",
+        "filename": "services/core/java/com/android/server/vcn/VcnGatewayConnection.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 2613,
+      "author": {
+        "id": 1060151
+      },
+      "writtenOn": "2024-04-18T21:03:29Z",
+      "side": 1,
+      "message": "Looking up, is this entire function not a series of NPEs waiting to happen?\n\nfor instance onQuitting() sets mIkeSession to null... I would assume that getCurrentState() can change?\n\nThis method makes me sad.",
+      "parentUuid": "1943670b_eabc899c",
+      "range": {
+        "startLine": 2613,
+        "startChar": 21,
+        "endLine": 2613,
+        "endChar": 30
+      },
+      "revId": "18a340949be22f5c59b60c2f0b7743b48c0cd4b2",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
