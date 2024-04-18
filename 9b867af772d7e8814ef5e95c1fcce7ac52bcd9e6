@@ -22,6 +22,30 @@
       },
       "revId": "9b867af772d7e8814ef5e95c1fcce7ac52bcd9e6",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b8c4b6fd_ba420547",
+        "filename": "services/core/java/com/android/server/vcn/VcnGatewayConnection.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 2614,
+      "author": {
+        "id": 1297255
+      },
+      "writtenOn": "2024-04-18T19:14:42Z",
+      "side": 1,
+      "message": "Hmmm no. I just looked through the IkeSession#dump method, it might throw NPE. (There won\u0027t be ConcurrentModificationException right now). I will file a bug to the IKE team.\n\nAt the same time, I think we should always keep the try catch block since there is no easy way to catch this kind of errors with tests and also we won\u0027t monitor/review all IKE CLs. Will upload a new patch",
+      "parentUuid": "ec0a368f_fdee25e7",
+      "range": {
+        "startLine": 2614,
+        "startChar": 16,
+        "endLine": 2614,
+        "endChar": 27
+      },
+      "revId": "9b867af772d7e8814ef5e95c1fcce7ac52bcd9e6",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
