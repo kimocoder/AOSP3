@@ -1,0 +1,107 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "933e6782_c93603d7",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1120458
+      },
+      "writtenOn": "2024-04-20T00:05:34Z",
+      "side": 1,
+      "message": "should we add any more test cases for this?",
+      "revId": "a4721abf1f7aca10f0ed056910d5a4bb8512e8f8",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c49d409d_ccbeaec7",
+        "filename": "core/jni/com_android_internal_content_FileSystemUtils.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 52,
+      "author": {
+        "id": 1120458
+      },
+      "writtenOn": "2024-04-20T00:05:34Z",
+      "side": 1,
+      "message": "nit: I\u0027m not very familiar with these, and I think it\u0027s right, but given the importance of this, maybe add:\n\n```\nCHECK_EQ(0, start % blockSize) \u003c\u003c start;\nCHECK_EQ(0, end % blockSize) \u003c\u003c end;\n```",
+      "revId": "a4721abf1f7aca10f0ed056910d5a4bb8512e8f8",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "15d0b641_94af265e",
+        "filename": "core/jni/com_android_internal_content_FileSystemUtils.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 54,
+      "author": {
+        "id": 1120458
+      },
+      "writtenOn": "2024-04-20T00:05:34Z",
+      "side": 1,
+      "message": "Imagine that start is 2000 and end is 3000, then after these lines, start should be 4096, and end should be 0, so should we add this (otherwise L57 error would show):\n\n```\nif (end \u003c\u003d start) { ...; return false; }\n```",
+      "range": {
+        "startLine": 52,
+        "startChar": 4,
+        "endLine": 54,
+        "endChar": 0
+      },
+      "revId": "a4721abf1f7aca10f0ed056910d5a4bb8512e8f8",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b97339e9_0826be5e",
+        "filename": "core/jni/com_android_internal_content_FileSystemUtils.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 186,
+      "author": {
+        "id": 1120458
+      },
+      "writtenOn": "2024-04-20T00:05:34Z",
+      "side": 1,
+      "message": "remove this since the function already logs?",
+      "range": {
+        "startLine": 186,
+        "startChar": 0,
+        "endLine": 186,
+        "endChar": 83
+      },
+      "revId": "a4721abf1f7aca10f0ed056910d5a4bb8512e8f8",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "49c7915c_967b7ede",
+        "filename": "core/jni/com_android_internal_content_FileSystemUtils.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 336,
+      "author": {
+        "id": 1120458
+      },
+      "writtenOn": "2024-04-20T00:05:34Z",
+      "side": 1,
+      "message": "same",
+      "range": {
+        "startLine": 336,
+        "startChar": 0,
+        "endLine": 336,
+        "endChar": 84
+      },
+      "revId": "a4721abf1f7aca10f0ed056910d5a4bb8512e8f8",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    }
+  ]
+}
