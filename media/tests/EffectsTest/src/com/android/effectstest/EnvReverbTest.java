@@ -61,7 +61,7 @@ public class EnvReverbTest extends Activity implements OnCheckedChangeListener, 
     String mSettings = "";
 
     public EnvReverbTest() {
-        Log.d(TAG, "contructor");
+        Log.d(TAG, "constructor");
     }
 
     @Override

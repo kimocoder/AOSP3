@@ -53,7 +53,7 @@ public class BassBoostTest extends Activity implements OnCheckedChangeListener {
     String mSettings = "";
 
     public BassBoostTest() {
-        Log.d(TAG, "contructor");
+        Log.d(TAG, "constructor");
     }
 
     @Override
