@@ -65,6 +65,7 @@ public final class ProfcollectForwardingService extends SystemService {
 
     private IProfCollectd mIProfcollect;
     private static ProfcollectForwardingService sSelfService;
+    private ProfcollectBGJobService mBGJobService;
     private final Handler mHandler = new ProfcollectdHandler(IoThread.getHandler().getLooper());
 
     private IProviderStatusCallback mProviderStatusCallback = new IProviderStatusCallback.Stub() {
@@ -90,6 +91,8 @@ public final class ProfcollectForwardingService extends SystemService {
             throw new AssertionError("only one service instance allowed");
         }
         sSelfService = this;
+
+        mBGJobService = new ProfcollectBGJobService();
 
         final IntentFilter filter = new IntentFilter();
         filter.addAction(INTENT_UPLOAD_PROFILES);
@@ -188,7 +191,7 @@ public final class ProfcollectForwardingService extends SystemService {
                     break;
                 case MESSAGE_REGISTER_SCHEDULERS:
                     registerObservers();
-                    ProfcollectBGJobService.schedule(getContext());
+                    mBGJobService.schedule();
                     break;
                 default:
                     throw new AssertionError("Unknown message: " + message);
@@ -209,7 +212,7 @@ public final class ProfcollectForwardingService extends SystemService {
     /**
      * Background trace process service.
      */
-    public static class ProfcollectBGJobService extends JobService {
+    public class ProfcollectBGJobService extends JobService {
         // Unique ID in system service
         private static final int JOB_IDLE_PROCESS = 260817;
         private static final ComponentName JOB_SERVICE_NAME = new ComponentName(
@@ -219,9 +222,8 @@ public final class ProfcollectForwardingService extends SystemService {
         /**
          * Attach the service to the system job scheduler.
          */
-        public static void schedule(Context context) {
-            JobScheduler js = context.getSystemService(JobScheduler.class);
-
+        public void schedule() {
+            JobScheduler js = getContext().getSystemService(JobScheduler.class);
             js.schedule(new JobInfo.Builder(JOB_IDLE_PROCESS, JOB_SERVICE_NAME)
                     .setRequiresDeviceIdle(true)
                     .setRequiresCharging(true)
@@ -235,19 +237,7 @@ public final class ProfcollectForwardingService extends SystemService {
             if (DEBUG) {
                 Log.d(LOG_TAG, "Starting background process job");
             }
-
-            BackgroundThread.get().getThreadHandler().post(
-                    () -> {
-                        try {
-                            if (sSelfService.mIProfcollect == null) {
-                                return;
-                            }
-                            sSelfService.mIProfcollect.process();
-                        } catch (RemoteException e) {
-                            Log.e(LOG_TAG, "Failed to process profiles in background: "
-                                    + e.getMessage());
-                        }
-                    });
+            packAndUploadReport();
             jobFinished(params, false);
             return true;
         }
@@ -385,16 +375,15 @@ public final class ProfcollectForwardingService extends SystemService {
                     Log.i(LOG_TAG, "Usage setting not found: " + e.getMessage());
                 }
 
-                // Prepare profile report
-                String reportName = mIProfcollect.report(usageSetting) + ".zip";
+                // Create profile report
+                final String reportName = mIProfcollect.report(usageSetting) + ".zip";
 
+                // Upload the report
                 if (!context.getResources().getBoolean(
                         R.bool.config_profcollectReportUploaderEnabled)) {
                     Log.i(LOG_TAG, "Upload is not enabled.");
                     return;
                 }
-
-                // Upload the report
                 Intent intent = new Intent()
                         .setPackage("com.android.shell")
                         .setAction("com.android.shell.action.PROFCOLLECT_UPLOAD")
