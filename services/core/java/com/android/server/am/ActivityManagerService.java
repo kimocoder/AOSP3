@@ -4389,7 +4389,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             }
 
             didSomething |= mProcessList.killPackageProcessesLSP(packageName, appId, userId,
-                    ProcessList.INVALID_ADJ, callerWillRestart, false /* allowRestart */, doit,
+                    ProcessList.INVALID_ADJ, callerWillRestart, true /* allowRestart */, doit,
                     evenPersistent, true /* setRemoved */, uninstalling,
                     reason,
                     subReason,
