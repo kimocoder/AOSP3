@@ -1,5 +1,106 @@
 {
-  "comments": [],
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "857ab173_a354cc71",
+        "filename": "services/profcollect/src/com/android/server/profcollect/ProfcollectForwardingService.java",
+        "patchSetId": 8
+      },
+      "lineNbr": 386,
+      "author": {
+        "id": 1010050
+      },
+      "writtenOn": "2024-06-06T20:01:06Z",
+      "side": 1,
+      "message": "Does this run on non-Pixel devices? If so, this is probably insufficient to filter out events from other OEMs\u0027 face auth systems or other OS-level camera operations.\n\nAnd it\u0027s not great to hardcode non-AOSP package names here, either.",
+      "fixSuggestions": [
+        {
+          "fixId": "65fae5b0_1721dc5a",
+          "description": "prompt_to_edit API",
+          "replacements": [
+            {
+              "path": "services/profcollect/src/com/android/server/profcollect/ProfcollectForwardingService.java",
+              "range": {
+                "startLine": 383,
+                "startChar": 0,
+                "endLine": 387,
+                "endChar": 0
+              },
+              "replacement": "                // Skip face auth, since they trigger way too often.\n                if (packageId.startsWith(\"client.pid\")) {\n"
+            }
+          ]
+        }
+      ],
+      "revId": "6b36e0587bdd56f5f11eb69cface5a959cb56a78",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "1568d8e8_340cf2ca",
+        "filename": "services/profcollect/src/com/android/server/profcollect/ProfcollectForwardingService.java",
+        "patchSetId": 8
+      },
+      "lineNbr": 397,
+      "author": {
+        "id": 1010050
+      },
+      "writtenOn": "2024-06-06T20:01:06Z",
+      "side": 1,
+      "message": "If you\u0027re already posting to a handler thread, why not use https://developer.android.com/reference/android/os/Handler#postDelayed(java.lang.Runnable,%20long) instead of blocking the whole background thread for a second?",
+      "fixSuggestions": [
+        {
+          "fixId": "2a6416df_d7804195",
+          "description": "prompt_to_edit API",
+          "replacements": [
+            {
+              "path": "services/profcollect/src/com/android/server/profcollect/ProfcollectForwardingService.java",
+              "range": {
+                "startLine": 397,
+                "startChar": 0,
+                "endLine": 398,
+                "endChar": 0
+              },
+              "replacement": "                // Wait for a short time before starting tracing.\n                BackgroundThread.get().getThreadHandler().postDelayed(() -\u003e {\n"
+            },
+            {
+              "path": "services/profcollect/src/com/android/server/profcollect/ProfcollectForwardingService.java",
+              "range": {
+                "startLine": 399,
+                "startChar": 0,
+                "endLine": 401,
+                "endChar": 0
+              },
+              "replacement": ""
+            },
+            {
+              "path": "services/profcollect/src/com/android/server/profcollect/ProfcollectForwardingService.java",
+              "range": {
+                "startLine": 402,
+                "startChar": 0,
+                "endLine": 403,
+                "endChar": 0
+              },
+              "replacement": "                    } catch (RemoteException e) {\n"
+            },
+            {
+              "path": "services/profcollect/src/com/android/server/profcollect/ProfcollectForwardingService.java",
+              "range": {
+                "startLine": 405,
+                "startChar": 0,
+                "endLine": 406,
+                "endChar": 0
+              },
+              "replacement": "                }, 1000);\n"
+            }
+          ]
+        }
+      ],
+      "revId": "6b36e0587bdd56f5f11eb69cface5a959cb56a78",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    }
+  ],
   "submitRequirementResults": [
     {
       "submitRequirement": {
