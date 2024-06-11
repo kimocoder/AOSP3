@@ -16,8 +16,7 @@ platform_filegroup {
         // if this flag is enabled, then files are part of platform
         crashrecovery_files_in_platform: {
             srcs: [
-                "java/**/*.java",
-                "java/**/*.aidl",
+
             ],
         },
     },
@@ -50,4 +49,23 @@ module_filegroup {
     },
     path: "java",
     visibility: ["//packages/modules/CrashRecovery/framework"],
+}
+
+java_sdk_library {
+    name: "framework-crashrecovery",
+    srcs: [
+        "java/**/*.java",
+    ],
+    apex_available: [
+            "com.android.crashrecovery",
+     ],
+    defaults: ["framework-module-defaults"],
+    sdk_version: "module_current",
+    impl_library_visibility: [
+            "//packages/modules/CrashRecovery:__subpackages__"
+    ],
+    api_lint: {
+        // TODO Temp hack. Enable this.
+        enabled: false,
+    },
 }

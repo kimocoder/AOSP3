@@ -155,7 +155,7 @@ public abstract class ExplicitHealthCheckService extends Service {
     @Nullable private RemoteCallback mCallback;
 
     @Override
-    @NonNull
+    @Nullable
     public final IBinder onBind(@NonNull Intent intent) {
         return mWrapper;
     }
