@@ -318,6 +318,43 @@ droiddoc {
 }
 
 droiddoc {
+    name: "ds-docs-dackka",
+    defaults: ["framework-docs-default"],
+    srcs: [
+        ":framework-doc-stubs{.exportable}",
+    ],
+    hdf: [
+        "android.whichdoc online",
+        "android.hasSamples true",
+    ],
+    proofread_file: "ds-docs-proofread.txt",
+    flags: [
+        " -toroot /",
+        "-yamlV2",
+        "-samplegroup Admin",
+        "-samplegroup Background",
+        "-samplegroup Connectivity",
+        "-samplegroup Content",
+        "-samplegroup Input",
+        "-samplegroup Media",
+        "-samplegroup Notification",
+        "-samplegroup RenderScript",
+        "-samplegroup Security",
+        "-samplegroup Sensors",
+        "-samplegroup System",
+        "-samplegroup Testing",
+        "-samplegroup UI",
+        "-samplegroup Views",
+        "-samplegroup Wearable",
+        "-devsite",
+        "-samplesdir",
+        "development/samples/browseable",
+    ],
+    dackka_enabled: true,
+}
+
+
+droiddoc {
     name: "ds-docs-kt",
     srcs: [
         ":framework-doc-stubs{.exportable}",
