@@ -199,6 +199,10 @@ public class HdmiCecNetwork {
     private HdmiDeviceInfo addDeviceInfo(HdmiDeviceInfo deviceInfo) {
         assertRunOnServiceThread();
         HdmiDeviceInfo oldDeviceInfo = getCecDeviceInfo(deviceInfo.getLogicalAddress());
+        if (oldDeviceInfo == null) {
+            // Source device could report same physical address with different logical address.
+            oldDeviceInfo = findSourceDeviceWithSamePhysicalAddress(deviceInfo);
+        }
         mHdmiControlService.checkLogicalAddressConflictAndReallocate(
                 deviceInfo.getLogicalAddress(), deviceInfo.getPhysicalAddress());
         if (oldDeviceInfo != null) {
@@ -272,6 +276,22 @@ public class HdmiCecNetwork {
             invokeDeviceEventListener(info,
                     HdmiControlManager.DEVICE_EVENT_ADD_DEVICE);
         }
+    }
+
+    private HdmiDeviceInfo findSourceDeviceWithSamePhysicalAddress(HdmiDeviceInfo deviceInfo) {
+        if (deviceInfo.isSourceType()) {
+            int physicalAddress = deviceInfo.getPhysicalAddress();
+            if (physicalAddress != Constants.INVALID_PHYSICAL_ADDRESS) {
+                HdmiDeviceInfo deviceInfoByPath = getDeviceInfoByPath(physicalAddress);
+                if (deviceInfoByPath != null && deviceInfoByPath.isSourceType()) {
+                    // Find a device with the same physical address but different logical
+                    // address.
+                    HdmiLogger.warning("Find a device with same physical address:" + deviceInfoByPath);
+                    return deviceInfoByPath;
+                }
+            }
+        }
+        return null;
     }
 
     private void invokeDeviceEventListener(HdmiDeviceInfo info, int event) {
