@@ -1,5 +1,47 @@
 {
-  "comments": [],
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9b81baa7_1926b33c",
+        "filename": "services/profcollect/src/com/android/server/profcollect/ProfcollectForwardingService.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 401,
+      "author": {
+        "id": 1056364
+      },
+      "writtenOn": "2024-07-22T17:08:33Z",
+      "side": 1,
+      "message": "The commit message is to always always trace initialization behavior, but the code here is to always use delay to bypass initialization tracing?",
+      "range": {
+        "startLine": 401,
+        "startChar": 26,
+        "endLine": 401,
+        "endChar": 36
+      },
+      "fixSuggestions": [
+        {
+          "fixId": "35548c69_cde85ebd",
+          "description": "prompt_to_edit API",
+          "replacements": [
+            {
+              "path": "services/profcollect/src/com/android/server/profcollect/ProfcollectForwardingService.java",
+              "range": {
+                "startLine": 401,
+                "startChar": 0,
+                "endLine": 403,
+                "endChar": 0
+              },
+              "replacement": "                final int traceDelay \u003d 0;\n                final int traceDuration \u003d 1000;\n"
+            }
+          ]
+        }
+      ],
+      "revId": "fa7c2f9ada90ebf491812cfa7658226e21b135aa",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    }
+  ],
   "submitRequirementResults": [
     {
       "submitRequirement": {
