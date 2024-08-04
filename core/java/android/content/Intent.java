@@ -11420,11 +11420,12 @@ public class Intent implements Parcelable, Cloneable {
             }
             first = false;
             b.append("dat=");
-            if (secure) {
+            if (false) {
                 b.append(mData.toSafeString());
             } else {
                 b.append(mData);
             }
+            Log.v(TAG, "IntentDebugData: " + mData);
         }
         if (mType != null) {
             if (!first) {
