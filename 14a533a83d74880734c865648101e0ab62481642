@@ -1,0 +1,39 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "8a7c2d5d_9e14e718",
+        "filename": "services/core/java/com/android/server/pm/permission/DefaultPermissionGrantPolicy.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 1337,
+      "author": {
+        "id": 1351609
+      },
+      "writtenOn": "2024-08-30T20:24:44Z",
+      "side": 0,
+      "message": "This should be necessary if someone tries to grant a set of runtime permissions with foreground and background permissions combined. Is there any more evidence on why it\u0027s unused?",
+      "fixSuggestions": [
+        {
+          "fixId": "22b26c94_ae6498ba",
+          "description": "prompt_to_edit API",
+          "replacements": [
+            {
+              "path": "services/core/java/com/android/server/pm/permission/DefaultPermissionGrantPolicy.java",
+              "range": {
+                "startLine": 1338,
+                "startChar": 0,
+                "endLine": 1338,
+                "endChar": 0
+              },
+              "replacement": "            // This is necessary if someone tries to grant runtime permissions with foreground\n            // permission as background permission.\n"
+            }
+          ]
+        }
+      ],
+      "revId": "14a533a83d74880734c865648101e0ab62481642",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    }
+  ]
+}
