@@ -81,6 +81,30 @@
       },
       "revId": "c9ab6a7250d230da448827cecf77903630458620",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "090940da_48b88e02",
+        "filename": "services/core/java/com/android/server/am/ActivityManagerService.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 17004,
+      "author": {
+        "id": 3524514
+      },
+      "writtenOn": "2024-09-02T12:55:11Z",
+      "side": 1,
+      "message": "Hi @sudheersai@google.com, I don\u0027t believe that we need to synchornize the block with mProcessChangeLock because any call to enqueueProcessChangeItemLocked is alrady synchronized using that lock. https://cs.android.com/android/platform/superproject/+/android14-qpr3-release:frameworks/base/services/core/java/com/android/server/am/ProcessList.java?q\u003denqueueProcessChangeItemLocked",
+      "parentUuid": "1e9744b8_0513805d",
+      "range": {
+        "startLine": 17004,
+        "startChar": 20,
+        "endLine": 17004,
+        "endChar": 25
+      },
+      "revId": "c9ab6a7250d230da448827cecf77903630458620",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
