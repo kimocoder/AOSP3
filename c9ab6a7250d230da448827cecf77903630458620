@@ -105,6 +105,30 @@
       },
       "revId": "c9ab6a7250d230da448827cecf77903630458620",
       "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "6cba2c2c_a536f243",
+        "filename": "services/core/java/com/android/server/am/ActivityManagerService.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 17004,
+      "author": {
+        "id": 1101746
+      },
+      "writtenOn": "2024-09-03T03:18:19Z",
+      "side": 1,
+      "message": "Yes, that method already holds the lock but the issue is that we are making changes to the processChangeItem without holding the lock here. So, basically this is what I was suggesting as a fix to the race condition issue:\n```\nsynchronized (mProcessChangeLock) {\n    ProcessChangeItem item \u003d mProcessList.enqueueProcessChangeItemLocked(\n            proc.getPid(), proc.info.uid);\n    item.changes |\u003d ProcessChangeItem.CHANGE_FOREGROUND_SERVICES;\n    item.foregroundServiceTypes \u003d fgServiceTypes;\n}\n```\nGiven that the method is returning the `ProcessChangeItem`, it is the responsibility of the caller to ensure the lock is held when making changes to the change item.\n\nIf you have an alternative approach to address the issue I mentioned in my initial comment, please feel free to do so.",
+      "parentUuid": "090940da_48b88e02",
+      "range": {
+        "startLine": 17004,
+        "startChar": 20,
+        "endLine": 17004,
+        "endChar": 25
+      },
+      "revId": "c9ab6a7250d230da448827cecf77903630458620",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
     }
   ]
 }
