@@ -247,6 +247,7 @@ import android.app.IUidObserver;
 import android.app.IUnsafeIntentStrictModeCallback;
 import android.app.IUserSwitchObserver;
 import android.app.Instrumentation;
+import android.app.JavaMethodLocation;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -254,6 +255,7 @@ import android.app.PendingIntentStats;
 import android.app.ProcessMemoryState;
 import android.app.ProfilerInfo;
 import android.app.ServiceStartNotAllowedException;
+import android.app.TargetProcessInfo;
 import android.app.WaitResult;
 import android.app.assist.ActivityId;
 import android.app.backup.BackupAnnotations.BackupDestination;
@@ -490,6 +492,7 @@ import com.android.server.wm.WindowManagerService;
 import com.android.server.wm.WindowProcessController;
 
 import dalvik.annotation.optimization.NeverCompile;
+import dalvik.system.VMDebug;
 import dalvik.system.VMRuntime;
 
 import libcore.util.EmptyArray;
@@ -527,6 +530,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class ActivityManagerService extends IActivityManager.Stub
         implements Watchdog.Monitor, BatteryStatsImpl.BatteryCallback, ActivityManagerGlobalLock {
@@ -2817,6 +2822,74 @@ public class ActivityManagerService extends IActivityManager.Stub
 
     void updateCpuStatsNow() {
         mAppProfiler.updateCpuStatsNow();
+    }
+
+    private static String TAG_HB = "##HB##";
+
+    private static class MethodComponents {
+        final String ret;
+        final String clazz;
+        final String method;
+        final String params;
+
+        MethodComponents(String ret, String clazz, String method, String params) {
+            this.ret = ret;
+            this.clazz = clazz;
+            this.method = method;
+            this.params = params;
+        }
+    }
+
+    private @Nullable MethodComponents getMethodComponents(String methodDescriptor) {
+        // Regular expression to match the method signature
+        Pattern pattern = Pattern.compile("([\\w<>\\[\\]]+)\\s+([\\w\\.]+)\\.([\\w]+)\\((.*)\\)");
+        Matcher matcher = pattern.matcher(methodDescriptor);
+
+        if (matcher.matches()) {
+            return new MethodComponents(
+                matcher.group(1),
+                matcher.group(2),
+                matcher.group(3),
+                matcher.group(4));
+        }
+
+        return null; 
+    }
+
+    @Override
+    public JavaMethodLocation locateJavaMethod(
+            TargetProcessInfo targetProcess, String methodDescriptor) {
+        Slog.e(TAG_HB, "in AMS impl");
+        if (!targetProcess.processName.equals("system_server")) {
+            throw new RuntimeException("system_server is the only supported target process");
+        }
+
+        MethodComponents methodComponents = getMethodComponents(methodDescriptor);
+        if (methodComponents == null) {
+            Slog.e(TAG_HB, "Invalid method signature: " + methodDescriptor);
+        }
+
+        java.lang.Class javaClass;
+        try {
+            javaClass = Class.forName(methodComponents.clazz);   
+        } catch (ClassNotFoundException e) {
+            Slog.e(TAG_HB, "Class not found " + methodComponents.clazz);
+            throw new RuntimeException("Class not found");
+        }     
+
+        Slog.e(TAG_HB, "ret: " + methodComponents.ret + " class: " + methodComponents.clazz + " method: " + methodComponents.method + methodComponents.params);
+
+        VMDebug.JavaMethodLocation location = VMDebug.locateJavaMethod(
+            javaClass, 
+            methodDescriptor);
+        if (location == null) {
+            throw new RuntimeException("could not locate method " + methodDescriptor);
+        }
+
+        return new JavaMethodLocation(
+            VMDebug.getOdexPath(location),
+            VMDebug.getOdexOffset(location),
+            VMDebug.getMethodOffset(location));
     }
 
     @Override
