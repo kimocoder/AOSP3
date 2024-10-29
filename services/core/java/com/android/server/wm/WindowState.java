@@ -524,7 +524,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     private final int[] mLastGrantedExclusionHeight = {0, 0};
     private final long[] mLastExclusionLogUptimeMillis = {0, 0};
 
-    private boolean mLastShownChangedReported;
+    public boolean mLastShownChangedReported;
 
     // If a window showing a wallpaper: the requested offset for the
     // wallpaper; if a wallpaper window: the currently applied offset.

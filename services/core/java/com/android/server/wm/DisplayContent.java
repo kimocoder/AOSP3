@@ -4910,6 +4910,9 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                     case TYPE_BOOT_PROGRESS:
                     case TYPE_BASE_APPLICATION:
                     case TYPE_WALLPAPER:
+                        if (!w.mLastShownChangedReported) {
+                            return true;
+                        }
                         drawnWindowTypes.put(w.mAttrs.type, true);
                         break;
                     case TYPE_NOTIFICATION_SHADE:
