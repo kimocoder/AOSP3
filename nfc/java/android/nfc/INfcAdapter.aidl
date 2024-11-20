@@ -52,7 +52,7 @@ interface INfcAdapter
     int getState();
     boolean disable(boolean saveState, in String pkg);
     boolean enable(in String pkg);
-    void pausePolling(int timeoutInMs);
+    void pausePolling(long timeoutInMs);
     void resumePolling();
 
     void setForegroundDispatch(in PendingIntent intent,
@@ -122,4 +122,5 @@ interface INfcAdapter
     void indicateDataMigration(boolean inProgress, String pkg);
     int commitRouting();
     boolean isTagIntentAllowed(in String pkg, in int Userid);
+    long getMaxPausePollingTimeoutMs();
 }
