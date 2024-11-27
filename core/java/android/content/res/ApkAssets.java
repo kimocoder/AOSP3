@@ -344,6 +344,9 @@ public final class ApkAssets {
     /** @hide */
     public @NonNull String getDebugName() {
         synchronized (this) {
+            if (mNativePtr == 0) {
+                return "ApkAssets(closed)";
+            }
             return nativeGetDebugName(mNativePtr);
         }
     }
