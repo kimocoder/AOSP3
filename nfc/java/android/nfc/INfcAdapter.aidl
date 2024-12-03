@@ -125,4 +125,6 @@ interface INfcAdapter
     boolean isTagIntentAllowed(in String pkg, in int Userid);
     IT4tNdefNfcee getT4tNdefNfceeInterface();
     long getMaxPausePollingTimeoutMs();
+    int emulateNfcACard(boolean setConfig, byte bitFrameSdd, byte platformConfig, byte selInfo,
+        byte[] nfcid1, byte rats, byte[] histBytes);
 }
