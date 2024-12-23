@@ -374,7 +374,9 @@ class InsetsStateController {
     }
 
     void notifyControlChanged(InsetsControlTarget target, InsetsSourceProvider provider) {
-        addToPendingControlMaps(target, provider);
+        if (target != null) {
+            addToPendingControlMaps(target, provider);
+        }
         notifyPendingInsetsControlChanged();
 
         if (android.view.inputmethod.Flags.refactorInsetsController()) {
