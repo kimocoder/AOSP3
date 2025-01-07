@@ -139,7 +139,7 @@ public class FooterView extends StackScrollerDecorView {
             pw.println("visibility: " + DumpUtilsKt.visibilityString(getVisibility()));
             pw.println("manageButton showHistory: " + mShowHistory);
             pw.println("manageButton visibility: "
-                    + DumpUtilsKt.visibilityString(mClearAllButton.getVisibility()));
+                    + DumpUtilsKt.visibilityString(mManageOrHistoryButton.getVisibility()));
             pw.println("dismissButton visibility: "
                     + DumpUtilsKt.visibilityString(mClearAllButton.getVisibility()));
         });
