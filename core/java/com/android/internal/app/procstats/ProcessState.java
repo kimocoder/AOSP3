@@ -330,6 +330,17 @@ public final class ProcessState {
     }
 
     public void writeToParcel(Parcel out, long now) {
+        if (mName.equals("com.android.server.cts.device.statsdatom")) {
+            android.util.Log.i("DEBUG-testCachedState", "writeToParcel now: " + now);
+            for (int i=0; i<mDurations.getKeyCount(); i++) {
+                final int key = mDurations.getKeyAt(i);
+                final int type = SparseMappingTable.getIdFromKey(key);
+                long time = mDurations.getValue(key);
+                android.util.Log.i("DEBUG-testCachedState", "writeToParcel "
+                    + "type: " + type
+                    + "time: " + time);
+            }
+        }
         out.writeInt(mMultiPackage ? 1 : 0);
         mDurations.writeToParcel(out);
         mPssTable.writeToParcel(out);
@@ -455,6 +466,12 @@ public final class ProcessState {
      */
     public void setState(int state, int memFactor, long now,
             ArrayMap<String, ProcessStateHolder> pkgList) {
+        if (mName.equals("com.android.server.cts.device.statsdatom")) {
+            android.util.Log.i("DEBUG-testCachedState", "ProcessState.setState called. "
+                + " mName: " + mName
+                + " state: " + state
+                + " now: " + now);
+        }
         if (state < 0) {
             state = mNumStartedServices > 0
                     ? (STATE_SERVICE_RESTARTING + (memFactor * STATE_COUNT)) : STATE_NOTHING;
@@ -469,6 +486,13 @@ public final class ProcessState {
      */
     void setCombinedState(int state, long now,
             ArrayMap<String, ProcessStateHolder> pkgList) {
+
+        if (mName.equals("com.android.server.cts.device.statsdatom")) {
+            android.util.Log.i("DEBUG-testCachedState", "ProcessState.setCombinedState called. "
+                + " mName: " + mName
+                + " state: " + state
+                + " now: " + now);
+        }
         // First update the common process.
         mCommonProcess.setCombinedStateIdv(state, now);
 
@@ -518,6 +542,9 @@ public final class ProcessState {
     }
 
     public void commitStateTime(long now) {
+        if (mName.equals("com.android.server.cts.device.statsdatom")) {
+            android.util.Log.i("DEBUG-testCachedState", "commitStateTime now: " + now);
+        }
         if (mCurCombinedState != STATE_NOTHING) {
             long dur = now - mStartTime;
             if (dur > 0) {
@@ -1613,6 +1640,18 @@ public final class ProcessState {
                     frozenMs += duration;
                     break;
             }
+        }
+        if (mName.equals("com.android.server.cts.device.statsdatom")) {
+            android.util.Log.i("DEBUG-testCachedState", "ProcessState.dumpStateDurationToStatsd  called. "
+                + " mName: " + mName
+                + " topMs: " + topMs
+                + " fgsMs: " + fgsMs
+                + " boundTopMs: " + boundTopMs
+                + " boundFgsMs: " + boundFgsMs
+                + " importantForegroundMs: " + importantForegroundMs
+                + " cachedMs: " + cachedMs
+                + " frozenMs: " + frozenMs
+                + " otherMs: " + otherMs);
         }
         statsEventOutput.write(
                 atomTag,

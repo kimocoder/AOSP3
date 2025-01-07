@@ -281,6 +281,7 @@ public final class ProcessStatsService extends IProcessStats.Stub {
 
     @GuardedBy("mLock")
     private void writeStateLocked(boolean sync, final boolean commit) {
+        android.util.Log.i("DEBUG-testCachedState", "writeStateLocked sync: " + sync + " commit: " + commit);
         final long totalTime;
         synchronized (mPendingWriteLock) {
             final long now = SystemClock.uptimeMillis();
@@ -636,6 +637,8 @@ public final class ProcessStatsService extends IProcessStats.Stub {
     @Override
     public long getCommittedStatsMerged(long highWaterMarkMs, int section, boolean doAggregate,
             List<ParcelFileDescriptor> committedStats, ProcessStats mergedStats) {
+        android.util.Log.i("DEBUG-testCachedState", "getCommittedStatsMerged called. highWaterMarkMs: "
+            + highWaterMarkMs);
 
         super.getCommittedStatsMerged_enforcePermission();
 
@@ -648,6 +651,7 @@ public final class ProcessStatsService extends IProcessStats.Stub {
                         DateFormat.format("yyyy-MM-dd-HH-mm-ss", highWaterMarkMs).toString();
                 for (int i = files.size() - 1; i >= 0; i--) {
                     String fileName = files.get(i);
+                    android.util.Log.i("DEBUG-testCachedState", "getCommittedStatsMerged checking " + fileName);
                     try {
                         String startTimeStr = fileName.substring(
                                 fileName.lastIndexOf(STATE_FILE_PREFIX)
@@ -665,6 +669,8 @@ public final class ProcessStatsService extends IProcessStats.Stub {
                                 newHighWaterMark = stats.mTimePeriodStartClock;
                             }
                             if (doAggregate) {
+                                android.util.Log.i("DEBUG-testCachedState",
+                                    "getCommittedStatsMerged merging " + fileName);
                                 mergedStats.add(stats);
                             } else if (committedStats != null) {
                                 committedStats.add(protoToParcelFileDescriptor(stats, section));

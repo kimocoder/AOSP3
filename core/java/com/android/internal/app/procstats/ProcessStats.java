@@ -2435,8 +2435,10 @@ public final class ProcessStats implements Parcelable {
 
     /** Dumps the stats of all processes to statsEventOutput. */
     public void dumpProcessState(int atomTag, StatsEventOutput statsEventOutput) {
+        android.util.Log.i("DEBUG-testCachedState", "dumpProcessState called");
         forEachProcess(
                 (processState) -> {
+                    android.util.Log.i("DEBUG-testCachedState", "dumpProcessState checking " + processState.getName());
                     if (processState.isMultiPackage()
                             && processState.getCommonProcess() != processState) {
                         return;
