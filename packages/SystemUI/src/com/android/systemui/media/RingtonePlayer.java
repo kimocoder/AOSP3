@@ -17,6 +17,7 @@
 package com.android.systemui.media;
 
 import android.annotation.Nullable;
+import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.pm.PackageManager.NameNotFoundException;
@@ -220,7 +221,8 @@ public class RingtonePlayer implements CoreStartable {
             // Only open the requested Uri if it's a well-known ringtone or
             // other sound from the platform media store, otherwise this opens
             // up arbitrary access to any file on external storage.
-            if (uri.toString().startsWith(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI.toString())) {
+            if (ContentProvider.getUriWithoutUserId(uri).toString().startsWith(
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI.toString())) {
                 try (Cursor c = resolver.query(uri, new String[] {
                         MediaStore.Audio.AudioColumns.IS_RINGTONE,
                         MediaStore.Audio.AudioColumns.IS_ALARM,
