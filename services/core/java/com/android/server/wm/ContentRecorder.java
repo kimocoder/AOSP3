@@ -559,7 +559,11 @@ final class ContentRecorder implements WindowContainerListener {
     @VisibleForTesting void updateMirroredSurface(SurfaceControl.Transaction transaction,
             Rect recordedContentBounds, Point surfaceSize) {
 
-        DisplayInfo inputDisplayInfo = mRecordedWindowContainer.mDisplayContent.getDisplayInfo();
+        DisplayContent dc = mRecordedWindowContainer.mDisplayContent;
+        if(dc == null){
+            return;
+        }
+        DisplayInfo inputDisplayInfo = dc.getDisplayInfo();
         DisplayInfo outputDisplayInfo = mDisplayContent.getDisplayInfo();
 
         PointF scale = new PointF();
