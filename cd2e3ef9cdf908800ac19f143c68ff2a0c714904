@@ -1,0 +1,85 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a36995bd_98784845",
+        "filename": "core/jni/android_util_Binder.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 393,
+      "author": {
+        "id": 1061011
+      },
+      "writtenOn": "2025-02-27T11:53:03Z",
+      "side": 1,
+      "message": "There is also a static \"getDefaultTransactionName\" method which can be used with the class, without the need to have the binder object, right? It may be useful to switch to that in order to avoid the penalty of getting the method name and converting strings with every binder call.\n\nThat is, at call time, we may save the class and transaction code instead of the interface name and method name. Then later, when we pre-aggregate, we can query the interface and method names, and only for the ones that we don\u0027t know already.\n\nWith the instance method, we cannot do that because the binder object may theoretically be destroyed by the time we preaggregate the stats.",
+      "range": {
+        "startLine": 393,
+        "startChar": 0,
+        "endLine": 393,
+        "endChar": 72
+      },
+      "fixSuggestions": [
+        {
+          "fixId": "9a93d232_3e757185",
+          "description": "prompt_to_edit API",
+          "replacements": [
+            {
+              "path": "core/jni/android_util_Binder.cpp",
+              "range": {
+                "startLine": 77,
+                "startChar": 0,
+                "endLine": 78,
+                "endChar": 0
+              },
+              "replacement": "    jmethodID mgetDefaultTransactionName;\n"
+            },
+            {
+              "path": "core/jni/android_util_Binder.cpp",
+              "range": {
+                "startLine": 393,
+                "startChar": 0,
+                "endLine": 395,
+                "endChar": 0
+              },
+              "replacement": "    const std::string getDefaultTransactionName(int transactionCode) override {\n"
+            },
+            {
+              "path": "core/jni/android_util_Binder.cpp",
+              "range": {
+                "startLine": 396,
+                "startChar": 0,
+                "endLine": 398,
+                "endChar": 0
+              },
+              "replacement": "        ALOGV(\"getDefaultTransactionName() on %p calling object %p in env %p vm %p\\n\", this, mObject,\n              env, mVM);\n"
+            },
+            {
+              "path": "core/jni/android_util_Binder.cpp",
+              "range": {
+                "startLine": 400,
+                "startChar": 0,
+                "endLine": 401,
+                "endChar": 0
+              },
+              "replacement": "                (jstring)env-\u003eCallObjectMethod(mObject, gBinderOffsets.mgetDefaultTransactionName,\n"
+            },
+            {
+              "path": "core/jni/android_util_Binder.cpp",
+              "range": {
+                "startLine": 1336,
+                "startChar": 0,
+                "endLine": 1338,
+                "endChar": 0
+              },
+              "replacement": "    gBinderOffsets.mgetDefaultTransactionName \u003d\n            GetMethodIDOrDie(env, clazz, \"getDefaultTransactionName\", \"(I)Ljava/lang/String;\");\n"
+            }
+          ]
+        }
+      ],
+      "revId": "cd2e3ef9cdf908800ac19f143c68ff2a0c714904",
+      "serverId": "85c56323-6fa9-3386-8a01-6480fb634889"
+    }
+  ]
+}
