@@ -402,14 +402,10 @@ static jlong nativePrepareStatement(JNIEnv* env, jclass clazz, jlong connectionP
         // always helpful enough, so construct an error string that
         // includes the query itself.
         const char *query = env->GetStringUTFChars(sqlString, NULL);
-        char *message = (char*) malloc(strlen(query) + 50);
-        if (message) {
-            strcpy(message, ", while compiling: "); // less than 50 chars
-            strcat(message, query);
-        }
+        std::string message = ", while compiling: ";
+        message += query;
         env->ReleaseStringUTFChars(sqlString, query);
-        throw_sqlite3_exception(env, connection->db, message);
-        free(message);
+        throw_sqlite3_exception(env, connection->db, message.c_str());
         return 0;
     }
 
