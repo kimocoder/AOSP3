@@ -25,6 +25,7 @@ import android.annotation.Nullable;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManagerInternal;
+import android.util.CopyOnWriteSparseArray;
 import android.util.ArraySet;
 import android.util.SparseArray;
 import android.view.Display;
@@ -227,15 +228,44 @@ final class LogicalDisplay {
      */
     private final boolean mIsAnisotropyCorrectionEnabled;
 
+<<<<<<< HEAD   (1cdfff555f4a21f71ccc978290e2e212e2f8b168 Merge "Remove Redundant Variable for getStatusBarHeightForRo)
     LogicalDisplay(int displayId, int layerStack, DisplayDevice primaryDisplayDevice) {
         this(displayId, layerStack, primaryDisplayDevice, false, false);
+||||||| BASE   (99b01a65cc4c104933788b3143285ab6bae65827 Merge cherrypicks of ['googleplex-android-review.googlesourc)
+    private final boolean mSyncedResolutionSwitchEnabled;
+
+    private boolean mCanHostTasks;
+
+    LogicalDisplay(int displayId, int layerStack, DisplayDevice primaryDisplayDevice) {
+        this(displayId, layerStack, primaryDisplayDevice, false, false, false);
+=======
+    private final boolean mSyncedResolutionSwitchEnabled;
+
+    private boolean mCanHostTasks;
+    private final CopyOnWriteSparseArray<CachedDisplayInfo> mDisplayInfoCache;
+
+    LogicalDisplay(int displayId, int layerStack, DisplayDevice primaryDisplayDevice,
+            CopyOnWriteSparseArray<CachedDisplayInfo> displayInfoCache) {
+        this(displayId, layerStack, primaryDisplayDevice, false, false, false,
+                displayInfoCache);
+>>>>>>> CHANGE (3655addbff254a538949d09f288726c3af723ee6 Copy-on-write Display Info Cache in DisplayManager)
     }
 
     LogicalDisplay(int displayId, int layerStack, DisplayDevice primaryDisplayDevice,
+<<<<<<< HEAD   (1cdfff555f4a21f71ccc978290e2e212e2f8b168 Merge "Remove Redundant Variable for getStatusBarHeightForRo)
             boolean isAnisotropyCorrectionEnabled, boolean isAlwaysRotateDisplayDeviceEnabled) {
+||||||| BASE   (99b01a65cc4c104933788b3143285ab6bae65827 Merge cherrypicks of ['googleplex-android-review.googlesourc)
+            boolean isAnisotropyCorrectionEnabled, boolean isAlwaysRotateDisplayDeviceEnabled,
+            boolean isSyncedResolutionSwitchEnabled) {
+=======
+            boolean isAnisotropyCorrectionEnabled, boolean isAlwaysRotateDisplayDeviceEnabled,
+            boolean isSyncedResolutionSwitchEnabled,
+            CopyOnWriteSparseArray<CachedDisplayInfo> displayInfoCache) {
+>>>>>>> CHANGE (3655addbff254a538949d09f288726c3af723ee6 Copy-on-write Display Info Cache in DisplayManager)
         mDisplayId = displayId;
         mLayerStack = layerStack;
         mPrimaryDisplayDevice = primaryDisplayDevice;
+        mDisplayInfoCache = displayInfoCache;
         mPendingFrameRateOverrideUids = new ArraySet<>();
         mTempFrameRateOverride = new SparseArray<>();
         mIsEnabled = true;
@@ -288,6 +318,10 @@ final class LogicalDisplay {
             copyDisplayInfoFields(info, mBaseDisplayInfo, mOverrideDisplayInfo,
                     WM_OVERRIDE_FIELDS);
             mInfo.set(info);
+            if (mDisplayInfoCache != null && info.supportedModes.length > 0) {
+                mDisplayInfoCache.put(info.displayId,
+                        new CachedDisplayInfo(mIsEnabled, info, mFrameRateOverrides));
+            }
         }
         return mInfo.get();
     }
@@ -1100,4 +1134,15 @@ final class LogicalDisplay {
         dumpLocked(new PrintWriter(sw));
         return sw.toString();
     }
+
+
+    /**
+     * A class that holds the display info and the frame rate overrides for a display.
+     * @hide
+     */
+    @SuppressWarnings("ArrayRecordComponent")
+    public record CachedDisplayInfo(
+            boolean isEnabled,
+            DisplayInfo info,
+            DisplayEventReceiver.FrameRateOverride[] frameRateOverrides) {}
 }

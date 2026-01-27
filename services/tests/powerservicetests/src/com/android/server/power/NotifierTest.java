@@ -59,7 +59,6 @@ import android.os.WorkSource.WorkChain;
 import android.os.test.TestLooper;
 import android.provider.Settings;
 import android.testing.TestableContext;
-import android.util.IntArray;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
 import android.view.Display;
@@ -295,7 +294,7 @@ public class NotifierTest {
         final int displayId1 = 101;
         final int displayId2 = 102;
         final int[] displayIds = new int[]{displayId1, displayId2};
-        when(mDisplayManagerInternal.getDisplayIds()).thenReturn(IntArray.wrap(displayIds));
+        when(mDisplayManagerInternal.getDisplayIds(eq(false))).thenReturn(displayIds);
         mNotifier.onGlobalWakefulnessChangeStarted(WAKEFULNESS_ASLEEP,
                 PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON, /* eventTime= */ 1000);
         mTestLooper.dispatchAll();
@@ -328,7 +327,7 @@ public class NotifierTest {
 
         // THEN window manager policy is informed that device has started waking up
         verify(mPolicy).startedWakingUp(groupId, changeReason);
-        verify(mDisplayManagerInternal, never()).getDisplayIds();
+        verify(mDisplayManagerInternal, never()).getDisplayIds(eq(false));
         verify(mInputManagerInternal, never()).setDisplayInteractivities(any());
     }
 
@@ -351,7 +350,7 @@ public class NotifierTest {
 
         // THEN policy is only informed once of non-interactive wakefulness change
         verify(mPolicy, times(1)).startedGoingToSleep(groupId, changeReason);
-        verify(mDisplayManagerInternal, never()).getDisplayIds();
+        verify(mDisplayManagerInternal, never()).getDisplayIds(eq(false));
         verify(mInputManagerInternal, never()).setDisplayInteractivities(any());
     }
 
@@ -374,7 +373,7 @@ public class NotifierTest {
 
         // THEN policy is informed of the change
         verify(mPolicy).startedWakingUp(groupId, secondChangeReason);
-        verify(mDisplayManagerInternal, never()).getDisplayIds();
+        verify(mDisplayManagerInternal, never()).getDisplayIds(eq(false));
         verify(mInputManagerInternal, never()).setDisplayInteractivities(any());
     }
 
@@ -387,7 +386,7 @@ public class NotifierTest {
         final int displayId1 = 1001;
         final int displayId2 = 1002;
         final int[] displays = new int[]{displayId1, displayId2};
-        when(mDisplayManagerInternal.getDisplayIds()).thenReturn(IntArray.wrap(displays));
+        when(mDisplayManagerInternal.getDisplayIds(eq(false))).thenReturn(displays);
         when(mDisplayManagerInternal.getDisplayIdsForGroup(groupId)).thenReturn(displays);
         final int changeReason = PowerManager.WAKE_REASON_TAP;
 
@@ -412,7 +411,7 @@ public class NotifierTest {
         final int displayId1 = 3113;
         final int displayId2 = 4114;
         final int[] displays = new int[]{displayId1, displayId2};
-        when(mDisplayManagerInternal.getDisplayIds()).thenReturn(IntArray.wrap(displays));
+        when(mDisplayManagerInternal.getDisplayIds(eq(false))).thenReturn(displays);
         when(mDisplayManagerInternal.getDisplayIdsForGroup(groupId)).thenReturn(displays);
         mNotifier.onGroupWakefulnessChangeStarted(
                 groupId, WAKEFULNESS_AWAKE, PowerManager.WAKE_REASON_TAP, /* eventTime= */ 1000);
@@ -430,6 +429,82 @@ public class NotifierTest {
     }
 
     @Test
+<<<<<<< HEAD   (1cdfff555f4a21f71ccc978290e2e212e2f8b168 Merge "Remove Redundant Variable for getStatusBarHeightForRo)
+||||||| BASE   (99b01a65cc4c104933788b3143285ab6bae65827 Merge cherrypicks of ['googleplex-android-review.googlesourc)
+    public void testOnGroupChanged_perDisplayWakeByTouchEnabled() {
+        createNotifier();
+        // GIVEN per-display wake by touch is enabled and one display group has been defined with
+        // two displays
+        when(mPowerManagerFlags.isPerDisplayWakeByTouchEnabled()).thenReturn(true);
+        final int groupId = 121;
+        final int displayId1 = 1221;
+        final int displayId2 = 1222;
+        final int[] displays = new int[]{displayId1, displayId2};
+        when(mDisplayManagerInternal.getDisplayIds()).thenReturn(IntArray.wrap(displays));
+        when(mDisplayManagerInternal.getDisplayIdsForGroup(groupId)).thenReturn(displays);
+        SparseArray<int[]> displayIdsByGroupId = new SparseArray<>();
+        displayIdsByGroupId.put(groupId, displays);
+        when(mDisplayManagerInternal.getDisplayIdsByGroupsIds()).thenReturn(displayIdsByGroupId);
+        mNotifier.onGroupWakefulnessChangeStarted(
+                groupId, WAKEFULNESS_AWAKE, PowerManager.WAKE_REASON_TAP, /* eventTime= */ 1000);
+        final SparseBooleanArray expectedDisplayInteractivities = new SparseBooleanArray();
+        expectedDisplayInteractivities.put(displayId1, true);
+        expectedDisplayInteractivities.put(displayId2, true);
+        verify(mInputManagerInternal).setDisplayInteractivities(expectedDisplayInteractivities);
+
+        // WHEN display group is changed to only contain one display
+        SparseArray<int[]> newDisplayIdsByGroupId = new SparseArray<>();
+        newDisplayIdsByGroupId.put(groupId, new int[]{displayId1});
+        when(mDisplayManagerInternal.getDisplayIdsByGroupsIds()).thenReturn(newDisplayIdsByGroupId);
+        mNotifier.onGroupChanged();
+
+        // THEN native input manager is informed that the displays in the group have changed
+        final SparseBooleanArray expectedDisplayInteractivitiesAfterChange =
+            new SparseBooleanArray();
+        expectedDisplayInteractivitiesAfterChange.put(displayId1, true);
+        verify(mInputManagerInternal).setDisplayInteractivities(
+            expectedDisplayInteractivitiesAfterChange);
+    }
+
+    @Test
+=======
+    public void testOnGroupChanged_perDisplayWakeByTouchEnabled() {
+        createNotifier();
+        // GIVEN per-display wake by touch is enabled and one display group has been defined with
+        // two displays
+        when(mPowerManagerFlags.isPerDisplayWakeByTouchEnabled()).thenReturn(true);
+        final int groupId = 121;
+        final int displayId1 = 1221;
+        final int displayId2 = 1222;
+        final int[] displays = new int[]{displayId1, displayId2};
+        when(mDisplayManagerInternal.getDisplayIds(eq(false))).thenReturn(display);
+        when(mDisplayManagerInternal.getDisplayIdsForGroup(groupId)).thenReturn(displays);
+        SparseArray<int[]> displayIdsByGroupId = new SparseArray<>();
+        displayIdsByGroupId.put(groupId, displays);
+        when(mDisplayManagerInternal.getDisplayIdsByGroupsIds()).thenReturn(displayIdsByGroupId);
+        mNotifier.onGroupWakefulnessChangeStarted(
+                groupId, WAKEFULNESS_AWAKE, PowerManager.WAKE_REASON_TAP, /* eventTime= */ 1000);
+        final SparseBooleanArray expectedDisplayInteractivities = new SparseBooleanArray();
+        expectedDisplayInteractivities.put(displayId1, true);
+        expectedDisplayInteractivities.put(displayId2, true);
+        verify(mInputManagerInternal).setDisplayInteractivities(expectedDisplayInteractivities);
+
+        // WHEN display group is changed to only contain one display
+        SparseArray<int[]> newDisplayIdsByGroupId = new SparseArray<>();
+        newDisplayIdsByGroupId.put(groupId, new int[]{displayId1});
+        when(mDisplayManagerInternal.getDisplayIdsByGroupsIds()).thenReturn(newDisplayIdsByGroupId);
+        mNotifier.onGroupChanged();
+
+        // THEN native input manager is informed that the displays in the group have changed
+        final SparseBooleanArray expectedDisplayInteractivitiesAfterChange =
+            new SparseBooleanArray();
+        expectedDisplayInteractivitiesAfterChange.put(displayId1, true);
+        verify(mInputManagerInternal).setDisplayInteractivities(
+            expectedDisplayInteractivitiesAfterChange);
+    }
+
+    @Test
+>>>>>>> CHANGE (3655addbff254a538949d09f288726c3af723ee6 Copy-on-write Display Info Cache in DisplayManager)
     public void testOnWakeLockReleased_FrameworkStatsLogged_NoChains() {
         when(mPowerManagerFlags.isMoveWscLoggingToNotifierEnabled()).thenReturn(true);
         createNotifier();
