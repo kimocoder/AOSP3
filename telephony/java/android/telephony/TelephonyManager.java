@@ -3101,7 +3101,6 @@ public class TelephonyManager {
             NETWORK_TYPE_GSM,
             NETWORK_TYPE_TD_SCDMA,
             NETWORK_TYPE_IWLAN,
-            NETWORK_TYPE_LTE_CA,
             NETWORK_TYPE_NR
     };
 
@@ -14880,7 +14879,6 @@ public class TelephonyManager {
                     NETWORK_TYPE_BITMASK_UMTS,
                     NETWORK_TYPE_BITMASK_TD_SCDMA,
                     NETWORK_TYPE_BITMASK_LTE,
-                    NETWORK_TYPE_BITMASK_LTE_CA,
                     NETWORK_TYPE_BITMASK_NR,
                     NETWORK_TYPE_BITMASK_IWLAN,
                     NETWORK_TYPE_BITMASK_IDEN
